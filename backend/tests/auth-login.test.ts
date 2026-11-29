@@ -26,7 +26,12 @@ async function register(email: string, password: string) {
 
 async function cleanupAuthTests(): Promise<void> {
     if (testEmails.size === 0) return;
-    await prisma.user.deleteMany({ where: { email: { in: [...testEmails] } } });
+
+    const testUsers = { email: { in: [...testEmails] } };
+    await prisma.$transaction([
+        prisma.course.deleteMany({ where: { owner: testUsers } }),
+        prisma.user.deleteMany({ where: testUsers }),
+    ]);
     testEmails.clear();
 }
 
