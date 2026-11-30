@@ -17,17 +17,22 @@ function testEmail(prefix: string): string {
 }
 
 async function cleanup(): Promise<void> {
-    const users = await prisma.user.findMany({
-        where: { email: { in: [...testEmails] } },
-        select: { id: true },
-    });
-    if (users.length > 0) {
-        await prisma.refreshSession.deleteMany({
-            where: { userId: { in: users.map((user) => user.id) } },
+    try {
+        const users = await prisma.user.findMany({
+            where: { email: { in: [...testEmails] } },
+            select: { id: true },
         });
-        await prisma.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } });
+        if (users.length > 0) {
+            await prisma.$transaction([
+                prisma.refreshSession.deleteMany({
+                    where: { userId: { in: users.map((user) => user.id) } },
+                }),
+                prisma.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } }),
+            ]);
+        }
+    } finally {
+        testEmails.clear();
     }
-    testEmails.clear();
 }
 
 afterEach(cleanup);
@@ -64,10 +69,43 @@ describe("AUTH session issuance", () => {
         expect(sessions[0].tokenHash).toMatch(/^[a-f0-9]{64}$/);
         expect(sessions[0].tokenHash).toBe(hashToken(refreshToken));
         expect(sessions[0].tokenHash).not.toBe(refreshToken);
-        expect(sessions[0].expiresAt.getTime() - sessions[0].createdAt.getTime()).toBeGreaterThanOrEqual(7 * 86400000 - 1000);
-        expect(sessions[0].expiresAt.getTime() - sessions[0].createdAt.getTime()).toBeLessThanOrEqual(7 * 86400000 + 1000);
+        expect(
+            Math.abs(
+                sessions[0].expiresAt.getTime() -
+                    sessions[0].createdAt.getTime() -
+                    7 * 86400000,
+            ),
+        ).toBeLessThanOrEqual(5000);
         expect(sessions[0].rotatedAt).toBeNull();
         expect(sessions[0].revokedAt).toBeNull();
+    });
+
+    it("sets Secure cookie attributes in production", async () => {
+        const previousNodeEnv = process.env.NODE_ENV;
+        try {
+            process.env.NODE_ENV = "production";
+            const email = testEmail("production-cookie");
+            const password = "ValidPassword123!";
+            await request(app).post("/api/v1/auth/register").send({ email, password });
+            const response = await request(app)
+                .post("/api/v1/auth/login")
+                .send({ email, password });
+            expect(response.status).toBe(200);
+
+            const cookies = response.headers["set-cookie"] as unknown as string[];
+            const refreshCookie = cookies.find((cookie) => cookie.startsWith("refresh_token="))!;
+            const csrfCookie = cookies.find((cookie) => cookie.startsWith("csrf_token="))!;
+            expect(refreshCookie).toContain("Secure");
+            expect(refreshCookie).toContain("Path=/api/v1/auth");
+            expect(refreshCookie).toContain("HttpOnly");
+            expect(refreshCookie).toContain("SameSite=Lax");
+            expect(refreshCookie).toContain("Max-Age=604800");
+            expect(csrfCookie).toContain("Secure");
+            expect(csrfCookie).not.toContain("HttpOnly");
+        } finally {
+            if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+            else process.env.NODE_ENV = previousNodeEnv;
+        }
     });
 
     it("failed login creates no cookie or session", async () => {

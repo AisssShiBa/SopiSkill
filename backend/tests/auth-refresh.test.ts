@@ -158,17 +158,39 @@ describe("AUTH-03 refresh", () => {
 
     it("allows Origin only when configured in ALLOWED_ORIGINS", async () => {
         const oldAllowed = process.env.ALLOWED_ORIGINS;
-        process.env.ALLOWED_ORIGINS = "https://app.example";
-        const email = testEmail("origin");
-        const loginResponse = await login(email, "ValidPassword123!");
-        const cookies = cookiesFrom(loginResponse);
-        const response = await request(app)
-            .post("/api/v1/auth/refresh")
-            .set("Origin", "https://evil.example")
-            .set("Cookie", `refresh_token=${cookies.refresh_token}; csrf_token=${cookies.csrf_token}`)
-            .set("X-CSRF-Token", cookies.csrf_token);
-        expect(response.status).toBe(403);
-        if (oldAllowed === undefined) delete process.env.ALLOWED_ORIGINS;
-        else process.env.ALLOWED_ORIGINS = oldAllowed;
+        try {
+            process.env.ALLOWED_ORIGINS = "https://app.example";
+            const email = testEmail("origin");
+            const password = "ValidPassword123!";
+            const loginResponse = await login(email, password);
+            const cookies = cookiesFrom(loginResponse);
+            const refreshRequest = (origin?: string) => {
+                let req = request(app)
+                    .post("/api/v1/auth/refresh")
+                    .set("Cookie", `refresh_token=${cookies.refresh_token}; csrf_token=${cookies.csrf_token}`)
+                    .set("X-CSRF-Token", cookies.csrf_token);
+                if (origin) req = req.set("Origin", origin);
+                return req;
+            };
+
+            const rejected = await refreshRequest("https://evil.example");
+            expect(rejected.status).toBe(403);
+
+            const accepted = await refreshRequest("https://app.example");
+            expect(accepted.status).toBe(200);
+
+            delete process.env.ALLOWED_ORIGINS;
+            const withoutAllowlistLogin = await login(testEmail("origin-unconfigured"), password);
+            const withoutAllowlistCookies = cookiesFrom(withoutAllowlistLogin);
+            const ignoredOrigin = await request(app)
+                .post("/api/v1/auth/refresh")
+                .set("Origin", "https://evil.example")
+                .set("Cookie", `refresh_token=${withoutAllowlistCookies.refresh_token}; csrf_token=${withoutAllowlistCookies.csrf_token}`)
+                .set("X-CSRF-Token", withoutAllowlistCookies.csrf_token);
+            expect(ignoredOrigin.status).toBe(200);
+        } finally {
+            if (oldAllowed === undefined) delete process.env.ALLOWED_ORIGINS;
+            else process.env.ALLOWED_ORIGINS = oldAllowed;
+        }
     });
 });
