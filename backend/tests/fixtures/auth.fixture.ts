@@ -81,6 +81,9 @@ export async function cleanupTestFixtures(): Promise<void> {
         });
     }
 
+    await prisma.refreshSession.deleteMany({
+        where: { userId: { in: userIds } },
+    });
     await prisma.user.deleteMany({
         where: { id: { in: userIds } },
     });

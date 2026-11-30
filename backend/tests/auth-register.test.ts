@@ -20,7 +20,16 @@ function testEmail(prefix: string): string {
 
 async function cleanupAuthTests(): Promise<void> {
     if (testEmails.size === 0) return;
-    await prisma.user.deleteMany({ where: { email: { in: [...testEmails] } } });
+    const users = await prisma.user.findMany({
+        where: { email: { in: [...testEmails] } },
+        select: { id: true },
+    });
+    if (users.length > 0) {
+        await prisma.refreshSession.deleteMany({
+            where: { userId: { in: users.map((user) => user.id) } },
+        });
+        await prisma.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } });
+    }
     testEmails.clear();
 }
 
