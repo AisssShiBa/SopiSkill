@@ -81,12 +81,14 @@ export async function cleanupTestFixtures(): Promise<void> {
         });
     }
 
-    await prisma.refreshSession.deleteMany({
-        where: { userId: { in: userIds } },
-    });
-    await prisma.user.deleteMany({
-        where: { id: { in: userIds } },
-    });
+    await prisma.$transaction([
+        prisma.refreshSession.deleteMany({
+            where: { userId: { in: userIds } },
+        }),
+        prisma.user.deleteMany({
+            where: { id: { in: userIds } },
+        }),
+    ]);
 
     createdUserIds.clear();
 }

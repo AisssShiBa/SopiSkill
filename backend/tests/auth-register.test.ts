@@ -19,18 +19,22 @@ function testEmail(prefix: string): string {
 }
 
 async function cleanupAuthTests(): Promise<void> {
-    if (testEmails.size === 0) return;
-    const users = await prisma.user.findMany({
-        where: { email: { in: [...testEmails] } },
-        select: { id: true },
-    });
-    if (users.length > 0) {
-        await prisma.refreshSession.deleteMany({
-            where: { userId: { in: users.map((user) => user.id) } },
+    try {
+        if (testEmails.size === 0) return;
+        const users = await prisma.user.findMany({
+            where: { email: { in: [...testEmails] } },
+            select: { id: true },
         });
-        await prisma.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } });
+        if (users.length > 0) {
+            const userIds = users.map((user) => user.id);
+            await prisma.$transaction([
+                prisma.refreshSession.deleteMany({ where: { userId: { in: userIds } } }),
+                prisma.user.deleteMany({ where: { id: { in: userIds } } }),
+            ]);
+        }
+    } finally {
+        testEmails.clear();
     }
-    testEmails.clear();
 }
 
 afterEach(cleanupAuthTests);

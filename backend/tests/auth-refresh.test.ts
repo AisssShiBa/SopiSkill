@@ -30,15 +30,20 @@ async function login(email: string, password: string) {
 }
 
 async function cleanup(): Promise<void> {
-    const users = await prisma.user.findMany({
-        where: { email: { in: [...testEmails] } },
-        select: { id: true },
-    });
-    if (users.length > 0) {
-        await prisma.refreshSession.deleteMany({ where: { userId: { in: users.map((user) => user.id) } } });
-        await prisma.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } });
+    try {
+        const users = await prisma.user.findMany({
+            where: { email: { in: [...testEmails] } },
+            select: { id: true },
+        });
+        if (users.length > 0) {
+            await prisma.$transaction([
+                prisma.refreshSession.deleteMany({ where: { userId: { in: users.map((user) => user.id) } } }),
+                prisma.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } }),
+            ]);
+        }
+    } finally {
+        testEmails.clear();
     }
-    testEmails.clear();
 }
 
 afterEach(cleanup);
@@ -95,6 +100,7 @@ describe("AUTH-03 refresh", () => {
             if (typeof setup.csrf === "string") req = req.set("X-CSRF-Token", setup.csrf);
             const response = await req;
             expect(response.status).toBe(403);
+            expect(response.headers["set-cookie"]).toBeUndefined();
             expect(errorResponseSchema.parse(response.body).error.code).toBe("CSRF_VALIDATION_FAILED");
         }
         expect(await prisma.refreshSession.count({ where: { userId: user!.id } })).toBe(before);
@@ -118,6 +124,12 @@ describe("AUTH-03 refresh", () => {
             .set("Cookie", `refresh_token=${"x".repeat(43)}; csrf_token=${cookies.csrf_token}`)
             .set("X-CSRF-Token", cookies.csrf_token);
         expect(unknown.status).toBe(401);
+        const expiredCookies = unknown.headers["set-cookie"] as unknown as string[];
+        expect(expiredCookies.some((cookie) =>
+            cookie.startsWith("refresh_token=") &&
+            cookie.includes("Path=/api/v1/auth") &&
+            /Max-Age=0|Expires=/i.test(cookie),
+        )).toBe(true);
 
         const user = await prisma.user.findUnique({ where: { email } });
         const session = await prisma.refreshSession.findFirst({ where: { userId: user!.id } });
@@ -128,6 +140,102 @@ describe("AUTH-03 refresh", () => {
             .set("X-CSRF-Token", cookies.csrf_token);
         expect(expired.status).toBe(401);
         expect(errorResponseSchema.parse(expired.body).error.code).toBe("REFRESH_TOKEN_EXPIRED");
+    });
+
+    it("rejects a revoked session without treating it as reuse", async () => {
+        const email = testEmail("refresh-revoked");
+        const password = "ValidPassword123!";
+        const loginResponse = await login(email, password);
+        const cookies = cookiesFrom(loginResponse);
+        const user = await prisma.user.findUnique({ where: { email } });
+        const session = await prisma.refreshSession.findFirst({ where: { userId: user!.id } });
+        await prisma.refreshSession.update({
+            where: { id: session!.id },
+            data: { revokedAt: new Date(), rotatedAt: null },
+        });
+
+        const response = await request(app)
+            .post("/api/v1/auth/refresh")
+            .set("Cookie", `refresh_token=${cookies.refresh_token}; csrf_token=${cookies.csrf_token}`)
+            .set("X-CSRF-Token", cookies.csrf_token);
+        expect(response.status).toBe(401);
+        expect(errorResponseSchema.parse(response.body).error.code).toBe("REFRESH_TOKEN_INVALID");
+        expect((response.headers["set-cookie"] as unknown as string[]).some((cookie) =>
+            cookie.startsWith("refresh_token=") && /Max-Age=0|Expires=/i.test(cookie),
+        )).toBe(true);
+    });
+
+    it("returns 401 rather than 500 for empty, malformed and oversized refresh cookies", async () => {
+        const email = testEmail("refresh-garbage");
+        const loginResponse = await login(email, "ValidPassword123!");
+        const cookies = cookiesFrom(loginResponse);
+        const tokens = ["", "%zz!@#$", "x".repeat(10_000)];
+
+        for (const token of tokens) {
+            const response = await request(app)
+                .post("/api/v1/auth/refresh")
+                .set("Cookie", `refresh_token=${token}; csrf_token=${cookies.csrf_token}`)
+                .set("X-CSRF-Token", cookies.csrf_token);
+            expect(response.status).toBe(401);
+            expect(errorResponseSchema.parse(response.body).error.code).toBe("REFRESH_TOKEN_INVALID");
+        }
+    });
+
+    it("keeps refresh sessions isolated across users", async () => {
+        const password = "ValidPassword123!";
+        const emailA = testEmail("cross-user-a");
+        const emailB = testEmail("cross-user-b");
+        const [loginA, loginB] = await Promise.all([
+            login(emailA, password),
+            login(emailB, password),
+        ]);
+        const cookiesA = cookiesFrom(loginA);
+        const cookiesB = cookiesFrom(loginB);
+        const userB = await prisma.user.findUnique({ where: { email: emailB } });
+        const sessionsBBefore = await prisma.refreshSession.findMany({
+            where: { userId: userB!.id },
+        });
+
+        const crossRequest = await request(app)
+            .post("/api/v1/auth/refresh")
+            .set("Cookie", `refresh_token=${cookiesA.refresh_token}; csrf_token=${cookiesB.csrf_token}`)
+            .set("X-CSRF-Token", cookiesB.csrf_token);
+        expect(crossRequest.status).toBe(403);
+
+        const validA = await request(app)
+            .post("/api/v1/auth/refresh")
+            .set("Cookie", `refresh_token=${cookiesA.refresh_token}; csrf_token=${cookiesA.csrf_token}`)
+            .set("X-CSRF-Token", cookiesA.csrf_token);
+        expect(validA.status).toBe(200);
+        const sessionsBAfter = await prisma.refreshSession.findMany({
+            where: { userId: userB!.id },
+        });
+        expect(sessionsBAfter).toEqual(sessionsBBefore);
+    });
+
+    it("allows only one concurrent refresh and revokes remaining active sessions", async () => {
+        const email = testEmail("refresh-race");
+        const loginResponse = await login(email, "ValidPassword123!");
+        const cookies = cookiesFrom(loginResponse);
+        const responses = await Promise.all(
+            Array.from({ length: 5 }, () =>
+                request(app)
+                    .post("/api/v1/auth/refresh")
+                    .set("Cookie", `refresh_token=${cookies.refresh_token}; csrf_token=${cookies.csrf_token}`)
+                    .set("X-CSRF-Token", cookies.csrf_token),
+            ),
+        );
+
+        expect(responses.filter((response) => response.status === 200)).toHaveLength(1);
+        const failures = responses.filter((response) => response.status === 401);
+        expect(failures).toHaveLength(4);
+        for (const response of failures) {
+            expect(errorResponseSchema.parse(response.body).error.code).toBe("REFRESH_TOKEN_INVALID");
+        }
+        const user = await prisma.user.findUnique({ where: { email } });
+        expect(await prisma.refreshSession.count({
+            where: { userId: user!.id, revokedAt: null },
+        })).toBe(0);
     });
 
     it("detects reuse and revokes all sessions for that user only", async () => {
