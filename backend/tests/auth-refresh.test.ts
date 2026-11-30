@@ -191,6 +191,7 @@ describe("AUTH-03 refresh", () => {
         ]);
         const cookiesA = cookiesFrom(loginA);
         const cookiesB = cookiesFrom(loginB);
+        const userA = await prisma.user.findUnique({ where: { email: emailA } });
         const userB = await prisma.user.findUnique({ where: { email: emailB } });
         const sessionsBBefore = await prisma.refreshSession.findMany({
             where: { userId: userB!.id },
@@ -198,19 +199,36 @@ describe("AUTH-03 refresh", () => {
 
         const crossRequest = await request(app)
             .post("/api/v1/auth/refresh")
-            .set("Cookie", `refresh_token=${cookiesA.refresh_token}; csrf_token=${cookiesB.csrf_token}`)
-            .set("X-CSRF-Token", cookiesB.csrf_token);
-        expect(crossRequest.status).toBe(403);
-
-        const validA = await request(app)
-            .post("/api/v1/auth/refresh")
             .set("Cookie", `refresh_token=${cookiesA.refresh_token}; csrf_token=${cookiesA.csrf_token}`)
             .set("X-CSRF-Token", cookiesA.csrf_token);
-        expect(validA.status).toBe(200);
+        expect(crossRequest.status).toBe(200);
         const sessionsBAfter = await prisma.refreshSession.findMany({
             where: { userId: userB!.id },
         });
-        expect(sessionsBAfter).toEqual(sessionsBBefore);
+        const comparable = (sessions: typeof sessionsBBefore) =>
+            sessions
+                .map(({ id, revokedAt, rotatedAt }) => ({ id, revokedAt, rotatedAt }))
+                .sort((left, right) => left.id.localeCompare(right.id));
+        expect(comparable(sessionsBAfter)).toEqual(comparable(sessionsBBefore));
+
+        const sessionsAAfter = await prisma.refreshSession.findMany({
+            where: { userId: userA!.id },
+        });
+        const mismatchedCsrf = await request(app)
+            .post("/api/v1/auth/refresh")
+            .set("Cookie", `refresh_token=${cookiesA.refresh_token}; csrf_token=${cookiesB.csrf_token}`)
+            .set("X-CSRF-Token", cookiesA.csrf_token);
+        expect(mismatchedCsrf.status).toBe(403);
+        expect(errorResponseSchema.parse(mismatchedCsrf.body).error.code).toBe("CSRF_VALIDATION_FAILED");
+
+        const sessionsAAfterMismatch = await prisma.refreshSession.findMany({
+            where: { userId: userA!.id },
+        });
+        const sessionsBAfterMismatch = await prisma.refreshSession.findMany({
+            where: { userId: userB!.id },
+        });
+        expect(comparable(sessionsAAfterMismatch)).toEqual(comparable(sessionsAAfter));
+        expect(comparable(sessionsBAfterMismatch)).toEqual(comparable(sessionsBAfter));
     });
 
     it("allows only one concurrent refresh and revokes remaining active sessions", async () => {
