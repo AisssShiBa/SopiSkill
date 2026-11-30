@@ -123,9 +123,8 @@ export async function loginUser(input: AuthCredentials): Promise<{
 
 export async function createRefreshSession(
     userId: string,
-    refreshToken: string = generateToken(),
-): Promise<{ refreshToken: string; csrfToken: string }> {
-    const csrfToken = generateToken();
+    refreshToken: string,
+): Promise<void> {
     const now = new Date();
     await prisma.refreshSession.create({
         data: {
@@ -135,7 +134,6 @@ export async function createRefreshSession(
             expiresAt: new Date(now.getTime() + REFRESH_SESSION_TTL_MS),
         },
     });
-    return { refreshToken, csrfToken };
 }
 
 export async function rotateRefreshSession(refreshToken: string): Promise<{
@@ -168,7 +166,7 @@ export async function rotateRefreshSession(refreshToken: string): Promise<{
     const newRefreshToken = generateToken();
     const csrfToken = generateToken();
 
-    await prisma.$transaction(async (tx) => {
+    const rotationResult = await prisma.$transaction(async (tx) => {
         const rotated = await tx.refreshSession.updateMany({
             where: {
                 id: session.id,
@@ -179,11 +177,7 @@ export async function rotateRefreshSession(refreshToken: string): Promise<{
             data: { rotatedAt: now, revokedAt: now },
         });
         if (rotated.count !== 1) {
-            await tx.refreshSession.updateMany({
-                where: { userId: session.userId, expiresAt: { gt: now }, revokedAt: null },
-                data: { revokedAt: now },
-            });
-            throw new AppError(401, "REFRESH_TOKEN_INVALID", "Phiên làm mới đã được dùng lại");
+            return "reused" as const;
         }
         await tx.refreshSession.create({
             data: {
@@ -193,7 +187,16 @@ export async function rotateRefreshSession(refreshToken: string): Promise<{
                 expiresAt: new Date(now.getTime() + REFRESH_SESSION_TTL_MS),
             },
         });
+        return "rotated" as const;
     });
+
+    if (rotationResult === "reused") {
+        await prisma.refreshSession.updateMany({
+            where: { userId: session.userId, expiresAt: { gt: now }, revokedAt: null },
+            data: { revokedAt: now },
+        });
+        throw new AppError(401, "REFRESH_TOKEN_INVALID", "Phiên làm mới đã được dùng lại");
+    }
 
     return { userId: session.userId, refreshToken: newRefreshToken, csrfToken };
 }
