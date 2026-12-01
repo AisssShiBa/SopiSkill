@@ -30,6 +30,7 @@ async function cleanupAuthTests(): Promise<void> {
     const testUsers = { email: { in: [...testEmails] } };
     await prisma.$transaction([
         prisma.course.deleteMany({ where: { owner: testUsers } }),
+        prisma.refreshSession.deleteMany({ where: { user: testUsers } }),
         prisma.user.deleteMany({ where: testUsers }),
     ]);
     testEmails.clear();
@@ -49,7 +50,13 @@ describe("AUTH-02 login", () => {
 
         const res = await request(app).post("/api/v1/auth/login").send({ email, password });
         expect(res.status).toBe(200);
-        expect(res.headers["set-cookie"]).toBeUndefined();
+        const cookies = res.headers["set-cookie"] as unknown as string[];
+        expect(cookies).toHaveLength(2);
+        expect(cookies.some((cookie) => cookie.startsWith("refresh_token="))).toBe(true);
+        expect(cookies.some((cookie) => cookie.includes("HttpOnly"))).toBe(true);
+        expect(cookies.some((cookie) => cookie.includes("Path=/api/v1/auth"))).toBe(true);
+        expect(cookies.some((cookie) => cookie.includes("SameSite=Lax"))).toBe(true);
+        expect(cookies.some((cookie) => cookie.startsWith("csrf_token=") && !cookie.includes("HttpOnly"))).toBe(true);
         const parsed = authLoginResponseSchema.parse(res.body);
         expect(parsed.data.tokenType).toBe("Bearer");
         expect(parsed.data.expiresIn).toBe(900);
