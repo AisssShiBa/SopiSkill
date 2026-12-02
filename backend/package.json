@@ -6,6 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "dev": "node --env-file=../packages/db/.env --import tsx --watch src/server.ts",
+    "seed:demo": "node --env-file=../packages/db/.env --import tsx src/scripts/seed-demo.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/server.js"
