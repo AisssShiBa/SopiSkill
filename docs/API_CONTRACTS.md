@@ -482,9 +482,11 @@ Chỉ trả câu hỏi `active` thuộc Lesson được yêu cầu. Dùng `Quest
 - Cùng user + key nhưng **payload khác**: trả `409 IDEMPOTENCY_CONFLICT`.
 - Chuyển tiếp retry qua Redis/BullMQ không được tạo thêm bằng chứng học tập.
 
-**Errors:** `400 INVALID_INPUT`, `401 UNAUTHORIZED`, `404 QUESTION_NOT_FOUND`, `409 COURSE_NOT_READY`, `409 MAPPING_NOT_APPROVED`, `409 IDEMPOTENCY_CONFLICT`, `422 OPTION_NOT_IN_QUESTION`.
+**Errors:** `400 INVALID_INPUT`, `401 UNAUTHORIZED`, `404 QUESTION_NOT_FOUND`, `409 COURSE_NOT_READY`, `409 MAPPING_NOT_APPROVED`, `409 IDEMPOTENCY_CONFLICT`, `409 QUESTION_VERSION_OUTDATED`, `422 OPTION_NOT_IN_QUESTION`.
 
-**Đặc biệt:** Nếu `QuestionVersion` hoặc `SkillMappingVersion` bị thay đổi **sau khi câu hỏi đã hiển thị**, backend phải xác định phiên bản hợp lệ theo chính sách đã định, không tự ý ghi sự kiện theo một mapping không tương ứng. MVP có thể trả `409 QUESTION_VERSION_OUTDATED` và yêu cầu frontend tải lại câu hỏi; cần chọn khi triển khai.
+Khi nộp mới, backend dùng cùng quy tắc chọn mapping hiện hành với QUIZ-01. Nếu `QuestionVersion` thuộc đúng câu hỏi nhưng đã rời mapping hiện hành, backend trả `409 QUESTION_VERSION_OUTDATED` để client tải lại đề. Nếu bản nội dung vẫn được dùng trong mapping hiện hành, ghi đúng mapping đã chọn khi chấm. Thử lại một lượt đã lưu vẫn đọc kết quả của lượt đó sau khi mapping thay đổi.
+
+Trong tuần 2, `masteryStatus` trả `insufficient_data` để giữ cấu trúc phản hồi trong giai đoạn thu thập bằng chứng. Tính mastery và cập nhật `LearnerSkillState` thuộc LEARN-01. Backend ghi `hintsUsed: 0` khi luồng hint theo lượt nộp chưa được triển khai.
 
 ---
 

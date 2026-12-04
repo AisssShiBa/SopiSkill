@@ -7,6 +7,7 @@ import { authRouter } from "./routes/auth.routes.js";
 import { courseRouter } from "./routes/course.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { lessonQuestionRouter } from "./routes/lesson-question.routes.js";
+import { quizAttemptRouter } from "./routes/quiz-attempt.routes.js";
 
 export const app = express();
 
@@ -28,6 +29,7 @@ app.use("/api/v1/auth", authRouter);
 // Course routes
 app.use("/api/v1/courses", courseRouter);
 app.use("/api/v1/lessons", lessonQuestionRouter);
+app.use("/api/v1/questions", quizAttemptRouter);
 
 // Standardized 404 & error responses
 app.use(notFoundHandler);

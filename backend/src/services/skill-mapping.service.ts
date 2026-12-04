@@ -1,8 +1,11 @@
 import { AppError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 
-export async function getCurrentApprovedMapping(courseId: string) {
-    const mapping = await prisma.skillMappingVersion.findFirst({
+export async function getCurrentApprovedMapping(
+    courseId: string,
+    db: Pick<typeof prisma, "skillMappingVersion"> = prisma,
+) {
+    const mapping = await db.skillMappingVersion.findFirst({
         where: { courseId, status: "approved" },
         orderBy: { versionNumber: "desc" },
         select: { id: true, versionNumber: true },
