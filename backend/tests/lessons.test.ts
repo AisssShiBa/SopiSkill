@@ -390,13 +390,13 @@ describe("Demo Seed End-to-End: AUTH-02 -> Course -> Lesson -> KC-01 -> QUIZ-01"
         expect(graph.skills).toHaveLength(3);
         expect(graph.prerequisites).toHaveLength(2);
 
-        // QUIZ-01: Câu hỏi công khai của bài 1 (không lộ answerKey/explanation)
+        // QUIZ-01: Câu hỏi công khai của bài 1 (3 câu active, không lộ answerKey/explanation)
         const quizRes = await request(app)
             .get(`/api/v1/lessons/${firstLessonId}/questions`)
             .set("Authorization", `Bearer ${tokenA}`);
         expect(quizRes.status).toBe(200);
         const quiz = questionListResponseSchema.parse(quizRes.body).data;
-        expect(quiz).toHaveLength(1);
+        expect(quiz).toHaveLength(3);
         expect(JSON.stringify(quizRes.body)).not.toContain("answerKey");
         expect(JSON.stringify(quizRes.body)).not.toContain("explanation");
 
