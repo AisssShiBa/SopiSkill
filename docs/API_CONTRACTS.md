@@ -486,7 +486,7 @@ Chỉ trả câu hỏi `active` thuộc Lesson được yêu cầu. Dùng `Quest
 
 Khi nộp mới, backend dùng cùng quy tắc chọn mapping hiện hành với QUIZ-01. Nếu `QuestionVersion` thuộc đúng câu hỏi nhưng đã rời mapping hiện hành, backend trả `409 QUESTION_VERSION_OUTDATED` để client tải lại đề. Nếu bản nội dung vẫn được dùng trong mapping hiện hành, ghi đúng mapping đã chọn khi chấm. Thử lại một lượt đã lưu vẫn đọc kết quả của lượt đó sau khi mapping thay đổi.
 
-Trong tuần 2, `masteryStatus` trả `insufficient_data` để giữ cấu trúc phản hồi trong giai đoạn thu thập bằng chứng. Tính mastery và cập nhật `LearnerSkillState` thuộc LEARN-01. Backend ghi `hintsUsed: 0` khi luồng hint theo lượt nộp chưa được triển khai.
+QUIZ-02 giữ `masteryStatus: "insufficient_data"` trong phản hồi lượt nộp để giữ kết quả replay của hợp đồng hiện tại. Mức thành thạo đang có được đọc qua LEARN-01. Backend ghi `hintsUsed: 0` khi luồng hint theo lượt nộp chưa được triển khai.
 
 ---
 
@@ -522,7 +522,16 @@ Trong tuần 2, `masteryStatus` trả `insufficient_data` để giữ cấu trú
 }
 ```
 
-**Các trạng thái:** `insufficient_data`, `learning`, `proficient`, `needs_review`. Với skill chưa có Attempt hợp lệ, backend có thể tổng hợp `insufficient_data` ở runtime, không bắt buộc phải tạo sẵn một hàng LearnerSkillState.
+**Quy tắc `rule-v1`:** Dùng tối đa 5 LearningEvent gần nhất của cùng người học và kỹ năng. Xếp theo thời điểm sự kiện giảm dần và dùng ID sự kiện để phá hòa. Áp dụng quy tắc theo thứ tự trong bảng.
+
+| Điều kiện | Trạng thái |
+| --- | --- |
+| Dưới 3 sự kiện | `insufficient_data` |
+| Hai lượt gần nhất đều sai | `needs_review` |
+| Tỷ lệ đúng ít nhất 80% trong cửa sổ | `proficient` |
+| Các trường hợp còn lại | `learning` |
+
+Lần nộp mới cập nhật `LearnerSkillState` cùng giao dịch với `QuizAttempt` và `LearningEvent`. Gửi lại lượt đã lưu chỉ đọc kết quả cũ. GET chỉ đọc. Với dữ liệu cũ chưa có trạng thái của model hiện hành, GET tính từ sự kiện sẵn có và dùng thời điểm sự kiện gần nhất cho `updatedAt`. Với kỹ năng chưa có sự kiện, GET trả `insufficient_data` và dùng thời điểm tạo Course làm mốc thời gian ổn định.
 
 **Không đưa xác suất mastery dưới danh nghĩa BKT** khi sản phẩm chưa dùng BKT production. **Errors:** `404 COURSE_NOT_FOUND`.
 
@@ -530,7 +539,17 @@ Trong tuần 2, `masteryStatus` trả `insufficient_data` để giữ cấu trú
 
 **Auth:** Bearer. **HTTP success:** `200 OK`.
 
-**Nguyên tắc HTTP:** GET **không tạo PolicyDecision mới và không cập nhật LearningEvent**. API **chỉ đọc** gợi ý đã được Backend tính và lưu gần nhất từ sự kiện học tập, hoặc trả `data: null` nếu chưa có quyết định. Khi thiết kế job/event handler tạo gợi ý, phải định nghĩa tính nhất quán khi xử lý bất đồng bộ.
+**Nguyên tắc HTTP:** GET chỉ đọc `PolicyDecision` mới nhất của người gọi trong Course họ sở hữu, hoặc trả `data: null` nếu chưa có quyết định. Backend lưu gợi ý mới đồng bộ, sau khi tính mastery và trong cùng giao dịch với lượt nộp Quiz mới. Gửi lại lượt đã lưu giữ nguyên kết quả và số bản ghi.
+
+**Quy tắc `adaptive-v1`:** Dùng đồ thị của mapping đã duyệt được dùng khi chấm. Xét các kỹ năng mà toàn bộ kỹ năng tiên quyết đã `proficient`. Ưu tiên theo thứ tự trong bảng và dùng `skillKey` tăng dần nếu có nhiều kỹ năng cùng mức ưu tiên.
+
+| Điều kiện | Hành động | `reasonCode` |
+| --- | --- | --- |
+| Kỹ năng cần ôn | `review_skill` | `RECENT_ERRORS` |
+| Kỹ năng đang học | `practice_skill` | `WEAK_SKILL_PREREQUISITES_MET` |
+| Kỹ năng chưa đủ dữ liệu có các kỹ năng tiên quyết đã thành thạo | `next_lesson` | `PREREQUISITES_MASTERED` |
+| Kỹ năng nền chưa đủ dữ liệu | `mini_pretest` | `SKILL_EVIDENCE_NEEDED` |
+| Toàn bộ kỹ năng trong Course đã thành thạo | `continue_learning` | `ALL_SKILLS_PROFICIENT` |
 
 ```json
 {
@@ -646,7 +665,7 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 **Các quyết định còn phải review giữa ba thành viên (không tự ngầm hiểu là đã triển khai):**
 
 1. Có dùng **một** KC chính ở Quiz MVP; chốt cách chọn version nếu mapping thay đổi giữa lúc xem và nộp câu.
-2. Chốt thời điểm `PolicyDecision` được ghi: đồng bộ sau chấm hoặc worker. `GET /next-action` chỉ đọc.
+2. MVP ghi `PolicyDecision` đồng bộ sau chấm theo ADAPT-01. `GET /next-action` chỉ đọc.
 3. Chốt định nghĩa `Course.ready`: chỉ sau **chủ course phê duyệt** đề cương/KC/quiz, không phải worker tự đặt ready.
 4. Hoàn thiện Auth RefreshSession/CSRF để khớp mô hình JWT đã chọn.
 5. Hoàn thiện bảng GenerationRun/job metadata; Redis queue không thay thế bền vững cho audit của quá trình sinh nội dung.

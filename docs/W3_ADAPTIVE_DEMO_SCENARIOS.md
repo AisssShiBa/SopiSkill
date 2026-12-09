@@ -4,7 +4,7 @@ Tài liệu này mô tả dữ liệu seed mở rộng, bộ 4 kịch bản demo
 
 > **Lưu ý phối hợp với Đạt (`LEARN-01` / `ADAPT-01`):**
 > - Seed **không gán sẵn** `LearnerSkillState` hay `PolicyDecision`. Toàn bộ bằng chứng phải được sinh qua `QUIZ-02` thật (`QuizAttempt` + `LearningEvent`).
-> - Trên `main` hiện tại (`QUIZ-02` tuần 2), `LEARN-01` (`GET /api/v1/courses/:courseId/learner-state`) và `ADAPT-01` (`GET /api/v1/courses/:courseId/next-action`) đang do Đạt triển khai ở tuần 3. Cột **Kết quả mong đợi `LEARN-01` / `ADAPT-01`** bên dưới là hợp đồng đối chiếu để kiểm thử tích hợp ngay khi `LEARN-01`/`ADAPT-01` được merge.
+> - Bộ test tích hợp đọc kết quả qua `LEARN-01` và `ADAPT-01` sau khi nộp Quiz, rồi đối chiếu với kết quả mong đợi của từng kịch bản.
 
 ---
 
@@ -75,7 +75,7 @@ Tất cả kịch bản bắt đầu từ trạng thái lịch sử học tập 
   - `KC-LL-02`: 0 event; `KC-LL-03`: 0 event.
 - **Kết quả mong đợi `LEARN-01` / `ADAPT-01` (phối hợp Đạt):**
   - `LEARN-01`: `KC-LL-01 = insufficient_data`, `KC-LL-02 = insufficient_data`, `KC-LL-03 = insufficient_data`.
-  - `ADAPT-01`: `action ∈ {practice_skill, continue_learning}`, `targetSkillId = KC-LL-01` (yêu cầu thu thập thêm bằng chứng trước khi chuyển Bài 2).
+  - `ADAPT-01`: `action = mini_pretest`, `targetSkillId = KC-LL-01` (gợi ý làm thêm câu hỏi để thu thập bằng chứng trước khi sang Bài 2).
 
 ### Kịch bản 2 (`S2_PROFICIENT_ADVANCE`): Kỹ năng học đủ và được phép chuyển bài
 - **Đầu vào (`QUIZ-02`):**
@@ -136,7 +136,7 @@ npm --workspace=@sopiskill/backend run dev
 Ở terminal 2, chạy chuỗi API sau (ví dụ với kịch bản `S4_PREREQUISITE_GATE_BLOCK`):
 
 ```bash
-BASE="http://localhost:3000/api/v1"
+BASE="${BASE:-http://localhost:4100/api/v1}"
 COURSE_ID="22222222-2222-4222-8222-222222222201"
 LESSON1_ID="33333333-3333-4333-8333-333333333301"
 
@@ -169,9 +169,9 @@ curl -sS -X POST "$BASE/questions/66666666-6666-4666-8666-666666666601/attempts"
   -H "Idempotency-Key: $(node -e 'console.log(crypto.randomUUID())')" \
   -d '{"questionVersionId":"77777777-7777-4777-8777-777777777701","selectedOptionId":"option-b"}'
 
-# 7. LEARN-01 & ADAPT-01 (sau khi Đạt merge nhánh LEARN-01/ADAPT-01):
-# curl -sS "$BASE/courses/$COURSE_ID/learner-state" -H "Authorization: Bearer $TOKEN"
-# curl -sS "$BASE/courses/$COURSE_ID/next-action"   -H "Authorization: Bearer $TOKEN"
+# 7. LEARN-01 & ADAPT-01
+curl -sS "$BASE/courses/$COURSE_ID/learner-state" -H "Authorization: Bearer $TOKEN"
+curl -sS "$BASE/courses/$COURSE_ID/next-action"   -H "Authorization: Bearer $TOKEN"
 ```
 
 ---
