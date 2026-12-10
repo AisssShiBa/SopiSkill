@@ -14,10 +14,25 @@ export function recommendNextAction(
     const statusBySkill = new Map(skillsByKey.map(({ skillId, status }) => [skillId, status]));
     const blocked = new Set<string>();
     const hasPrerequisites = new Set<string>();
+    const dependentsBySkill = new Map<string, string[]>();
     for (const { skillId, prerequisiteSkillId } of prerequisites) {
         hasPrerequisites.add(skillId);
+        const dependents = dependentsBySkill.get(prerequisiteSkillId) ?? [];
+        dependents.push(skillId);
+        dependentsBySkill.set(prerequisiteSkillId, dependents);
         if (statusBySkill.get(prerequisiteSkillId) !== "proficient") {
             blocked.add(skillId);
+        }
+    }
+
+    // Một kỹ năng bị chặn cũng chặn các kỹ năng phụ thuộc vào nó.
+    const blockedQueue = [...blocked];
+    for (let index = 0; index < blockedQueue.length; index++) {
+        for (const dependent of dependentsBySkill.get(blockedQueue[index]) ?? []) {
+            if (!blocked.has(dependent)) {
+                blocked.add(dependent);
+                blockedQueue.push(dependent);
+            }
         }
     }
 
