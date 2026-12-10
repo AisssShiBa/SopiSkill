@@ -541,7 +541,7 @@ Lần nộp mới cập nhật `LearnerSkillState` cùng giao dịch với `Quiz
 
 **Nguyên tắc HTTP:** GET chỉ đọc `PolicyDecision` mới nhất của người gọi trong Course họ sở hữu, hoặc trả `data: null` nếu chưa có quyết định. Backend lưu gợi ý mới đồng bộ, sau khi tính mastery và trong cùng giao dịch với lượt nộp Quiz mới. Gửi lại lượt đã lưu giữ nguyên kết quả và số bản ghi.
 
-**Quy tắc `adaptive-v1`:** Dùng đồ thị của mapping đã duyệt được dùng khi chấm. Xét các kỹ năng mà toàn bộ kỹ năng tiên quyết đã `proficient`. Ưu tiên theo thứ tự trong bảng và dùng `skillKey` tăng dần nếu có nhiều kỹ năng cùng mức ưu tiên.
+**Quy tắc `adaptive-v1`:** Dùng đồ thị của mapping đã duyệt được dùng khi chấm. Xét các kỹ năng mà toàn bộ kỹ năng tiên quyết trực tiếp và gián tiếp đã `proficient`. Ví dụ với A → B → C, cả A và B phải thành thạo mới gợi ý C. Ưu tiên theo thứ tự trong bảng và dùng `skillKey` tăng dần nếu có nhiều kỹ năng cùng mức ưu tiên.
 
 | Điều kiện | Hành động | `reasonCode` |
 | --- | --- | --- |
