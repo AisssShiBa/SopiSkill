@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import {
     authLoginResponseSchema,
     courseSkillGraphResponseSchema,
+    learnerStateResponseSchema,
     lessonDetailResponseSchema,
     lessonListResponseSchema,
+    nextActionResponseSchema,
     questionListResponseSchema,
     submitAttemptResponseSchema,
 } from "@sopiskill/shared";
@@ -296,6 +298,33 @@ describe("W3-COURSE: Kịch bản demo học thích ứng qua QUIZ-02 thật và
                     incorrect: incorrectCount,
                 }).toEqual(scenario.expectedEvidenceBySkill[skill.id]);
             }
+
+            const learnerResponse = await request(app)
+                .get(`/api/v1/courses/${READY_COURSE_ID}/learner-state`)
+                .auth(token, { type: "bearer" })
+                .expect(200);
+            const learner = learnerStateResponseSchema.parse(learnerResponse.body).data;
+            expect(Object.fromEntries(learner.skills.map(({ skillId, status }) => [skillId, status])))
+                .toEqual(scenario.expectedMasteryBySkill);
+
+            const nextActionPath = `/api/v1/courses/${READY_COURSE_ID}/next-action`;
+            const recommendation = await request(app).get(nextActionPath)
+                .auth(token, { type: "bearer" }).expect(200);
+            const { data: decision } = nextActionResponseSchema.parse(recommendation.body);
+            expect(decision).toMatchObject({
+                targetSkillId: scenario.expectedAdaptiveDecision.targetSkillId,
+                policyVersion: "adaptive-v1",
+            });
+            expect(scenario.expectedAdaptiveDecision.allowedActions).toContain(decision?.action);
+            expect((decision?.message ?? "").trim()).not.toBe("");
+            expect(decision?.action !== "next_lesson").toBe(scenario.expectedAdaptiveDecision.blocksNextLesson);
+
+            const secondRead = await request(app).get(nextActionPath)
+                .auth(token, { type: "bearer" }).expect(200);
+            expect(secondRead.body).toEqual(recommendation.body);
+            expect(await prisma.policyDecision.count({
+                where: { userId: DEMO_STUDENT_ID, courseId: READY_COURSE_ID },
+            })).toBe(submittedAttemptIds.length);
 
             // Bước 6: So sánh với baseline thứ tự Lesson cố định (position 1 -> 2 -> 3)
             const fixedNext = getFixedOrderNextLesson(

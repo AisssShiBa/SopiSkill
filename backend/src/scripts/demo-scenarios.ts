@@ -95,7 +95,7 @@ export const DEMO_ADAPTIVE_SCENARIOS: readonly AdaptiveDemoScenario[] = [
             [skills.headInsertion.id]: "insufficient_data",
         },
         expectedAdaptiveDecision: {
-            allowedActions: ["practice_skill", "continue_learning"],
+            allowedActions: ["mini_pretest"],
             targetSkillId: skills.nodePointer.id,
             blocksNextLesson: true,
             rationale:

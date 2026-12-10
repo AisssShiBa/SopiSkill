@@ -6,6 +6,7 @@ import {
     listCoursesHandler,
 } from "../controllers/course.controller.js";
 import { getCourseSkillGraphHandler } from "../controllers/knowledge.controller.js";
+import { getCourseLearnerStateHandler, getNextActionHandler } from "../controllers/learner-state.controller.js";
 import { listCourseLessonsHandler } from "../controllers/lesson.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 
@@ -27,3 +28,9 @@ courseRouter.get("/:courseId/lessons", listCourseLessonsHandler);
 
 // KC-01: GET /api/v1/courses/:courseId/skills
 courseRouter.get("/:courseId/skills", getCourseSkillGraphHandler);
+
+// LEARN-01: GET /api/v1/courses/:courseId/learner-state
+courseRouter.get("/:courseId/learner-state", getCourseLearnerStateHandler);
+
+// ADAPT-01: GET /api/v1/courses/:courseId/next-action
+courseRouter.get("/:courseId/next-action", getNextActionHandler);
