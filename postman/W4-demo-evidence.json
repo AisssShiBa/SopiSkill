@@ -1,0 +1,232 @@
+{
+  "backendCommit": "d78ca7b2566488338a653fab6186fa828fc8a7cf",
+  "postgres": "16.16",
+  "migration": "20261121151212_init",
+  "seedChecks": [
+    {
+      "counts": {
+        "users": 2,
+        "courses": 3,
+        "lessons": 4,
+        "skills": 3,
+        "mappings": 1,
+        "edges": 2,
+        "questions": 9,
+        "versions": 9,
+        "question_skills": 9
+      },
+      "linkedListLessons": [
+        {
+          "status": "ready",
+          "position": 1,
+          "title": "Bài 1: Cấu trúc Node và Con trỏ next"
+        },
+        {
+          "status": "ready",
+          "position": 2,
+          "title": "Bài 2: Duyệt danh sách liên kết (Traversal)"
+        },
+        {
+          "status": "ready",
+          "position": 3,
+          "title": "Bài 3: Chèn phần tử vào đầu danh sách (Insertion)"
+        }
+      ],
+      "history": {
+        "attempts": 0,
+        "events": 0,
+        "states": 0,
+        "decisions": 0
+      }
+    },
+    {
+      "counts": {
+        "users": 2,
+        "courses": 3,
+        "lessons": 4,
+        "skills": 3,
+        "mappings": 1,
+        "edges": 2,
+        "questions": 9,
+        "versions": 9,
+        "question_skills": 9
+      },
+      "linkedListLessons": [
+        {
+          "status": "ready",
+          "position": 1,
+          "title": "Bài 1: Cấu trúc Node và Con trỏ next"
+        },
+        {
+          "status": "ready",
+          "position": 2,
+          "title": "Bài 2: Duyệt danh sách liên kết (Traversal)"
+        },
+        {
+          "status": "ready",
+          "position": 3,
+          "title": "Bài 3: Chèn phần tử vào đầu danh sách (Insertion)"
+        }
+      ],
+      "history": {
+        "attempts": 0,
+        "events": 0,
+        "states": 0,
+        "decisions": 0
+      }
+    }
+  ],
+  "newmanVersion": "6.2.1",
+  "stats": {
+    "requests": {
+      "total": 20,
+      "pending": 0,
+      "failed": 0
+    },
+    "assertions": {
+      "total": 20,
+      "pending": 0,
+      "failed": 0
+    }
+  },
+  "attempts": [
+    {
+      "request": "Bài 1 · Nộp câu 1",
+      "httpStatus": 201,
+      "attemptId": "11b90027-44b9-4203-b38d-dbe9623211a7",
+      "isCorrect": true
+    },
+    {
+      "request": "Bài 1 · Nộp câu 2",
+      "httpStatus": 201,
+      "attemptId": "c6445e9e-c13a-4096-aaf2-6f3c048b0c39",
+      "isCorrect": true
+    },
+    {
+      "request": "Bài 1 · Nộp câu 3",
+      "httpStatus": 201,
+      "attemptId": "f382b451-3942-43a4-b3e7-953dc9170393",
+      "isCorrect": true
+    },
+    {
+      "request": "Bài 2 · Nộp câu 1",
+      "httpStatus": 201,
+      "attemptId": "72b0dde6-75c4-4200-b4e1-d9d41f77d694",
+      "isCorrect": false
+    },
+    {
+      "request": "Bài 2 · Nộp câu 2",
+      "httpStatus": 201,
+      "attemptId": "9dae2f21-2437-4129-9d7e-d0c0c176b152",
+      "isCorrect": false
+    },
+    {
+      "request": "Bài 2 · Nộp câu 3",
+      "httpStatus": 201,
+      "attemptId": "91dcfebc-9dd1-4d46-a3fb-4923e78ed807",
+      "isCorrect": false
+    }
+  ],
+  "checkpoints": [
+    {
+      "request": "Mức thành thạo sau Bài 1",
+      "httpStatus": 200,
+      "response": {
+        "data": {
+          "courseId": "22222222-2222-4222-8222-222222222201",
+          "modelType": "rule_based",
+          "modelVersion": "rule-v1",
+          "skills": [
+            {
+              "skillId": "44444444-4444-4444-8444-444444444401",
+              "skillKey": "KC-LL-01",
+              "name": "Node & Pointer",
+              "status": "proficient",
+              "updatedAt": "2026-12-12T16:39:33.617Z"
+            },
+            {
+              "skillId": "44444444-4444-4444-8444-444444444402",
+              "skillKey": "KC-LL-02",
+              "name": "Traversal",
+              "status": "insufficient_data",
+              "updatedAt": "2026-12-12T16:39:22.756Z"
+            },
+            {
+              "skillId": "44444444-4444-4444-8444-444444444403",
+              "skillKey": "KC-LL-03",
+              "name": "Head Insertion",
+              "status": "insufficient_data",
+              "updatedAt": "2026-12-12T16:39:22.756Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": "Gợi ý sau Bài 1",
+      "httpStatus": 200,
+      "response": {
+        "data": {
+          "id": "e0ceeb98-d218-4c59-a8af-32a659ef02d2",
+          "courseId": "22222222-2222-4222-8222-222222222201",
+          "action": "next_lesson",
+          "targetSkillId": "44444444-4444-4444-8444-444444444402",
+          "reasonCode": "PREREQUISITES_MASTERED",
+          "message": "Bạn đã thành thạo các kỹ năng cần học trước Traversal.",
+          "policyVersion": "adaptive-v1",
+          "createdAt": "2026-12-12T16:39:33.624Z"
+        }
+      }
+    },
+    {
+      "request": "Mức thành thạo sau Bài 2",
+      "httpStatus": 200,
+      "response": {
+        "data": {
+          "courseId": "22222222-2222-4222-8222-222222222201",
+          "modelType": "rule_based",
+          "modelVersion": "rule-v1",
+          "skills": [
+            {
+              "skillId": "44444444-4444-4444-8444-444444444401",
+              "skillKey": "KC-LL-01",
+              "name": "Node & Pointer",
+              "status": "proficient",
+              "updatedAt": "2026-12-12T16:39:33.617Z"
+            },
+            {
+              "skillId": "44444444-4444-4444-8444-444444444402",
+              "skillKey": "KC-LL-02",
+              "name": "Traversal",
+              "status": "needs_review",
+              "updatedAt": "2026-12-12T16:39:33.837Z"
+            },
+            {
+              "skillId": "44444444-4444-4444-8444-444444444403",
+              "skillKey": "KC-LL-03",
+              "name": "Head Insertion",
+              "status": "insufficient_data",
+              "updatedAt": "2026-12-12T16:39:22.756Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": "Gợi ý sau Bài 2",
+      "httpStatus": 200,
+      "response": {
+        "data": {
+          "id": "c9755e22-a37b-4f09-bff4-e129b91f8d08",
+          "courseId": "22222222-2222-4222-8222-222222222201",
+          "action": "review_skill",
+          "targetSkillId": "44444444-4444-4444-8444-444444444402",
+          "reasonCode": "RECENT_ERRORS",
+          "message": "Nên ôn lại Traversal vì hai lượt làm gần nhất đều sai.",
+          "policyVersion": "adaptive-v1",
+          "createdAt": "2026-12-12T16:39:33.843Z"
+        }
+      }
+    }
+  ]
+}

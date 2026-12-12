@@ -264,6 +264,7 @@ Các tài liệu kỹ thuật:
 - docs/ERD.md
 - docs/API_CONTRACTS.md
 - docs/SHARED_CONTRACTS.md
+- [W4-COURSE · Chạy demo Course/Lesson bằng Postman từ dữ liệu mẫu](docs/W4_COURSE_POSTMAN.md)
 
 Backend Phase Scope:
 

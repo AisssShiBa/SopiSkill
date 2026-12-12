@@ -1,0 +1,711 @@
+{
+  "info": {
+    "name": "W4-COURSE · Course/Lesson → Adaptive",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chọn môi trường W4 local, chạy toàn bộ collection một lần từ database mới đã seed W3. Điền email và password của Student A vào giá trị local."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Bắt đầu từ seed W3",
+      "item": [
+        {
+          "name": "Đăng nhập Student A",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{loginBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset('accessToken');",
+                  "const email = pm.environment.get('email');",
+                  "const password = pm.environment.get('password');",
+                  "pm.variables.set('loginBody', JSON.stringify({email, password}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Đăng nhập thành công và lưu access token\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const token = pm.response.json().data.accessToken;",
+                  "  pm.expect(token).to.be.a('string').and.not.empty;",
+                  "  pm.environment.set('accessToken', token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm khóa demo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tìm đúng một khóa demo ready\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const courses = pm.response.json().data.filter(course =>",
+                  "    course.title === '[DEMO] Danh sách liên kết đơn trong C++' && course.status === 'ready');",
+                  "  pm.expect(courses).to.have.lengthOf(1);",
+                  "  pm.environment.set('courseId', courses[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mở khóa học",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses/{{courseId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Khóa đã sẵn sàng và có ba bài\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const course = pm.response.json().data;",
+                  "  pm.expect(course.id).to.equal(pm.environment.get('courseId'));",
+                  "  pm.expect(course.status).to.equal('ready');",
+                  "  pm.expect(course.lessonCount).to.equal(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy bài theo thứ tự",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses/{{courseId}}/lessons"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Thứ tự API trả về là 1, 2, 3\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const lessons = pm.response.json().data;",
+                  "  pm.expect(lessons.map(lesson => lesson.position)).to.eql([1, 2, 3]);",
+                  "  for (const lesson of lessons) {",
+                  "    pm.expect(lesson.courseId).to.equal(pm.environment.get('courseId'));",
+                  "    pm.environment.set('lesson' + lesson.position + 'Id', lesson.id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kiểm tra lịch sử sạch",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses/{{courseId}}/next-action"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const clean = pm.response.code === 200 && pm.response.json().data === null;",
+                  "if (!clean) pm.execution.setNextRequest(null);",
+                  "pm.test('Chưa có quyết định nào trước khi nộp Quiz', () => {",
+                  "  pm.expect(clean, 'Hãy chạy lại với database sạch').to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mức thành thạo ban đầu",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses/{{courseId}}/learner-state"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mức thành thạo của cả ba kỹ năng\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const state = pm.response.json().data;",
+                  "  pm.expect(state.courseId).to.equal(pm.environment.get('courseId'));",
+                  "  const byKey = Object.fromEntries(state.skills.map(skill => [skill.skillKey, skill.status]));",
+                  "  pm.expect(byKey).to.eql({",
+                  "    \"KC-LL-01\": \"insufficient_data\",",
+                  "    \"KC-LL-02\": \"insufficient_data\",",
+                  "    \"KC-LL-03\": \"insufficient_data\"",
+                  "  });",
+                  "  const traversal = state.skills.find(skill => skill.skillKey === 'KC-LL-02');",
+                  "  pm.environment.set('traversalSkillId', traversal.skillId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "S2 · Học tiếp Bài 2",
+      "item": [
+        {
+          "name": "Mở Bài 1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lessons/{{lesson1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Nội dung đúng bài học\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const lesson = pm.response.json().data;",
+                  "  pm.expect(lesson.id).to.equal(pm.environment.get('lesson1Id'));",
+                  "  pm.expect(lesson.content).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy câu hỏi Bài 1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lessons/{{lesson1Id}}/questions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ghép ba câu W3 với lựa chọn trong response\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const questions = pm.response.json().data;",
+                  "  pm.expect(questions).to.have.lengthOf(3);",
+                  "  const choices = [",
+                  "    [\"Một Node của danh sách liên kết đơn thường chứa những thành phần nào?\", \"Dữ liệu và con trỏ next trỏ tới Node kế tiếp\"],",
+                  "    [\"Trong danh sách liên kết đơn chuẩn, con trỏ next của Node cuối cùng có giá trị nào?\", \"nullptr\"],",
+                  "    [\"Khi danh sách liên kết đơn đang rỗng, con trỏ head trỏ tới đâu?\", \"nullptr\"]",
+                  "  ];",
+                  "  choices.forEach(([prompt, choice], index) => {",
+                  "    const question = questions.find(q => q.prompt === prompt);",
+                  "    pm.expect(question, prompt).to.exist;",
+                  "    pm.expect(question).not.to.have.property('answerKey');",
+                  "    const option = question.options.find(o => o.text === choice);",
+                  "    pm.expect(option, choice).to.exist;",
+                  "    const prefix = 'q' + (index + 1);",
+                  "    pm.environment.set(prefix + 'Id', question.id);",
+                  "    pm.environment.set(prefix + 'VersionId', question.questionVersionId);",
+                  "    pm.environment.set(prefix + 'OptionId', option.id);",
+                  "    pm.environment.set(prefix + 'AttemptKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài 1 · Nộp câu 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/questions/{{q1Id}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{q1AttemptKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionVersionId\": \"{{q1VersionId}}\",\n  \"selectedOptionId\": \"{{q1OptionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chấm đúng câu và kỹ năng theo kịch bản\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 200]);",
+                  "  const attempt = pm.response.json().data;",
+                  "  pm.expect(attempt.questionId).to.equal(pm.environment.get('q1Id'));",
+                  "  pm.expect(attempt.questionVersionId).to.equal(pm.environment.get('q1VersionId'));",
+                  "  pm.expect(attempt.skill.skillKey).to.equal('KC-LL-01');",
+                  "  pm.expect(attempt.isCorrect).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài 1 · Nộp câu 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/questions/{{q2Id}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{q2AttemptKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionVersionId\": \"{{q2VersionId}}\",\n  \"selectedOptionId\": \"{{q2OptionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chấm đúng câu và kỹ năng theo kịch bản\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 200]);",
+                  "  const attempt = pm.response.json().data;",
+                  "  pm.expect(attempt.questionId).to.equal(pm.environment.get('q2Id'));",
+                  "  pm.expect(attempt.questionVersionId).to.equal(pm.environment.get('q2VersionId'));",
+                  "  pm.expect(attempt.skill.skillKey).to.equal('KC-LL-01');",
+                  "  pm.expect(attempt.isCorrect).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài 1 · Nộp câu 3",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/questions/{{q3Id}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{q3AttemptKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionVersionId\": \"{{q3VersionId}}\",\n  \"selectedOptionId\": \"{{q3OptionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chấm đúng câu và kỹ năng theo kịch bản\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 200]);",
+                  "  const attempt = pm.response.json().data;",
+                  "  pm.expect(attempt.questionId).to.equal(pm.environment.get('q3Id'));",
+                  "  pm.expect(attempt.questionVersionId).to.equal(pm.environment.get('q3VersionId'));",
+                  "  pm.expect(attempt.skill.skillKey).to.equal('KC-LL-01');",
+                  "  pm.expect(attempt.isCorrect).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mức thành thạo sau Bài 1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses/{{courseId}}/learner-state"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mức thành thạo của cả ba kỹ năng\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const state = pm.response.json().data;",
+                  "  pm.expect(state.courseId).to.equal(pm.environment.get('courseId'));",
+                  "  const byKey = Object.fromEntries(state.skills.map(skill => [skill.skillKey, skill.status]));",
+                  "  pm.expect(byKey).to.eql({",
+                  "    \"KC-LL-01\": \"proficient\",",
+                  "    \"KC-LL-02\": \"insufficient_data\",",
+                  "    \"KC-LL-03\": \"insufficient_data\"",
+                  "  });",
+                  "  const traversal = state.skills.find(skill => skill.skillKey === 'KC-LL-02');",
+                  "  pm.environment.set('traversalSkillId', traversal.skillId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gợi ý sau Bài 1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses/{{courseId}}/next-action"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"next_lesson → KC-LL-02\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const decision = pm.response.json().data;",
+                  "  pm.expect(decision.courseId).to.equal(pm.environment.get('courseId'));",
+                  "  pm.expect(decision.action).to.equal('next_lesson');",
+                  "  pm.expect(decision.reasonCode).to.equal('PREREQUISITES_MASTERED');",
+                  "  pm.expect(decision.targetSkillId).to.equal(pm.environment.get('traversalSkillId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "S3 · Ôn lại Bài 2",
+      "item": [
+        {
+          "name": "Mở Bài 2",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lessons/{{lesson2Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Nội dung đúng bài học\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const lesson = pm.response.json().data;",
+                  "  pm.expect(lesson.id).to.equal(pm.environment.get('lesson2Id'));",
+                  "  pm.expect(lesson.content).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy câu hỏi Bài 2",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lessons/{{lesson2Id}}/questions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ghép ba câu W3 với lựa chọn trong response\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const questions = pm.response.json().data;",
+                  "  pm.expect(questions).to.have.lengthOf(3);",
+                  "  const choices = [",
+                  "    [\"Điều kiện dừng chuẩn khi duyệt danh sách liên kết đơn từ head là gì?\", \"current == head\"],",
+                  "    [\"Trong vòng lặp duyệt danh sách liên kết đơn, câu lệnh nào di chuyển con trỏ current sang Node kế tiếp?\", \"current = current + 1\"],",
+                  "    [\"Độ phức tạp thời gian để duyệt toàn bộ danh sách liên kết đơn gồm n phần tử là bao nhiêu?\", \"O(1)\"]",
+                  "  ];",
+                  "  choices.forEach(([prompt, choice], index) => {",
+                  "    const question = questions.find(q => q.prompt === prompt);",
+                  "    pm.expect(question, prompt).to.exist;",
+                  "    pm.expect(question).not.to.have.property('answerKey');",
+                  "    const option = question.options.find(o => o.text === choice);",
+                  "    pm.expect(option, choice).to.exist;",
+                  "    const prefix = 'q' + (index + 1);",
+                  "    pm.environment.set(prefix + 'Id', question.id);",
+                  "    pm.environment.set(prefix + 'VersionId', question.questionVersionId);",
+                  "    pm.environment.set(prefix + 'OptionId', option.id);",
+                  "    pm.environment.set(prefix + 'AttemptKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài 2 · Nộp câu 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/questions/{{q1Id}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{q1AttemptKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionVersionId\": \"{{q1VersionId}}\",\n  \"selectedOptionId\": \"{{q1OptionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chấm đúng câu và kỹ năng theo kịch bản\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 200]);",
+                  "  const attempt = pm.response.json().data;",
+                  "  pm.expect(attempt.questionId).to.equal(pm.environment.get('q1Id'));",
+                  "  pm.expect(attempt.questionVersionId).to.equal(pm.environment.get('q1VersionId'));",
+                  "  pm.expect(attempt.skill.skillKey).to.equal('KC-LL-02');",
+                  "  pm.expect(attempt.isCorrect).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài 2 · Nộp câu 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/questions/{{q2Id}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{q2AttemptKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionVersionId\": \"{{q2VersionId}}\",\n  \"selectedOptionId\": \"{{q2OptionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chấm đúng câu và kỹ năng theo kịch bản\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 200]);",
+                  "  const attempt = pm.response.json().data;",
+                  "  pm.expect(attempt.questionId).to.equal(pm.environment.get('q2Id'));",
+                  "  pm.expect(attempt.questionVersionId).to.equal(pm.environment.get('q2VersionId'));",
+                  "  pm.expect(attempt.skill.skillKey).to.equal('KC-LL-02');",
+                  "  pm.expect(attempt.isCorrect).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài 2 · Nộp câu 3",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/questions/{{q3Id}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{q3AttemptKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionVersionId\": \"{{q3VersionId}}\",\n  \"selectedOptionId\": \"{{q3OptionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chấm đúng câu và kỹ năng theo kịch bản\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201, 200]);",
+                  "  const attempt = pm.response.json().data;",
+                  "  pm.expect(attempt.questionId).to.equal(pm.environment.get('q3Id'));",
+                  "  pm.expect(attempt.questionVersionId).to.equal(pm.environment.get('q3VersionId'));",
+                  "  pm.expect(attempt.skill.skillKey).to.equal('KC-LL-02');",
+                  "  pm.expect(attempt.isCorrect).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mức thành thạo sau Bài 2",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses/{{courseId}}/learner-state"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mức thành thạo của cả ba kỹ năng\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const state = pm.response.json().data;",
+                  "  pm.expect(state.courseId).to.equal(pm.environment.get('courseId'));",
+                  "  const byKey = Object.fromEntries(state.skills.map(skill => [skill.skillKey, skill.status]));",
+                  "  pm.expect(byKey).to.eql({",
+                  "    \"KC-LL-01\": \"proficient\",",
+                  "    \"KC-LL-02\": \"needs_review\",",
+                  "    \"KC-LL-03\": \"insufficient_data\"",
+                  "  });",
+                  "  const traversal = state.skills.find(skill => skill.skillKey === 'KC-LL-02');",
+                  "  pm.environment.set('traversalSkillId', traversal.skillId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gợi ý sau Bài 2",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/courses/{{courseId}}/next-action"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"review_skill → KC-LL-02\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const decision = pm.response.json().data;",
+                  "  pm.expect(decision.courseId).to.equal(pm.environment.get('courseId'));",
+                  "  pm.expect(decision.action).to.equal('review_skill');",
+                  "  pm.expect(decision.reasonCode).to.equal('RECENT_ERRORS');",
+                  "  pm.expect(decision.targetSkillId).to.equal(pm.environment.get('traversalSkillId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
