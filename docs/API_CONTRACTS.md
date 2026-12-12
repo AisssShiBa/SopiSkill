@@ -683,6 +683,7 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 | T-AUTH-03 | `POST /auth/refresh` | CSRF thiếu/sai, Origin ngoài allowlist, reuse, hết hạn, revoked | `403 CSRF_VALIDATION_FAILED` hoặc `401 REFRESH_TOKEN_INVALID/EXPIRED` | Đã có test |
 | T-AUTH-04 | `POST /auth/logout` | Cookie hợp lệ và sau logout refresh lại | `204`; refresh sau đó `401 REFRESH_TOKEN_INVALID` | Đã có test |
 | T-AUTH-05 | Refresh giữa hai user | Dùng refresh/cookie A để thao tác với B | Không làm thay đổi session của B; mismatch CSRF bị từ chối | Đã có test |
+| T-AUTH-06 | `GET /courses/:id/learner-state` và `GET /courses/:id/next-action` | Chủ course dùng access token từ login và access token sau refresh; user khác dùng token login thật | Cả hai API trả `200` + Zod cho token login/refresh; user khác trả `404 COURSE_NOT_FOUND` | Đã có test trong `backend/tests/auth-learning-access.test.ts` |
 | T-COURSE-01 | `GET /courses/:id` | Course thuộc người khác | `404 COURSE_NOT_FOUND` | Đã có test |
 | T-COURSE-02 | `POST /courses` | Gửi `ownerId` giả hoặc field ngoài schema | `400 INVALID_INPUT`; owner lấy từ token | Đã có test |
 | T-KC-01 | `GET /courses/:id/skills` | Course của mình/mapping khác owner/mapping chưa approved | `200` đúng graph hoặc `404/409` đúng contract | Đã có test |
