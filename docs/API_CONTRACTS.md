@@ -677,7 +677,7 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 
 | Test ID | Endpoint | Kịch bản tối thiểu | Kết quả | Trạng thái |
 |---|---|---|---|---|
-| T-ROUTE-MATRIX | Tất cả route trong `backend/src/routes/*` | Không token; token sai/hết hạn/sửa; ID sai; public/protected inventory | `401 UNAUTHORIZED`/`400 INVALID_INPUT` đúng route; public không yêu cầu auth | Đã có test trong `security-route-matrix.test.ts` |
+| T-ROUTE-MATRIX | Tất cả route thực trong Express app và bảng protected/public | Inventory đọc `app.router.stack`/subrouter; thiếu route và route mới chưa phân loại phải đỏ; không token; token sai/hết hạn/sửa; ID sai; public không trả `UNAUTHORIZED`; owner/outsider cho từng route | `401 UNAUTHORIZED`/`400 INVALID_INPUT` đúng route; public dùng contract riêng; owner `200/201`, outsider `404` theo tài nguyên | Đã có test trong `backend/tests/security-route-matrix.test.ts` |
 | T-AUTH-01 | `POST /auth/login` | Sai mật khẩu | `401 INVALID_CREDENTIALS`, không rò rỉ mật khẩu | Đã có test |
 | T-AUTH-02 | `GET /auth/me` | Không có Bearer | `401 UNAUTHORIZED` | Đã có test |
 | T-AUTH-03 | `POST /auth/refresh` | CSRF thiếu/sai, Origin ngoài allowlist, reuse, hết hạn, revoked | `403 CSRF_VALIDATION_FAILED` hoặc `401 REFRESH_TOKEN_INVALID/EXPIRED` | Đã có test |
