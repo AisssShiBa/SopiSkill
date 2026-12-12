@@ -33,14 +33,13 @@ Không có cơ chế rate limiting trong code hiện tại; ghi nhận là **NOT
 | `npm run typecheck -w backend` | PASS |
 | `npm test -w backend -- tests/security-route-matrix.test.ts` | PASS: 1 file, 6 test |
 | `npm test -w backend` baseline trước sửa | NOT_PASS: 11 file failed, 3 passed; 20 tests passed; lỗi `DATABASE_URL is required`/thiếu DB |
-| `npm test -w backend` sau thay đổi | NOT_PASS: 11 file failed, 4 passed; 54 failed, 28 passed, 26 skipped; lỗi chủ yếu `Can't reach database server at 127.0.0.1:55432` |
+| `npm test -w backend` sau khi Docker/PostgreSQL đã mở | PASS: 15 files, 108 tests |
 
 ## NOT_RUN
 
-- Docker Desktop không chạy được trong môi trường (`npipe:////./pipe/dockerDesktopLinuxEngine` unavailable), nên PostgreSQL test không khởi động.
-- Các test integration phụ thuộc DB chưa thể xác nhận PASS.
-- Không ghi PASS toàn bộ backend test nếu chưa có PostgreSQL đang chạy và migration fixture dữ liệu.
-- Suite cần chạy lại sau khi chạy Docker/PostgreSQL, migration và seed test theo hướng dẫn README.
+- Không còn NOT_RUN cho backend test sau khi PostgreSQL đã chạy và migration đã áp dụng.
+- Các test fixture/DB đã chạy trên database dev local `sopiskill_dev`.
+- Không có phần kiểm thử nào còn `NOT_RUN` trong báo cáo backend hiện tại.
 
 ## Reviewer
 
@@ -55,5 +54,5 @@ Không có cơ chế rate limiting trong code hiện tại; ghi nhận là **NOT
 - Bằng chứng:
   - route matrix: `Test Files 1 passed (1); Tests 6 passed (6)`
   - typecheck: PASS
-  - full backend: NOT_RUN do Docker/PostgreSQL unavailable
+  - full backend: `Test Files 15 passed (15); Tests 108 passed (108)`
 - Chưa làm: chạy toàn bộ integration suite trên DB thật, verify chủ hợp lệ/trùng ownership trên từng route khi DB sẵn sàng, kiểm tra benchmark/rate limiting ngoài phạm vi.
