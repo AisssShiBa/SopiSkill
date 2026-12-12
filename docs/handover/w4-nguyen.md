@@ -13,6 +13,7 @@
 | Sửa review 2 lần 1 | `c087daf` | Kiểm tra inventory hai chiều qua app và bảng |
 | Sửa tài liệu route | `77bf7ff` | Mô tả chính xác test hai chiều trong contract |
 | Sửa hướng dẫn README | `c7cd3b2` | Tách Bash/Git Bash và PowerShell; thay password thật bằng placeholder |
+| Sửa review 3 | `4b83249` | Test chủ course dùng token login và token sau refresh cho learner-state/next-action |
 
 ## Route/ca đã phủ
 
@@ -28,6 +29,9 @@
 - Inventory lấy route thực từ `app.router.stack` và từng subrouter mounted trong Express.
 - Test public route xác nhận register/login/refresh/logout/health không bị nhầm là `UNAUTHORIZED`.
 - Test owner/outsider bao phủ `/auth/me`, POST/GET courses, course detail/lessons/skills/learner-state/next-action, lesson detail/questions và quiz attempt.
+- Chủ course dùng access token từ `/auth/login` và access token nhận từ `/auth/refresh` để gọi `learner-state` và `next-action`; cả hai API trả `200` và parse Zod. User khác trả `404 COURSE_NOT_FOUND`.
+- Refresh xoay cookie refresh: cookie mới khác cookie cũ; dùng cookie cũ lần nữa trả `401 REFRESH_TOKEN_INVALID`.
+- Access token có thể trùng khi login và refresh xảy ra trong cùng giây; đây không thuộc phạm vi W4, không thêm `jti`.
 
 Không có cơ chế rate limiting trong code hiện tại; ghi nhận là **NOT_IMPLEMENTED**, không thêm test giả.
 
@@ -48,6 +52,10 @@ Không có cơ chế rate limiting trong code hiện tại; ghi nhận là **NOT
 | Test đỏ tạm (b): bỏ `/api/v1/auth/me` khỏi `protectedRoutes` | RED đúng: 1 failed, 8 passed; báo `missing protected route GET /api/v1/auth/me` |
 | `npm run typecheck -w backend` sau review lần 2 trên `sopiskill_test` | PASS |
 | `npm test -w backend` sau review lần 2 trên `sopiskill_test` | PASS: 15 files, 111 tests |
+| `npm run typecheck -w backend` sau fix3 trên `sopiskill_test` | PASS |
+| `npm test -w backend -- tests/auth-learning-access.test.ts` trên `sopiskill_test` | PASS: 1 file, 1 test |
+| `npm test -w backend` sau fix3 trên `sopiskill_test` | PASS: 16 files, 112 tests |
+| Test đỏ tạm: bỏ Authorization ở lần gọi learner-state sau refresh | RED đúng: 1 failed, 0 passed; nhận `401` thay vì `200` |
 | `npm exec -w @sopiskill/db -- prisma migrate deploy` trên `sopiskill_test` | PASS: migration đã áp dụng |
 | `docker compose exec -T postgres createdb -U sopiskill sopiskill_test` | PASS: database test riêng đã tạo |
 
@@ -69,6 +77,7 @@ Không có cơ chế rate limiting trong code hiện tại; ghi nhận là **NOT
 - Tóm tắt: bổ sung route security matrix, test 4xx không rò rỉ, kiểm tra body size, đồng bộ API contract với code.
 - Bằng chứng:
   - route matrix: `Test Files 1 passed (1); Tests 9 passed (9)`
+  - auth learning access: `Test Files 1 passed (1); Tests 1 passed (1)`
   - typecheck: PASS
-  - full backend trên `sopiskill_test`: `Test Files 15 passed (15); Tests 111 passed (111)`
+  - full backend trên `sopiskill_test`: `Test Files 16 passed (16); Tests 112 passed (112)`
 - Chưa làm: benchmark LLM và kiểm tra rate limiting; code chưa có cơ chế rate limit nên ghi `NOT_IMPLEMENTED`.
