@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 import {
+    authMeResponseSchema,
     courseDetailResponseSchema,
     courseListResponseSchema,
     courseSkillGraphResponseSchema,
@@ -249,5 +250,242 @@ describe("Protected route inventory", () => {
 
         const healthDb = await request(app).get("/api/v1/health/db");
         expect([200, 503]).toContain(healthDb.status);
+
+        await prisma.$transaction([
+            prisma.refreshSession.deleteMany({ where: { user: { email } } }),
+            prisma.user.deleteMany({ where: { email } }),
+        ]);
+    });
+
+    it("covers owner and outsider behavior across every protected route", async () => {
+        const owner = await createTestUser("matrix-owner");
+        const outsider = await createTestUser("matrix-outsider");
+        let fixture: {
+            course: { id: string };
+            lesson: { id: string };
+            question: { id: string };
+            questionVersion: { id: string };
+        } | null = null;
+
+        try {
+            fixture = await prisma.$transaction(async (tx) => {
+                const course = await tx.course.create({
+                    data: { ownerId: owner.id, title: "Ownership Matrix", status: "ready" },
+                });
+                const lesson = await tx.lesson.create({
+                    data: {
+                        courseId: course.id,
+                        title: "Ownership Lesson",
+                        position: 1,
+                        content: "Synthetic fixture content",
+                    },
+                });
+                const skill = await tx.skill.create({
+                    data: { courseId: course.id, skillKey: "matrix-owner", name: "Ownership" },
+                });
+                const mapping = await tx.skillMappingVersion.create({
+                    data: {
+                        courseId: course.id,
+                        versionNumber: 1,
+                        status: "approved",
+                        approvedAt: new Date(),
+                    },
+                });
+                const question = await tx.question.create({
+                    data: { lessonId: lesson.id, status: "active" },
+                });
+                const questionVersion = await tx.questionVersion.create({
+                    data: {
+                        questionId: question.id,
+                        versionNumber: 1,
+                        prompt: "Fixture prompt",
+                        options: [
+                            { id: "option-a", text: "Correct", isCorrect: true },
+                            { id: "option-b", text: "Incorrect", explanation: "Fixture" },
+                        ],
+                        answerKey: "option-a",
+                    },
+                });
+                await tx.questionSkill.create({
+                    data: {
+                        mappingVersionId: mapping.id,
+                        questionVersionId: questionVersion.id,
+                        skillId: skill.id,
+                        isPrimary: true,
+                    },
+                });
+                return { course, lesson, question, questionVersion };
+            });
+
+            const ownerMe = await request(app)
+                .get("/api/v1/auth/me")
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderMe = await request(app)
+                .get("/api/v1/auth/me")
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerMe.status).toBe(200);
+            expect(outsiderMe.status).toBe(200);
+            expect(authMeResponseSchema.parse(ownerMe.body).data.email).toBe(owner.email);
+            expect(authMeResponseSchema.parse(outsiderMe.body).data.email).toBe(outsider.email);
+
+            const ownerPost = await request(app)
+                .post("/api/v1/courses")
+                .set("Authorization", `Bearer ${owner.accessToken}`)
+                .send({ title: "Owner-created course" });
+            const outsiderPost = await request(app)
+                .post("/api/v1/courses")
+                .set("Authorization", `Bearer ${outsider.accessToken}`)
+                .send({ title: "Outsider-created course" });
+            expect(ownerPost.status).toBe(201);
+            expect(outsiderPost.status).toBe(201);
+            createCourseResponseSchema.parse(ownerPost.body);
+            createCourseResponseSchema.parse(outsiderPost.body);
+
+            const ownerList = await request(app)
+                .get("/api/v1/courses")
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderList = await request(app)
+                .get("/api/v1/courses")
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerList.status).toBe(200);
+            expect(outsiderList.status).toBe(200);
+            expect(courseListResponseSchema.parse(ownerList.body).data.some((course) =>
+                course.id === fixture!.course.id,
+            )).toBe(true);
+            expect(courseListResponseSchema.parse(outsiderList.body).data.some((course) =>
+                course.id === fixture!.course.id,
+            )).toBe(false);
+
+            const ownerDetail = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderDetail = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerDetail.status).toBe(200);
+            courseDetailResponseSchema.parse(ownerDetail.body);
+            expect(outsiderDetail.status).toBe(404);
+            expect(errorResponseSchema.parse(outsiderDetail.body).error.code).toBe("COURSE_NOT_FOUND");
+
+            const ownerLessons = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}/lessons`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderLessons = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}/lessons`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerLessons.status).toBe(200);
+            lessonListResponseSchema.parse(ownerLessons.body);
+            expect(outsiderLessons.status).toBe(404);
+            expect(errorResponseSchema.parse(outsiderLessons.body).error.code).toBe("COURSE_NOT_FOUND");
+
+            const ownerSkills = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}/skills`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderSkills = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}/skills`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerSkills.status).toBe(200);
+            courseSkillGraphResponseSchema.parse(ownerSkills.body);
+            expect(outsiderSkills.status).toBe(404);
+            expect(errorResponseSchema.parse(outsiderSkills.body).error.code).toBe("COURSE_NOT_FOUND");
+
+            const ownerLearner = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}/learner-state`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderLearner = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}/learner-state`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerLearner.status).toBe(200);
+            learnerStateResponseSchema.parse(ownerLearner.body);
+            expect(outsiderLearner.status).toBe(404);
+            expect(errorResponseSchema.parse(outsiderLearner.body).error.code).toBe("COURSE_NOT_FOUND");
+
+            const ownerNext = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}/next-action`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderNext = await request(app)
+                .get(`/api/v1/courses/${fixture.course.id}/next-action`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerNext.status).toBe(200);
+            nextActionResponseSchema.parse(ownerNext.body);
+            expect(outsiderNext.status).toBe(404);
+            expect(errorResponseSchema.parse(outsiderNext.body).error.code).toBe("COURSE_NOT_FOUND");
+
+            const ownerLesson = await request(app)
+                .get(`/api/v1/lessons/${fixture.lesson.id}`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderLesson = await request(app)
+                .get(`/api/v1/lessons/${fixture.lesson.id}`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerLesson.status).toBe(200);
+            lessonDetailResponseSchema.parse(ownerLesson.body);
+            expect(outsiderLesson.status).toBe(404);
+            expect(errorResponseSchema.parse(outsiderLesson.body).error.code).toBe("LESSON_NOT_FOUND");
+
+            const ownerQuestions = await request(app)
+                .get(`/api/v1/lessons/${fixture.lesson.id}/questions`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            const outsiderQuestions = await request(app)
+                .get(`/api/v1/lessons/${fixture.lesson.id}/questions`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(ownerQuestions.status).toBe(200);
+            questionListResponseSchema.parse(ownerQuestions.body);
+            expect(outsiderQuestions.status).toBe(404);
+            expect(errorResponseSchema.parse(outsiderQuestions.body).error.code).toBe("LESSON_NOT_FOUND");
+
+            const outsiderAttempt = await request(app)
+                .post(`/api/v1/questions/${fixture.question.id}/attempts`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`)
+                .set("Idempotency-Key", randomUUID())
+                .send({
+                    questionVersionId: fixture.questionVersion.id,
+                    selectedOptionId: "option-a",
+                });
+            expect(outsiderAttempt.status).toBe(404);
+            expect(errorResponseSchema.parse(outsiderAttempt.body).error.code).toBe("QUESTION_NOT_FOUND");
+
+            const ownerAttempt = await request(app)
+                .post(`/api/v1/questions/${fixture.question.id}/attempts`)
+                .set("Authorization", `Bearer ${owner.accessToken}`)
+                .set("Idempotency-Key", randomUUID())
+                .send({
+                    questionVersionId: fixture.questionVersion.id,
+                    selectedOptionId: "option-a",
+                });
+            expect(ownerAttempt.status).toBe(201);
+            submitAttemptResponseSchema.parse(ownerAttempt.body);
+        } finally {
+            if (fixture) {
+                await prisma.$transaction([
+                    prisma.policyDecision.deleteMany({ where: { courseId: fixture.course.id } }),
+                    prisma.learnerSkillState.deleteMany({
+                        where: { skill: { courseId: fixture.course.id } },
+                    }),
+                    prisma.learningEvent.deleteMany({
+                        where: { questionVersion: { question: { lesson: { courseId: fixture.course.id } } } },
+                    }),
+                    prisma.quizAttempt.deleteMany({
+                        where: { questionVersion: { question: { lesson: { courseId: fixture.course.id } } } },
+                    }),
+                    prisma.questionSkill.deleteMany({
+                        where: { mappingVersion: { courseId: fixture.course.id } },
+                    }),
+                    prisma.questionVersion.deleteMany({
+                        where: { question: { lesson: { courseId: fixture.course.id } } },
+                    }),
+                    prisma.question.deleteMany({
+                        where: { lesson: { courseId: fixture.course.id } },
+                    }),
+                    prisma.lesson.deleteMany({ where: { courseId: fixture.course.id } }),
+                    prisma.skillPrerequisite.deleteMany({
+                        where: { mappingVersion: { courseId: fixture.course.id } },
+                    }),
+                    prisma.skillMappingVersion.deleteMany({ where: { courseId: fixture.course.id } }),
+                    prisma.skill.deleteMany({ where: { courseId: fixture.course.id } }),
+                    prisma.course.deleteMany({ where: { id: fixture.course.id } }),
+                ]);
+            }
+            await cleanupTestFixtures();
+        }
     });
 });
