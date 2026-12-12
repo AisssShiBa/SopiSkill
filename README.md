@@ -209,6 +209,19 @@ trong giai đoạn chuẩn bị Backend.
 
 Không đánh dấu task hoàn thành nếu thiếu kiểm thử cần thiết.
 
+Để chạy integration test trên database riêng:
+
+```bash
+docker compose up -d postgres
+docker compose exec -T postgres createdb -U sopiskill sopiskill_test
+$env:DATABASE_URL="postgresql://sopiskill:MatKhau123@127.0.0.1:55432/sopiskill_test"
+npm exec -w @sopiskill/db -- prisma migrate deploy
+npm run typecheck -w backend
+npm test -w backend
+```
+
+PowerShell đặt `DATABASE_URL` chỉ cho phiên shell hiện tại. Tên database phải chứa `test`; nếu cố chạy test trên database khác, `backend/tests/setup.ts` dừng ngay trừ khi đặt `ALLOW_NON_TEST_DB=1` rõ ràng.
+
 ## 8. Coding Conventions
 
 - TypeScript và JSON dùng camelCase.
