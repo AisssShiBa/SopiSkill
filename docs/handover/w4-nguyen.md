@@ -10,6 +10,9 @@
 | Sửa review 1 | `c584d95` | Inventory đọc route thực từ Express app và test public routes |
 | Sửa review 2 | `e9b4322` | Chốt an toàn test không chạy trên DB không có tên `test` |
 | Sửa review 3 | `a409bf4` | Bổ sung owner/outsider cho toàn bộ protected route |
+| Sửa review 2 lần 1 | `c087daf` | Kiểm tra inventory hai chiều qua app và bảng |
+| Sửa tài liệu route | `77bf7ff` | Mô tả chính xác test hai chiều trong contract |
+| Sửa hướng dẫn README | `c7cd3b2` | Tách Bash/Git Bash và PowerShell; thay password thật bằng placeholder |
 
 ## Route/ca đã phủ
 
@@ -40,6 +43,11 @@ Không có cơ chế rate limiting trong code hiện tại; ghi nhận là **NOT
 | `npm test -w backend -- tests/security-route-matrix.test.ts` trên `sopiskill_test` | PASS: 1 file, 9 test |
 | `npm test -w backend` baseline trước sửa | NOT_PASS: 11 file failed, 3 passed; 20 tests passed; lỗi `DATABASE_URL is required`/thiếu DB |
 | `npm test -w backend` sau sửa review trên `sopiskill_test` | PASS: 15 files, 111 tests |
+| `npm test -w backend -- tests/security-route-matrix.test.ts` sau kiểm tra hai chiều trên `sopiskill_test` | PASS: 1 file, 9 tests |
+| Test đỏ tạm (a): thêm `GET /api/v1/temporary-not-in-app` vào `publicRoutes` | RED đúng: 1 failed, 8 passed; báo `table lists a route the app no longer has` |
+| Test đỏ tạm (b): bỏ `/api/v1/auth/me` khỏi `protectedRoutes` | RED đúng: 1 failed, 8 passed; báo `missing protected route GET /api/v1/auth/me` |
+| `npm run typecheck -w backend` sau review lần 2 trên `sopiskill_test` | PASS |
+| `npm test -w backend` sau review lần 2 trên `sopiskill_test` | PASS: 15 files, 111 tests |
 | `npm exec -w @sopiskill/db -- prisma migrate deploy` trên `sopiskill_test` | PASS: migration đã áp dụng |
 | `docker compose exec -T postgres createdb -U sopiskill sopiskill_test` | PASS: database test riêng đã tạo |
 
