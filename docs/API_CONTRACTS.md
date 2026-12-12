@@ -3,7 +3,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Phiên bản tài liệu | **1.0.0 – đề xuất phê duyệt** |
-| Trạng thái | **DRAFT FOR REVIEW** (chưa phải API đã lập trình) |
+| Trạng thái | **MVP IMPLEMENTED** (Auth/Course/Lesson/Quiz/Learner State); Generation chưa triển khai |
 | Ngày | 21/11/2026 |
 | Người quản lý | Project Leader / Technical Lead |
 | Phạm vi | MVP 4 tuần: Auth, Course, Lesson, Quiz, KC Graph, Learning State, Adaptive Policy; AI Generation qua worker |
@@ -110,21 +110,21 @@
 
 | ID | Method | Endpoint | Auth | Response | Mục đích |
 |---|---|---|---|---|---|
-| AUTH-01 | POST | `/auth/register` | Không | 201 | Đăng ký |
-| AUTH-02 | POST | `/auth/login` | Không | 200 + cookie | Đăng nhập |
-| AUTH-03 | POST | `/auth/refresh` | Cookie | 200 + cookie | Refresh/rotate phiên |
-| AUTH-04 | POST | `/auth/logout` | Cookie | 204 | Thu hồi refresh session |
-| AUTH-05 | GET | `/auth/me` | Bearer | 200 | Người dùng hiện tại |
-| COURSE-01 | POST | `/courses` | Bearer | 201 | Tạo bản nháp khóa học |
-| COURSE-02 | GET | `/courses` | Bearer | 200 | Liệt kê khóa học của mình |
-| COURSE-03 | GET | `/courses/:courseId` | Bearer | 200 | Chi tiết course |
-| COURSE-04 | GET | `/courses/:courseId/lessons` | Bearer | 200 | Danh sách lesson |
-| COURSE-05 | GET | `/lessons/:lessonId` | Bearer | 200 | Nội dung lesson |
-| KC-01 | GET | `/courses/:courseId/skills` | Bearer | 200 | Graph KC hiện hành |
-| QUIZ-01 | GET | `/lessons/:lessonId/questions` | Bearer | 200 | Câu hỏi công khai, không đáp án |
-| QUIZ-02 | POST | `/questions/:questionId/attempts` | Bearer + Idempotency-Key | 201 (hoặc 200 khi retry) | Nộp một câu và chấm server-side |
-| LEARN-01 | GET | `/courses/:courseId/learner-state` | Bearer | 200 | Trạng thái các KC |
-| ADAPT-01 | GET | `/courses/:courseId/next-action` | Bearer | 200 | Đọc quyết định gợi ý gần nhất, **không ghi dữ liệu** |
+| AUTH-01 | POST | `/auth/register` | Không | 201 | Đăng ký; có test đăng ký/validation |
+| AUTH-02 | POST | `/auth/login` | Không | 200 + cookie | Đăng nhập; có test login/cookie |
+| AUTH-03 | POST | `/auth/refresh` | Cookie | 200 + cookie | Refresh/rotate; có test reuse/CSRF/origin |
+| AUTH-04 | POST | `/auth/logout` | Cookie | 204 | Thu hồi refresh; có test logout |
+| AUTH-05 | GET | `/auth/me` | Bearer | 200 | Người dùng hiện tại; có test bearer/me |
+| COURSE-01 | POST | `/courses` | Bearer | 201 | Tạo draft; có test auth/owner/validation |
+| COURSE-02 | GET | `/courses` | Bearer | 200 | Liệt kê của mình; có test auth/pagination |
+| COURSE-03 | GET | `/courses/:courseId` | Bearer | 200 | Chi tiết; có test auth/ID/ownership |
+| COURSE-04 | GET | `/courses/:courseId/lessons` | Bearer | 200 | Danh sách lesson; có test riêng |
+| COURSE-05 | GET | `/lessons/:lessonId` | Bearer | 200 | Nội dung lesson; có test riêng |
+| KC-01 | GET | `/courses/:courseId/skills` | Bearer | 200 | Graph KC; có test route/mapping |
+| QUIZ-01 | GET | `/lessons/:lessonId/questions` | Bearer | 200 | Câu hỏi công khai; có test riêng |
+| QUIZ-02 | POST | `/questions/:questionId/attempts` | Bearer + Idempotency-Key | 201 (hoặc 200 khi retry) | Nộp/chấm; có test riêng |
+| LEARN-01 | GET | `/courses/:courseId/learner-state` | Bearer | 200 | Trạng thái KC; có test riêng |
+| ADAPT-01 | GET | `/courses/:courseId/next-action` | Bearer | 200 | Gợi ý gần nhất; có test riêng |
 
 ### 2.2. Khi triển khai Course Generation (cần thiết kế Job metadata trước)
 
@@ -673,22 +673,28 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 
 ---
 
-## 10. Contract Test Plan (chưa viết test)
+## 10. Contract Test Plan
 
-| Test ID | Endpoint | Kịch bản tối thiểu | Kết quả kỳ vọng |
-|---|---|---|---|
-| T-AUTH-01 | `POST /auth/login` | Sai mật khẩu | `401 INVALID_CREDENTIALS`, không rò rỉ mật khẩu |
-| T-AUTH-02 | `GET /auth/me` | Không có Bearer | `401 UNAUTHORIZED` |
-| T-COURSE-01 | `GET /courses/:id` | Course thuộc người khác | `404 COURSE_NOT_FOUND` |
-| T-COURSE-02 | `POST /courses` | Gửi `ownerId` giả | Không được chấp nhận hoặc bỏ qua trường lạ theo schema strict; owner lấy từ token |
-| T-KC-01 | Approve Mapping | Có chu trình `A→B→A` | `422 INVALID_SKILL_GRAPH` |
-| T-QUIZ-01 | `GET /lessons/:id/questions` | Lấy câu hỏi | Không có `answerKey` và `explanation` |
-| T-QUIZ-02 | `POST /questions/:id/attempts` | Cùng Idempotency-Key + cùng payload hai lần | Tối đa một QuizAttempt/LearningEvent |
-| T-QUIZ-03 | `POST /questions/:id/attempts` | Cùng key nhưng option khác | `409 IDEMPOTENCY_CONFLICT` |
-| T-QUIZ-04 | `POST /questions/:id/attempts` | Version không thuộc Question | `400/422 INVALID_QUESTION_VERSION` theo schema cuối |
-| T-LEARN-01 | `GET /learner-state` | Chưa có lượt làm | Tất cả skill trạng thái `insufficient_data` |
-| T-ADAPT-01 | `GET /next-action` | Gọi liên tục | Không ghi thêm PolicyDecision |
-| T-GEN-01 | `POST /generations` | Retry cùng key | Không tạo trùng Generation Run |
+| Test ID | Endpoint | Kịch bản tối thiểu | Kết quả | Trạng thái |
+|---|---|---|---|---|
+| T-ROUTE-MATRIX | Tất cả route trong `backend/src/routes/*` | Không token; token sai/hết hạn/sửa; ID sai; public/protected inventory | `401 UNAUTHORIZED`/`400 INVALID_INPUT` đúng route; public không yêu cầu auth | Đã có test trong `security-route-matrix.test.ts` |
+| T-AUTH-01 | `POST /auth/login` | Sai mật khẩu | `401 INVALID_CREDENTIALS`, không rò rỉ mật khẩu | Đã có test |
+| T-AUTH-02 | `GET /auth/me` | Không có Bearer | `401 UNAUTHORIZED` | Đã có test |
+| T-AUTH-03 | `POST /auth/refresh` | CSRF thiếu/sai, Origin ngoài allowlist, reuse, hết hạn, revoked | `403 CSRF_VALIDATION_FAILED` hoặc `401 REFRESH_TOKEN_INVALID/EXPIRED` | Đã có test |
+| T-AUTH-04 | `POST /auth/logout` | Cookie hợp lệ và sau logout refresh lại | `204`; refresh sau đó `401 REFRESH_TOKEN_INVALID` | Đã có test |
+| T-AUTH-05 | Refresh giữa hai user | Dùng refresh/cookie A để thao tác với B | Không làm thay đổi session của B; mismatch CSRF bị từ chối | Đã có test |
+| T-COURSE-01 | `GET /courses/:id` | Course thuộc người khác | `404 COURSE_NOT_FOUND` | Đã có test |
+| T-COURSE-02 | `POST /courses` | Gửi `ownerId` giả hoặc field ngoài schema | `400 INVALID_INPUT`; owner lấy từ token | Đã có test |
+| T-KC-01 | `GET /courses/:id/skills` | Course của mình/mapping khác owner/mapping chưa approved | `200` đúng graph hoặc `404/409` đúng contract | Đã có test |
+| T-QUIZ-01 | `GET /lessons/:id/questions` | Lấy câu hỏi | Không có `answerKey` và `explanation` | Đã có test |
+| T-QUIZ-02 | `POST /questions/:id/attempts` | Cùng Idempotency-Key + cùng payload hai lần | Tối đa một QuizAttempt/LearningEvent | Đã có test |
+| T-QUIZ-03 | `POST /questions/:id/attempts` | Cùng key nhưng payload khác | `409 IDEMPOTENCY_CONFLICT` | Đã có test |
+| T-QUIZ-04 | `POST /questions/:id/attempts` | QuestionVersion không thuộc Question/mapping không còn hiện hành | `400 INVALID_INPUT`, `404 QUESTION_NOT_FOUND` hoặc `409 QUESTION_VERSION_OUTDATED` theo contract | Đã có test |
+| T-LEARN-01 | `GET /learner-state` | Chưa có lượt làm | Tất cả skill `insufficient_data` | Đã có test |
+| T-ADAPT-01 | `GET /next-action` | Gọi liên tục | Không ghi thêm PolicyDecision | Đã có test |
+| T-GEN-01 | `POST /generations` | Retry cùng key | Chưa triển khai | NOT_IMPLEMENTED |
+
+Các cơ chế `/429` và rate limit: code hiện tại **chưa cài middleware hoặc store giới hạn số request**, vì vậy tài liệu không được mô tả như một cơ chế đã hoạt động. Body JSON được giới hạn `1mb` trong Express và đã có test kích thước vượt limit. Nếu tài nguyên DB không sẵn sàng, các test integration cần `NOT_RUN` thay vì báo PASS.
 
 ---
 
