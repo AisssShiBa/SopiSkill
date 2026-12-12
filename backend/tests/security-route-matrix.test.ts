@@ -155,12 +155,19 @@ describe("Protected route inventory", () => {
         }
     });
 
-    it("detects a missing route in a temporary inventory", () => {
+    it("every table entry still exists in the real app", () => {
         const realRouteKeys = new Set(
             appRoutes().map((route) => `${route.method.toUpperCase()} ${normalizeRoute(route.path)}`),
         );
-        const inventedRoute = "DELETE /api/v1/this-route-does-not-exist";
-        expect(realRouteKeys.has(inventedRoute)).toBe(false);
+
+        for (const route of protectedRoutes) {
+            const key = `${route.method.toUpperCase()} ${normalizeRoute(route.path)}`;
+            expect(realRouteKeys.has(key), `table lists a route the app no longer has: ${key}`).toBe(true);
+        }
+
+        for (const route of publicRoutes) {
+            expect(realRouteKeys.has(route), `table lists a route the app no longer has: ${route}`).toBe(true);
+        }
     });
 
     it("rejects missing tokens on every protected route with UNAUTHORIZED", async () => {
