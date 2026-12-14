@@ -527,6 +527,6 @@ Một chức năng liên quan dữ liệu được coi là hoàn thành khi:
 - `docs/TEAM_CONVENTIONS.md` – Quy tắc code, Git và review.
 - `docs/ROADMAP.md` – Kế hoạch triển khai.
 
----
+--- 
 
 **Quyết định quản trị:** Quy chuẩn v1.0 được chọn làm baseline cho SopiSkill. Technical Lead chịu trách nhiệm kiểm soát thay đổi; các thành viên được quyền đề xuất cải tiến nhưng không tự ý thay đổi hợp đồng đã thống nhất.

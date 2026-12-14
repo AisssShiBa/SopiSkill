@@ -1,122 +1,60 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { AppFrame, type Overlay } from './app/AppFrame'
+import { Landing, Login, Onboarding } from './features/auth/AuthPages'
+import { CoursePath, Home } from './features/courses/CoursePages'
+import { CreateCourse, Generating, Interview, Proposal } from './features/courses/CreateCoursePages'
+import { League, Profile, Settings } from './features/profile/ProfilePages'
+import { Review, Sources } from './features/resources/ResourcePages'
+import demo from './handoff/demo.json'
+import { applyTheme, hasDemoSession, readTheme } from './shared/demo/session'
 
-function App() {
-  const [count, setCount] = useState(0)
+const Lesson = lazy(() => import('./features/learning/LessonPages').then(module => ({ default: module.Lesson })))
+const LessonComplete = lazy(() => import('./features/learning/LessonPages').then(module => ({ default: module.LessonComplete })))
+const Overlays = lazy(() => import('./app/Overlays').then(module => ({ default: module.Overlays })))
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+export default function App() {
+  const pathname = window.location.pathname.replace(/\/$/, '') || '/'
+  const [theme, setTheme] = useState(readTheme)
+  const [overlay, setOverlay] = useState<Overlay | null>(null)
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
+  const dark = theme === 'dark'
+  const signedIn = hasDemoSession()
+  const focused = pathname.startsWith('/lesson/')
 
-      <div className="ticks"></div>
+  useEffect(() => { applyTheme(theme) }, [theme])
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+  if (pathname === '/') {
+    if (!signedIn) return <Landing toggleTheme={toggleTheme} dark={dark} />
+  }
+  if (pathname === '/login' || !signedIn) return <Login />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  const courseId = /^\/course\/([^/]+)$/.exec(pathname)?.[1]
+  const demoLessonPath = '/lesson/' + demo.lesson.id
+  const screens: Record<string, React.ReactNode> = {
+    '/': <Home />,
+    '/onboarding': <Onboarding />,
+    '/new': <CreateCourse />,
+    '/new/source': <CreateCourse fromSource />,
+    '/new/interview': <Interview />,
+    '/new/proposal': <Proposal />,
+    '/new/generating': <Generating />,
+    '/sources': <Sources />,
+    '/review': <Review />,
+    '/league': <League />,
+    '/profile': <Profile />,
+    '/settings': <Settings dark={dark} toggleTheme={toggleTheme} openAvatar={() => setOverlay('avatar')} />,
+    [demoLessonPath]: <Lesson openGlossary={() => setOverlay('glossary')} openTutor={() => setOverlay('tutor')} />,
+    [demoLessonPath + '/complete']: <LessonComplete />,
+  }
+
+  return <>
+    <AppFrame pathname={pathname} focused={focused} dark={dark} toggleTheme={toggleTheme} open={setOverlay}>
+      <Suspense fallback={<p role="status">Đang tải…</p>}>
+        {courseId ? <CoursePath courseId={courseId} openGlossary={() => setOverlay('glossary')} /> : screens[pathname] ?? <section className="preview-stack"><h1>Trang này chưa có trong bản demo</h1><a href="/">Về trang chủ</a></section>}
+      </Suspense>
+    </AppFrame>
+    <Suspense fallback={null}>
+      {overlay && <Overlays overlay={overlay} close={() => setOverlay(null)} />}
+    </Suspense>
+  </>
 }
-
-export default App
