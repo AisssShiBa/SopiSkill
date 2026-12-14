@@ -265,6 +265,7 @@ Các tài liệu kỹ thuật:
 - docs/API_CONTRACTS.md
 - docs/SHARED_CONTRACTS.md
 - [W4-COURSE · Chạy demo Course/Lesson bằng Postman từ dữ liệu mẫu](docs/W4_COURSE_POSTMAN.md)
+- [W4-ADAPT · Báo cáo kiểm chứng luồng Quiz → Mastery → Adaptive](docs/W4_ADAPTIVE_VERIFICATION.md)
 
 Backend Phase Scope:
 
