@@ -1,75 +1,23 @@
-# React + TypeScript + Vite
+# SopiSkill Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Chạy từ thư mục gốc sau khi cài các package theo lockfile.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm run dev -w frontend
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Mở địa chỉ Vite in ra. Đăng nhập bản xem thử bằng một email mẫu như `demo@example.test` và mật khẩu mẫu có ít nhất tám ký tự. Hai trường chỉ dùng để thử biểu mẫu. Phiên demo nằm trong tab trình duyệt. Các màn hình lấy nội dung từ dữ liệu trong gói bàn giao, bao gồm khóa Transformer và bài Scaled Dot-Product Attention.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Cấu trúc mã nguồn:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- `src/app/` chứa bố cục và điều phối hộp thoại.
+- `src/features/` chứa màn hình theo luồng nghiệp vụ.
+- `src/shared/` chứa component chung và quản lý phiên demo.
+- `src/handoff/` và `public/fonts/` chứa CSS, icon, font và fixture của thiết kế bàn giao.
 
+Khi tích hợp backend, dùng `docs/API_CONTRACTS.md` và `@sopiskill/shared` của monorepo. Phiên demo, câu trả lời kiểm tra tại trình duyệt, tiến độ tạo khóa và dữ liệu gia sư là nội dung xem thử. Vòng học thật sẽ gọi Auth, Course/Lesson, Quiz và hai API `learner-state`, `next-action`.
+
+```powershell
+npm run lint -w frontend
+npm run build -w frontend
 ```

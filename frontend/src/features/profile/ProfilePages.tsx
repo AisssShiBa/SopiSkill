@@ -1,0 +1,29 @@
+import { useState } from 'react'
+import demo from '../../handoff/demo.json'
+import { endDemoSession } from '../../shared/demo/session'
+import { DemoNote } from '../../shared/ui/primitives'
+import { WeekChart } from '../courses/CoursePages'
+
+const profile = demo.meProfile
+
+export function League() {
+  return <section className="preview-stack"><header className="preview-row"><div><p className="eyebrow">Giải đấu tuần</p><h1>Bảng xếp hạng</h1></div><a className="btn btn-secondary" href="/">Trang chủ</a></header><section className="card preview-stack"><div className="preview-chips">{['Đồng', 'Bạc', 'Vàng', 'Bạch kim', 'Ruby'].map((tier, index) => <span className={'pill' + (index === 2 ? ' preview-selected' : '')} key={tier}>{tier}</span>)}</div><h2>Hạng Vàng</h2><ol className="preview-list">{demo.league.standings.map(item => <li className={'preview-row preview-ranking' + (item.isMe ? ' preview-selected' : '')} key={item.membershipId}><strong>{item.rank}. {item.displayName}{item.isMe ? ' (Bạn)' : ''}</strong><span>{item.weeklyXp} XP</span></li>)}</ol></section><DemoNote /></section>
+}
+
+export function Profile() {
+  const stats = [[profile.streakDays, 'Chuỗi ngày học'], [profile.xp.toLocaleString('vi-VN'), 'Tổng XP'], [profile.accuracyPercent + '%', 'Độ chính xác'], [profile.milestonesEarned + '/' + profile.milestonesTotal, 'Cột mốc']]
+  return <section className="profile-page preview-stack"><header className="profile-header"><div className="profile-identity"><span className="profile-avatar">{localStorage.getItem('sopiskill.preview.avatar') || 'M'}</span><div><h1>{localStorage.getItem('sopiskill.preview.name') || profile.displayName}</h1><p className="muted">{profile.email}</p></div></div><a className="btn btn-secondary" href="/settings">Cài đặt</a></header>
+    <div className="profile-stats-grid">{stats.map(([value, label]) => <div className="profile-stat-tile" key={label}><strong className="profile-stat-value">{value}</strong><span className="profile-stat-label">{label}</span></div>)}</div>
+    <section className="card preview-stack"><h2>Biểu đồ 7 ngày qua</h2><WeekChart days={profile.weekChart} /></section><section className="card preview-stack"><h2>Mục tiêu &amp; Cột mốc</h2>{profile.milestones.filter(item => item.earned).map(item => <p key={item.id}>{item.title}</p>)}</section><a href="/league" className="btn btn-secondary">Xem bảng xếp hạng</a><DemoNote />
+  </section>
+}
+
+export function Settings({ dark, toggleTheme, openAvatar }: { dark: boolean; toggleTheme: () => void; openAvatar: () => void }) {
+  const [name, setName] = useState(() => localStorage.getItem('sopiskill.preview.name') || profile.displayName)
+  const [saved, setSaved] = useState(false)
+  return <section className="preview-form-page preview-stack"><header><p className="eyebrow">Tiến độ học tập</p><h1>Hồ sơ &amp; Cài đặt</h1></header>
+    <form className="card preview-stack" onSubmit={event => { event.preventDefault(); localStorage.setItem('sopiskill.preview.name', name.trim()); setSaved(true) }}><button className="btn btn-secondary" type="button" onClick={openAvatar}>Đổi ảnh đại diện</button><label className="field">Email<input className="input" value={profile.email} readOnly /></label><label className="field">Tên hiển thị<input className="input" value={name} required onChange={event => { setName(event.target.value); setSaved(false) }} /></label><button className="btn btn-light" type="submit" disabled={!name.trim()}>Lưu thay đổi</button>{saved && <p role="status">Đã lưu tên hiển thị trên thiết bị này.</p>}</form>
+    <section className="card preview-stack"><h2>Giao diện</h2><button className="btn btn-secondary" type="button" onClick={toggleTheme}>{dark ? 'Dùng chế độ sáng' : 'Dùng chế độ tối'}</button></section>
+    <button className="btn btn-secondary" type="button" onClick={() => { endDemoSession(); window.location.assign('/') }}>Đăng xuất</button><DemoNote />
+  </section>
+}

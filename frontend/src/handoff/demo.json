@@ -1,0 +1,1020 @@
+{
+  "user": {
+    "id": "usr_demo_001",
+    "email": "minh.nguyen@sopiskill.dev",
+    "displayName": "Minh Nguyễn",
+    "xp": 1480,
+    "avatar": "graduate",
+    "locale": "vi",
+    "appLanguage": "vi",
+    "lessonLanguage": "vi",
+    "onboardedAt": "2026-11-20T09:00:00Z",
+    "onboardingProfile": {
+      "roles": ["student", "developer"],
+      "topics": ["machine_learning", "system_design", "algorithms"],
+      "learningStyles": ["examples", "visuals", "practice"],
+      "goals": ["career", "build_project"]
+    }
+  },
+  "meStats": {
+    "userId": "usr_demo_001",
+    "email": "minh.nguyen@sopiskill.dev",
+    "displayName": "Minh Nguyễn",
+    "xp": 1480,
+    "streakDays": 12,
+    "bestStreakDays": 18,
+    "streakFreezes": 2,
+    "hearts": 5,
+    "heartsMax": 5,
+    "heartsRefillAt": null,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "goalLessons": 2,
+    "lastActiveDate": "2026-12-08",
+    "coursesTotal": 3,
+    "coursesReady": 3,
+    "lessonsCompleted": 14,
+    "lessonsTotal": 24,
+    "attemptsTotal": 36,
+    "reviewsDue": 4,
+    "createdAt": "2026-10-15T08:00:00Z"
+  },
+  "home": {
+    "userId": "usr_demo_001",
+    "displayName": "Minh Nguyễn",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "xp": 1480,
+    "streakDays": 12,
+    "bestStreakDays": 18,
+    "streakFreezes": 2,
+    "hearts": 5,
+    "heartsMax": 5,
+    "heartsRefillAt": null,
+    "heartsEnforcementEnabled": true,
+    "leaguesEnabled": true,
+    "reviewsDue": 4,
+    "weekRecap": {
+      "days": [
+        { "date": "2026-12-02", "dayOfWeek": 1, "isToday": false, "lessonsCompleted": 2, "xpEarned": 140, "attemptsCount": 6 },
+        { "date": "2026-12-03", "dayOfWeek": 2, "isToday": false, "lessonsCompleted": 1, "xpEarned": 80, "attemptsCount": 3 },
+        { "date": "2026-12-04", "dayOfWeek": 3, "isToday": false, "lessonsCompleted": 3, "xpEarned": 220, "attemptsCount": 9 },
+        { "date": "2026-12-05", "dayOfWeek": 4, "isToday": false, "lessonsCompleted": 2, "xpEarned": 160, "attemptsCount": 5 },
+        { "date": "2026-12-06", "dayOfWeek": 5, "isToday": false, "lessonsCompleted": 0, "xpEarned": 0, "attemptsCount": 0 },
+        { "date": "2026-12-07", "dayOfWeek": 6, "isToday": false, "lessonsCompleted": 2, "xpEarned": 150, "attemptsCount": 4 },
+        { "date": "2026-12-08", "dayOfWeek": 7, "isToday": true, "lessonsCompleted": 1, "xpEarned": 90, "attemptsCount": 3 }
+      ],
+      "lessonsThisWeek": 11,
+      "xpThisWeek": 840,
+      "activeDaysThisWeek": 6,
+      "todayLessons": 1,
+      "goalLessons": 2,
+      "goalReachedToday": false
+    }
+  },
+  "courses": {
+    "items": [
+      {
+        "id": "crs_transformer_01",
+        "topic": "Kiến trúc Transformer & Self-Attention từ gốc",
+        "status": "ready",
+        "language": "vi",
+        "createdAt": "2026-11-28T10:00:00Z",
+        "updatedAt": "2026-12-08T08:15:00Z",
+        "progress": { "completed": 5, "total": 8, "percent": 63 },
+        "resumeLessonId": "lsn_attention_06",
+        "resumeLessonTitle": "Scaled Dot-Product Attention & Softmax",
+        "lastCompletedLessonTitle": "Embedding và Positional Encoding"
+      },
+      {
+        "id": "crs_system_design_02",
+        "topic": "Thiết kế hệ thống phân tán thực chiến",
+        "status": "ready",
+        "language": "vi",
+        "createdAt": "2026-11-20T14:30:00Z",
+        "updatedAt": "2026-12-06T19:00:00Z",
+        "progress": { "completed": 6, "total": 10, "percent": 60 },
+        "resumeLessonId": "lsn_raft_07",
+        "resumeLessonTitle": "Consensus với Raft và Leader Election",
+        "lastCompletedLessonTitle": "Consistent Hashing & Sharding"
+      },
+      {
+        "id": "crs_linear_alg_03",
+        "topic": "Đại số tuyến tính trực quan cho Machine Learning",
+        "status": "ready",
+        "language": "vi",
+        "createdAt": "2026-11-10T07:00:00Z",
+        "updatedAt": "2026-12-01T11:20:00Z",
+        "progress": { "completed": 3, "total": 6, "percent": 50 },
+        "resumeLessonId": "lsn_svd_04",
+        "resumeLessonTitle": "Phân rã giá trị kỳ dị (SVD)",
+        "lastCompletedLessonTitle": "Giá trị riêng và Vector riêng"
+      }
+    ],
+    "total": 3,
+    "limit": 20,
+    "offset": 0,
+    "hasMore": false
+  },
+  "courseDetail": {
+    "id": "crs_transformer_01",
+    "topic": "Kiến trúc Transformer & Self-Attention từ gốc",
+    "status": "ready",
+    "language": "vi",
+    "units": [
+      {
+        "id": "unit_01",
+        "orderIndex": 0,
+        "kicker": "CHƯƠNG 1 · NỀN TẢNG",
+        "title": "Từ RNN đến cơ chế Attention",
+        "blurb": "Hiểu giới hạn tuần tự của RNN/LSTM và lý do Self-Attention giải quyết được bài toán phụ thuộc xa.",
+        "tone": "ember",
+        "lessons": [
+          { "id": "lsn_01", "orderIndex": 0, "title": "Nút cổ chai thông tin trong Seq2Seq", "status": "ready", "state": "done", "contentVersion": 1, "estimatedMinutes": 6, "completed": true },
+          { "id": "lsn_02", "orderIndex": 1, "title": "Cơ chế Attention cộng và nhân", "status": "ready", "state": "done", "contentVersion": 1, "estimatedMinutes": 8, "completed": true },
+          { "id": "lsn_03", "orderIndex": 2, "title": "Embedding và Positional Encoding", "status": "ready", "state": "done", "contentVersion": 1, "estimatedMinutes": 7, "completed": true }
+        ]
+      },
+      {
+        "id": "unit_02",
+        "orderIndex": 1,
+        "kicker": "CHƯƠNG 2 · CỐT LÕI",
+        "title": "Self-Attention & Multi-Head Attention",
+        "blurb": "Xây dựng công thức Query, Key, Value, lý do chia căn bậc hai d_k và ghép nhiều head song song.",
+        "tone": "moss",
+        "lessons": [
+          { "id": "lsn_04", "orderIndex": 3, "title": "Trực giác Query, Key và Value", "status": "ready", "state": "done", "contentVersion": 1, "estimatedMinutes": 7, "completed": true },
+          { "id": "lsn_05", "orderIndex": 4, "title": "Ma trận điểm tương đồng QK^T", "status": "ready", "state": "done", "contentVersion": 1, "estimatedMinutes": 8, "completed": true },
+          { "id": "lsn_attention_06", "orderIndex": 5, "title": "Scaled Dot-Product Attention & Softmax", "status": "ready", "state": "next", "contentVersion": 1, "estimatedMinutes": 9, "completed": false }
+        ]
+      },
+      {
+        "id": "unit_03",
+        "orderIndex": 2,
+        "kicker": "CHƯƠNG 3 · KIẾN TRÚC HOÀN CHỈNH",
+        "title": "Encoder-Decoder & Huấn luyện",
+        "blurb": "LayerNorm, Residual Connection, Causal Masking và cách huấn luyện ổn định.",
+        "tone": "clay",
+        "lessons": [
+          { "id": "lsn_07", "orderIndex": 6, "title": "Residual Connection và Pre-LayerNorm", "status": "ready", "state": "open", "contentVersion": 1, "estimatedMinutes": 8, "completed": false },
+          { "id": "lsn_08", "orderIndex": 7, "title": "Causal Masking trong Decoder GPT", "status": "ready", "state": "open", "contentVersion": 1, "estimatedMinutes": 10, "completed": false }
+        ]
+      }
+    ],
+    "progress": { "completed": 5, "total": 8, "percent": 63 },
+    "hasPreparingLessons": false
+  },
+  "courseMastery": {
+    "items": [
+      { "skillId": "sk_01", "skillKey": "seq2seq_bottleneck", "title": "Nút cổ chai Seq2Seq", "bloomLevel": "understand", "masteryScore": 0.92, "proficiencyScore": 0.92, "retrievability": 0.95, "effectiveMastery": 0.91, "confidence": 0.88, "stability": 14.2, "difficulty": 3.1, "olmState": "mastered", "openMistakesCount": 0, "method": "fsrs_bkt", "attempts": 4, "correct": 4, "total": 4, "lastAttemptAt": "2026-12-06T10:00:00Z", "passThreshold": 0.75 },
+      { "skillId": "sk_02", "skillKey": "positional_encoding", "title": "Positional Encoding hình sin", "bloomLevel": "apply", "masteryScore": 0.78, "proficiencyScore": 0.80, "retrievability": 0.84, "effectiveMastery": 0.76, "confidence": 0.79, "stability": 7.5, "difficulty": 4.4, "olmState": "mastered", "openMistakesCount": 0, "method": "fsrs_bkt", "attempts": 3, "correct": 2, "total": 3, "lastAttemptAt": "2026-12-07T09:00:00Z", "passThreshold": 0.75 },
+      { "skillId": "sk_03", "skillKey": "qkv_projection", "title": "Chiếu tuyến tính Q, K, V", "bloomLevel": "apply", "masteryScore": 0.64, "proficiencyScore": 0.68, "retrievability": 0.72, "effectiveMastery": 0.61, "confidence": 0.65, "stability": 3.2, "difficulty": 5.2, "olmState": "rusty", "openMistakesCount": 1, "method": "fsrs_bkt", "attempts": 3, "correct": 2, "total": 3, "lastAttemptAt": "2026-12-07T14:00:00Z", "passThreshold": 0.75 },
+      { "skillId": "sk_04", "skillKey": "scaled_dot_product", "title": "Scaled Dot-Product & Softmax", "bloomLevel": "analyze", "masteryScore": 0.35, "proficiencyScore": 0.35, "retrievability": 0.9, "effectiveMastery": 0.35, "confidence": 0.4, "stability": 1.1, "difficulty": 6.0, "olmState": "struggling", "openMistakesCount": 1, "method": "fsrs_bkt", "attempts": 2, "correct": 1, "total": 2, "lastAttemptAt": "2026-12-08T08:00:00Z", "passThreshold": 0.75 }
+    ],
+    "coursePercent": 63,
+    "reviewDueCount": 2
+  },
+  "learningPath": {
+    "nextLesson": {
+      "lessonId": "lsn_attention_06",
+      "title": "Scaled Dot-Product Attention & Softmax",
+      "reason": { "code": "next_in_sequence", "message": "Bạn đã hoàn thành Ma trận điểm tương đồng QK^T. Tiếp tục học cơ chế chuẩn hóa phương sai." }
+    },
+    "reviewLessonId": "lsn_03",
+    "reviewDueCount": 2,
+    "blockedBy": [],
+    "prerequisitesDag": {
+      "nodes": [
+        { "id": "sk_01", "skillKey": "seq2seq_bottleneck", "title": "Nút cổ chai Seq2Seq", "bloomLevel": "understand", "effectiveMastery": 0.91 },
+        { "id": "sk_02", "skillKey": "positional_encoding", "title": "Positional Encoding", "bloomLevel": "apply", "effectiveMastery": 0.76 },
+        { "id": "sk_03", "skillKey": "qkv_projection", "title": "Chiếu tuyến tính Q, K, V", "bloomLevel": "apply", "effectiveMastery": 0.61 },
+        { "id": "sk_04", "skillKey": "scaled_dot_product", "title": "Scaled Dot-Product", "bloomLevel": "analyze", "effectiveMastery": 0.35 }
+      ],
+      "edges": [
+        { "fromSkillKey": "seq2seq_bottleneck", "fromTitle": "Nút cổ chai Seq2Seq", "toSkillKey": "qkv_projection", "toTitle": "Chiếu tuyến tính Q, K, V", "minMastery": 0.7 },
+        { "fromSkillKey": "qkv_projection", "fromTitle": "Chiếu tuyến tính Q, K, V", "toSkillKey": "scaled_dot_product", "toTitle": "Scaled Dot-Product", "minMastery": 0.7 }
+      ]
+    },
+    "recommendationToken": null
+  },
+  "courseGlossary": {
+    "courseId": "crs_transformer_01",
+    "total": 4,
+    "items": [
+      {
+        "id": "gl_01",
+        "termKey": "self_attention",
+        "term": "Self-Attention",
+        "definition": "Cơ chế cho phép mỗi token trong chuỗi tự tính trọng số chú ý tới tất cả các token khác trong cùng chuỗi đó.",
+        "example": "Trong câu 'Con mèo ngồi trên thảm vì nó mệt', Self-Attention nối 'nó' với 'Con mèo'.",
+        "lessonId": "lsn_attention_06",
+        "lessonTitle": "Scaled Dot-Product Attention & Softmax"
+      },
+      {
+        "id": "gl_02",
+        "termKey": "scaled_dot_product",
+        "term": "Scaled Dot-Product",
+        "definition": "Chia tích vô hướng QK^T cho căn bậc hai của chiều d_k để ngăn Softmax rơi vào vùng bão hòa gradient.",
+        "example": "Với d_k = 64, ta chia điểm tương đồng cho 8 trước khi áp dụng Softmax.",
+        "lessonId": "lsn_attention_06",
+        "lessonTitle": "Scaled Dot-Product Attention & Softmax"
+      },
+      {
+        "id": "gl_03",
+        "termKey": "positional_encoding",
+        "term": "Positional Encoding",
+        "definition": "Vector mã hóa vị trí cộng vào token embedding để Transformer nhận biết thứ tự từ trong câu.",
+        "example": "Transformer gốc dùng hàm sin và cos với tần số tăng theo cấp số nhân.",
+        "lessonId": "lsn_03",
+        "lessonTitle": "Embedding và Positional Encoding"
+      },
+      {
+        "id": "gl_04",
+        "termKey": "causal_mask",
+        "term": "Causal Masking",
+        "definition": "Gán giá trị âm vô cực cho các vị trí tương lai trước bước Softmax để Decoder không nhìn trước đáp án.",
+        "example": "Token ở bước t chỉ được chú ý các token từ 1 đến t.",
+        "lessonId": "lsn_08",
+        "lessonTitle": "Causal Masking trong Decoder GPT"
+      }
+    ]
+  },
+  "lesson": {
+    "id": "lsn_attention_06",
+    "courseId": "crs_transformer_01",
+    "title": "Scaled Dot-Product Attention & Softmax",
+    "orderIndex": 5,
+    "contentVersion": 1,
+    "status": "ready",
+    "grounding": "source_grounded",
+    "evidenceNotice": null,
+    "citations": [
+      {
+        "citationId": "cit_01",
+        "sourceId": "src_vaswani_2017",
+        "sourceVersion": "v7",
+        "chunkId": "chk_04",
+        "pageNumber": 4,
+        "sectionAnchor": "3.2.1 Scaled Dot-Product Attention",
+        "evidenceText": "We suspect that for large values of d_k, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients.",
+        "validationStatus": "evidence_supported",
+        "sourceTitle": "Attention Is All You Need (Vaswani et al., 2017)",
+        "sourceUrl": "https://arxiv.org/abs/1706.03762",
+        "sourceVerificationStatus": "evidence_supported"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "teach",
+        "kicker": "KHÁI NIỆM CỐT LÕI",
+        "title": "Tại sao phải chia cho √d_k trước Softmax?",
+        "paragraphs": [
+          "Khi tính độ tương đồng giữa Query $q$ và Key $k$ bằng tích vô hướng $q \\cdot k = \\sum_{i=1}^{d_k} q_i k_i$, nếu các thành phần độc lập có trung bình $0$ và phương sai $1$, thì tổng sẽ có phương sai bằng $d_k$.",
+          "Với $d_k = 64$ hoặc $512$, giá trị tích vô hướng dễ trở nên rất lớn. Khi đưa qua hàm $\\text{softmax}(z_i) = \\frac{e^{z_i}}{\\sum_j e^{z_j}}$, phân phối xác suất trở nên cực kỳ nhọn (gần giống one-hot), khiến đạo hàm gần như bằng $0$ và mạng ngừng học."
+        ],
+        "takeaway": "Chia $QK^T$ cho $\\sqrt{d_k}$ đưa phương sai về lại $1$, giữ gradient ổn định khi huấn luyện mô hình lớn.",
+        "terms": [
+          { "term": "Self-Attention", "definition": "Cơ chế tính trọng số liên kết giữa mọi cặp token trong cùng một chuỗi." },
+          { "term": "Softmax", "definition": "Hàm chuẩn hóa vector điểm số thành phân phối xác suất có tổng bằng 1." }
+        ],
+        "cite": {
+          "sourceTitle": "Attention Is All You Need (Vaswani et al., 2017)",
+          "pageNumber": 4,
+          "sectionAnchor": "3.2.1 Scaled Dot-Product Attention",
+          "evidenceText": "For large values of d_k, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients."
+        },
+        "figure": {
+          "type": "flow",
+          "title": "Luồng tính toán Scaled Dot-Product Attention",
+          "caption": "Công thức chuẩn: Attention(Q, K, V) = softmax(QK^T / √d_k) V",
+          "nodes": [
+            { "id": "qkv", "label": "Q, K, V", "sublabel": "Ma trận chiếu tuyến tính" },
+            { "id": "matmul", "label": "QK^T", "sublabel": "Điểm tương đồng" },
+            { "id": "scale", "label": "Chia √d_k", "sublabel": "Ổn định phương sai = 1" },
+            { "id": "softmax", "label": "Softmax", "sublabel": "Trọng số chú ý" },
+            { "id": "out", "label": "Nhân V", "sublabel": "Biểu diễn ngữ cảnh" }
+          ],
+          "edges": [
+            { "from": "qkv", "to": "matmul" },
+            { "from": "matmul", "to": "scale" },
+            { "from": "scale", "to": "softmax" },
+            { "from": "softmax", "to": "out" }
+          ]
+        }
+      },
+      {
+        "type": "mc",
+        "question": "Nếu $q_i, k_i \\sim \\mathcal{N}(0, 1)$ độc lập và chiều $d_k = 64$, độ lệch chuẩn của tích vô hướng $q \\cdot k$ trước khi chia tỷ lệ là bao nhiêu?",
+        "options": [
+          "1 (không phụ thuộc vào d_k)",
+          "8 (bằng √64)",
+          "64 (bằng d_k)",
+          "4096 (bằng d_k^2)"
+        ]
+      },
+      {
+        "type": "blank",
+        "sentence": "Trong công thức Scaled Dot-Product Attention, ta chia ma trận $QK^T$ cho ___ để tránh bão hòa gradient của hàm Softmax."
+      },
+      {
+        "type": "order",
+        "prompt": "Sắp xếp đúng thứ tự 4 bước tính Scaled Dot-Product Attention:",
+        "items": [
+          { "id": 1, "text": "Tính ma trận điểm tương đồng QK^T" },
+          { "id": 2, "text": "Chia cho √d_k (và áp dụng mask nếu có)" },
+          { "id": 3, "text": "Áp dụng Softmax theo từng hàng" },
+          { "id": 4, "text": "Nhân ma trận trọng số với Value (V)" }
+        ]
+      },
+      {
+        "type": "recap",
+        "title": "Tóm tắt bài học",
+        "points": [
+          "Tích vô hướng $QK^T$ có phương sai tỷ lệ thuận với $d_k$.",
+          "Chia cho $\\sqrt{d_k}$ giúp giữ phương sai ổn định ở mức $1$ trước khi đi qua Softmax.",
+          "Trọng số Softmax cuối cùng được dùng để lấy tổng có trọng số của các vector Value."
+        ],
+        "sources": [
+          { "title": "Attention Is All You Need (Vaswani et al., 2017)", "citationsCount": 1, "verified": true }
+        ]
+      }
+    ]
+  },
+  "lessonCompleteSnapshot": {
+    "attemptId": "att_demo_01",
+    "duplicate": false,
+    "pendingSync": false,
+    "lessonTitle": "Scaled Dot-Product Attention & Softmax",
+    "courseId": "crs_transformer_01",
+    "score": { "correct": 3, "total": 3 },
+    "rewards": {
+      "xp": 1570,
+      "xpEarned": 90,
+      "streakDays": 12,
+      "bestStreakDays": 18,
+      "streakFreezes": 2,
+      "freezeConsumed": false,
+      "freezeEarned": false,
+      "hearts": 5,
+      "heartsMax": 5,
+      "heartLost": false
+    },
+    "unitBreakdown": [
+      { "type": "mc", "label": "Trắc nghiệm", "correct": 1, "total": 1, "accuracyPercent": 100 },
+      { "type": "blank", "label": "Điền khuyết", "correct": 1, "total": 1, "accuracyPercent": 100 },
+      { "type": "order", "label": "Sắp xếp", "correct": 1, "total": 1, "accuracyPercent": 100 }
+    ],
+    "newlyEarnedMilestones": [
+      {
+        "id": "ms_streak_7",
+        "code": "streak_7",
+        "category": "streak",
+        "title": "Chuỗi 7 ngày bền bỉ",
+        "description": "Duy trì học liên tục 7 ngày không nghỉ.",
+        "ladder": true,
+        "earned": true,
+        "earnedAt": "2026-12-08T08:30:00Z"
+      }
+    ],
+    "reviewCardCreated": true,
+    "effectiveAccuracyPercent": 100,
+    "conceptBreakdown": [
+      {
+        "skillKey": "scaled_dot_product",
+        "title": "Scaled Dot-Product & Softmax",
+        "bloomLevel": "analyze",
+        "correct": 3,
+        "total": 3,
+        "firstTryCorrect": 3,
+        "effectivePercent": 100
+      }
+    ],
+    "detectedMisconceptions": [],
+    "results": [
+      { "index": 1, "type": "mc", "label": "Trắc nghiệm", "prompt": "Độ lệch chuẩn của tích vô hướng khi d_k = 64?", "correct": true, "solutionText": "8 (bằng √64)" },
+      { "index": 2, "type": "blank", "label": "Điền khuyết", "prompt": "Chia ma trận QK^T cho ___", "correct": true, "solutionText": "√d_k" },
+      { "index": 3, "type": "order", "label": "Sắp xếp", "prompt": "Thứ tự 4 bước tính Attention", "correct": true, "solutionText": "QK^T → Chia √d_k → Softmax → Nhân V" }
+    ]
+  },
+  "interview": {
+    "questions": [
+      "Trình độ hiện tại của bạn với chủ đề này đang ở mức nào?",
+      "Mục tiêu cụ thể nhất bạn muốn đạt được sau khóa học?",
+      "Bạn có thể dành bao nhiêu thời gian học mỗi tuần?",
+      "Bạn thích cách trình bày bài học theo phong cách nào?",
+      "Bạn muốn đi sâu đến mức độ nào?"
+    ],
+    "structuredQuestions": [
+      {
+        "prompt": "Trình độ hiện tại của bạn với chủ đề này đang ở mức nào?",
+        "kind": "single",
+        "choices": ["Mới bắt đầu hoàn toàn", "Đã biết khái niệm cơ bản", "Đã dùng trong dự án, muốn hiểu sâu bản chất"]
+      },
+      {
+        "prompt": "Mục tiêu cụ thể nhất bạn muốn đạt được sau khóa học?",
+        "kind": "multi",
+        "choices": ["Hiểu rõ nền tảng lý thuyết", "Tự xây dựng được dự án thực tế", "Chuẩn bị phỏng vấn kỹ thuật", "Đọc hiểu paper gốc"]
+      },
+      {
+        "prompt": "Bạn có thể dành bao nhiêu thời gian học mỗi tuần?",
+        "kind": "single",
+        "choices": ["Khoảng 2 giờ/tuần", "Khoảng 4-5 giờ/tuần", "Trên 7 giờ/tuần"]
+      },
+      {
+        "prompt": "Bạn thích cách trình bày bài học theo phong cách nào?",
+        "kind": "multi",
+        "choices": ["Ví dụ trực quan & sơ đồ", "Công thức toán chặt chẽ", "Code mẫu từng bước", "Bài tập tình huống thực tế"]
+      },
+      {
+        "prompt": "Bạn muốn đi sâu đến mức độ nào?",
+        "kind": "single",
+        "choices": ["Tổng quan nhanh", "Cân bằng lý thuyết và thực hành", "Chuyên sâu từ gốc"]
+      }
+    ],
+    "answers": ["Đã biết khái niệm cơ bản", "Tự xây dựng được dự án thực tế", "", "", ""],
+    "completedCount": 2
+  },
+  "proposal": {
+    "version": 2,
+    "approved": false,
+    "payload": {
+      "name": "Kiến trúc Transformer & Self-Attention từ gốc",
+      "objective": "Hiểu sâu cơ chế Self-Attention, tự cài đặt khối Transformer Encoder/Decoder bằng PyTorch và giải thích được từng quyết định thiết kế trong paper Attention Is All You Need.",
+      "units": [
+        {
+          "title": "Từ RNN đến cơ chế Attention",
+          "blurb": "Phân tích nút cổ chai của mạng hồi quy và bước nhảy vọt sang Attention.",
+          "lessonTitles": ["Nút cổ chai thông tin trong Seq2Seq", "Cơ chế Attention cộng và nhân", "Embedding và Positional Encoding"]
+        },
+        {
+          "title": "Self-Attention & Multi-Head Attention",
+          "blurb": "Trực giác Q/K/V, chuẩn hóa √d_k và cách Multi-Head học nhiều quan hệ song song.",
+          "lessonTitles": ["Trực giác Query, Key và Value", "Scaled Dot-Product Attention & Softmax", "Multi-Head Attention song song"]
+        },
+        {
+          "title": "Huấn luyện & Ứng dụng hiện đại",
+          "blurb": "Pre-LayerNorm, Residual, Causal Masking và kiến trúc Decoder-only.",
+          "lessonTitles": ["Residual Connection & LayerNorm", "Causal Masking trong GPT"]
+        }
+      ],
+      "outcomes": [
+        "Giải thích chính xác vai trò của Query, Key, Value và hệ số chia √d_k",
+        "Tự viết một lớp Multi-Head Self-Attention chuẩn bằng ma trận",
+        "Phân biệt được kiến trúc Encoder-only, Decoder-only và Encoder-Decoder"
+      ],
+      "learnerProfile": {
+        "goal": "Tự xây dựng được dự án thực tế và đọc hiểu paper gốc",
+        "currentLevel": "intermediate",
+        "weeklyMinutes": 240,
+        "preferredStyles": ["Ví dụ trực quan", "Code mẫu từng bước"],
+        "depth": "deep",
+        "warnings": []
+      },
+      "skills": [
+        { "id": "sk_01", "title": "Nút cổ chai Seq2Seq", "lesson": "Nút cổ chai thông tin trong Seq2Seq", "bloomLevel": "understand", "outcome": "Phân tích giới hạn RNN" },
+        { "id": "sk_02", "title": "Scaled Dot-Product", "lesson": "Scaled Dot-Product Attention & Softmax", "bloomLevel": "analyze", "outcome": "Chứng minh ổn định phương sai" }
+      ],
+      "prerequisites": [["sk_01", "sk_02"]]
+    }
+  },
+  "generation": {
+    "jobId": "job_gen_991",
+    "status": "running",
+    "stage": "lessons",
+    "lessonsDone": 5,
+    "lessonsTotal": 8,
+    "error": null,
+    "attempts": 1,
+    "dispatched": true,
+    "lastErrorCode": null,
+    "llmCalls": 11,
+    "promptTokens": 18420,
+    "completionTokens": 9650,
+    "costEstimateUsd": 0.042,
+    "costKnown": true
+  },
+  "sources": {
+    "items": [
+      {
+        "id": "src_vaswani_2017",
+        "sourceType": "arxiv",
+        "title": "Attention Is All You Need",
+        "canonicalUrl": "https://arxiv.org/abs/1706.03762",
+        "author": "Ashish Vaswani, Noam Shazeer, Niki Parmar et al.",
+        "publisher": "NeurIPS 2017",
+        "publicationDate": "2017-06-12",
+        "sourceUpdatedAt": "2023-08-02",
+        "retrievedAt": "2026-11-28T09:50:00Z",
+        "language": "en",
+        "version": "v7",
+        "visibility": "private",
+        "licenseInfo": "CC BY 4.0",
+        "contentHash": "sha256:9f86d081884c7d659a2feaa0c55ad015",
+        "verificationStatus": "evidence_supported",
+        "ownerId": "usr_demo_001",
+        "createdAt": "2026-11-28T09:50:00Z",
+        "wordCount": 6840,
+        "durationMinutes": 28,
+        "suggestedTopic": "Kiến trúc Transformer & Self-Attention",
+        "brief": {
+          "what": "Bài báo gốc giới thiệu kiến trúc Transformer hoàn toàn dựa trên cơ chế Attention, loại bỏ hoàn toàn tầng hồi quy và tích chập.",
+          "claims": [
+            "Đạt 28.4 BLEU trên WMT 2014 Anh-Đức với thời gian huấn luyện giảm mạnh.",
+            "Multi-Head Attention cho phép mô hình đồng thời chú ý nhiều không gian biểu diễn."
+          ],
+          "notation": ["Q, K, V: ma trận Query, Key, Value", "d_k: chiều của vector Key/Query"],
+          "assumes": ["Đại số tuyến tính cơ bản", "Kiến thức nền về Neural Network"],
+          "sections": [
+            { "anchor": "3.1", "heading": "Encoder and Decoder Stacks", "gist": "Cấu trúc 6 tầng xếp chồng với Residual và LayerNorm." },
+            { "anchor": "3.2", "heading": "Attention", "gist": "Scaled Dot-Product và Multi-Head Attention." }
+          ]
+        }
+      },
+      {
+        "id": "src_ddia_ch5",
+        "sourceType": "user_document",
+        "title": "Designing Data-Intensive Applications — Chương 5: Replication",
+        "canonicalUrl": null,
+        "author": "Martin Kleppmann",
+        "publisher": "O'Reilly Media",
+        "publicationDate": "2017-03-16",
+        "sourceUpdatedAt": null,
+        "retrievedAt": "2026-11-20T14:00:00Z",
+        "language": "en",
+        "version": "1st Ed",
+        "visibility": "private",
+        "licenseInfo": null,
+        "contentHash": "sha256:4b227777d4dd1fc61c6f884f48641d02",
+        "verificationStatus": "locator_verified",
+        "ownerId": "usr_demo_001",
+        "createdAt": "2026-11-20T14:00:00Z",
+        "wordCount": 14200,
+        "durationMinutes": 55,
+        "suggestedTopic": "Sao lưu dữ liệu và đồng bộ trong hệ thống phân tán"
+      }
+    ],
+    "total": 2,
+    "limit": 50,
+    "offset": 0,
+    "hasMore": false
+  },
+  "courseSources": {
+    "items": [
+      {
+        "courseId": "crs_transformer_01",
+        "source": {
+          "id": "src_vaswani_2017",
+          "sourceType": "arxiv",
+          "title": "Attention Is All You Need",
+          "canonicalUrl": "https://arxiv.org/abs/1706.03762",
+          "author": "Ashish Vaswani et al.",
+          "publisher": "NeurIPS 2017",
+          "publicationDate": "2017-06-12",
+          "sourceUpdatedAt": "2023-08-02",
+          "retrievedAt": "2026-11-28T09:50:00Z",
+          "language": "en",
+          "version": "v7",
+          "visibility": "private",
+          "licenseInfo": "CC BY 4.0",
+          "contentHash": "sha256:9f86d081884c7d659a2feaa0c55ad015",
+          "verificationStatus": "evidence_supported",
+          "ownerId": "usr_demo_001",
+          "createdAt": "2026-11-28T09:50:00Z"
+        },
+        "evaluation": null,
+        "linkedAt": "2026-11-28T10:00:00Z"
+      }
+    ],
+    "total": 1,
+    "groundingAvailable": true,
+    "contentIngested": true,
+    "notice": null
+  },
+  "ingestConfig": {
+    "ingestEnabled": true,
+    "storageConfigured": true,
+    "maxPdfBytes": 20971520,
+    "maxPdfPages": 120,
+    "supportedFormats": ["pdf", "txt", "md"],
+    "pipelineVersion": "4.3",
+    "embeddingEnabled": true,
+    "embeddingConfigured": true,
+    "embeddingProvider": "openai",
+    "embeddingModel": "text-embedding-3-small",
+    "embeddingDimension": 1536,
+    "ragEnabled": true,
+    "webEnabled": true,
+    "webAllowedHostCount": 12,
+    "webMaxFetchBytes": 5242880,
+    "webRespectRobots": true,
+    "arxivEnabled": true,
+    "ocrEnabled": true,
+    "ocrConfigured": true,
+    "ocrEngine": "tesseract",
+    "ocrVersion": "5.3",
+    "ocrMaxPages": 40,
+    "ocrDpi": 200
+  },
+  "sourceDocuments": {
+    "sourceId": "src_vaswani_2017",
+    "items": [
+      {
+        "id": "doc_vaswani_01",
+        "sourceId": "src_vaswani_2017",
+        "status": "ready",
+        "origin": "arxiv",
+        "originUrl": "https://arxiv.org/pdf/1706.03762.pdf",
+        "mime": "application/pdf",
+        "byteSize": 2215244,
+        "pageCount": 15,
+        "pipelineVersion": "4.3",
+        "originalFilename": "1706.03762.pdf",
+        "chunkCount": 42,
+        "preview": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks...",
+        "error": null,
+        "attempts": 1,
+        "rightsConfirmed": true,
+        "textSource": "native",
+        "ocrPages": 0,
+        "ingestedAt": "2026-11-28T09:52:00Z",
+        "createdAt": "2026-11-28T09:50:00Z"
+      }
+    ],
+    "total": 1,
+    "contentIngested": true,
+    "notice": null
+  },
+  "dueReviews": {
+    "items": [
+      {
+        "cardId": "rev_01",
+        "courseId": "crs_transformer_01",
+        "lessonId": "lsn_03",
+        "courseTopic": "Kiến trúc Transformer & Self-Attention từ gốc",
+        "lessonTitle": "Embedding và Positional Encoding",
+        "conceptTitle": "Positional Encoding hình sin",
+        "cardKind": "active_recall",
+        "dueAt": "2026-12-08T06:00:00Z",
+        "state": 2,
+        "retrievability": 0.74,
+        "overdueDays": 1,
+        "openMistakesCount": 1,
+        "promptEpochDay": 20430,
+        "promptBlockIndex": 1,
+        "misconceptionNote": "Dễ nhầm giữa cộng (add) và nối (concatenate) vector vị trí vào token embedding.",
+        "promptBlock": {
+          "type": "mc",
+          "question": "Trong kiến trúc Transformer gốc, Positional Encoding được kết hợp với Token Embedding bằng phép toán nào?",
+          "options": [
+            "Cộng trực tiếp từng phần tử (element-wise addition)",
+            "Nối dài vector (concatenation) gấp đôi số chiều",
+            "Nhân ma trận hai chiều",
+            "Đưa qua một lớp LSTM riêng"
+          ]
+        }
+      },
+      {
+        "cardId": "rev_02",
+        "courseId": "crs_system_design_02",
+        "lessonId": "lsn_hash_06",
+        "courseTopic": "Thiết kế hệ thống phân tán thực chiến",
+        "lessonTitle": "Consistent Hashing & Sharding",
+        "conceptTitle": "Virtual Nodes trên Hash Ring",
+        "cardKind": "active_recall",
+        "dueAt": "2026-12-08T07:30:00Z",
+        "state": 2,
+        "retrievability": 0.81,
+        "overdueDays": 0,
+        "openMistakesCount": 0,
+        "promptBlock": {
+          "type": "mc",
+          "question": "Mục đích chính của Virtual Nodes trong Consistent Hashing là gì?",
+          "options": [
+            "Phân bổ dữ liệu đều hơn giữa các node và giảm lệch tải khi thêm/xóa node",
+            "Mã hóa khóa phân vùng để chống tấn công",
+            "Giảm dung lượng RAM của mỗi server xuống một nửa",
+            "Thay thế hoàn toàn cơ chế replication"
+          ]
+        }
+      }
+    ],
+    "total": 2
+  },
+  "knowledgeMap": {
+    "summary": {
+      "totalConcepts": 12,
+      "masteredCount": 6,
+      "rustyCount": 3,
+      "strugglingCount": 2,
+      "unseenCount": 1,
+      "openMistakesCount": 2
+    },
+    "concepts": [
+      { "skillId": "sk_01", "skillKey": "seq2seq_bottleneck", "title": "Nút cổ chai Seq2Seq", "bloomLevel": "understand", "courseId": "crs_transformer_01", "courseTitle": "Kiến trúc Transformer", "proficiencyScore": 0.92, "retrievability": 0.95, "effectiveMastery": 0.91, "confidence": 0.88, "stability": 14.2, "olmState": "mastered", "attempts": 4, "openMistakesCount": 0, "transferSimilarity": null },
+      { "skillId": "sk_03", "skillKey": "qkv_projection", "title": "Chiếu tuyến tính Q, K, V", "bloomLevel": "apply", "courseId": "crs_transformer_01", "courseTitle": "Kiến trúc Transformer", "proficiencyScore": 0.68, "retrievability": 0.72, "effectiveMastery": 0.61, "confidence": 0.65, "stability": 3.2, "olmState": "rusty", "attempts": 3, "openMistakesCount": 1, "transferSimilarity": null },
+      { "skillId": "sk_04", "skillKey": "scaled_dot_product", "title": "Scaled Dot-Product & Softmax", "bloomLevel": "analyze", "courseId": "crs_transformer_01", "courseTitle": "Kiến trúc Transformer", "proficiencyScore": 0.42, "retrievability": 0.88, "effectiveMastery": 0.40, "confidence": 0.45, "stability": 1.4, "olmState": "struggling", "attempts": 2, "openMistakesCount": 1, "transferSimilarity": null }
+    ],
+    "mistakes": [
+      {
+        "id": "mst_01",
+        "courseId": "crs_transformer_01",
+        "courseTitle": "Kiến trúc Transformer & Self-Attention từ gốc",
+        "lessonId": "lsn_03",
+        "lessonTitle": "Embedding và Positional Encoding",
+        "conceptTitle": "Positional Encoding hình sin",
+        "blockIndex": 1,
+        "blockType": "mc",
+        "misconceptionCode": "concat_vs_add",
+        "misconceptionNote": "Nhầm phép cộng element-wise với phép nối vector (concatenation).",
+        "errorCount": 2,
+        "consecutiveCorrect": 0,
+        "status": "open",
+        "lastSeenAt": "2026-12-07T09:15:00Z"
+      }
+    ]
+  },
+  "meProfile": {
+    "userId": "usr_demo_001",
+    "email": "minh.nguyen@sopiskill.dev",
+    "displayName": "Minh Nguyễn",
+    "createdAt": "2026-10-15T08:00:00Z",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "goalLessons": 2,
+    "xp": 1480,
+    "streakDays": 12,
+    "bestStreakDays": 18,
+    "streakFreezes": 2,
+    "hearts": 5,
+    "heartsMax": 5,
+    "heartsRefillAt": null,
+    "coursesTotal": 3,
+    "coursesReady": 3,
+    "lessonsCompleted": 14,
+    "lessonsTotal": 24,
+    "reviewsDue": 4,
+    "accuracyPercent": 88,
+    "weekChart": [
+      { "date": "2026-12-02", "dayOfWeek": 1, "isToday": false, "lessonsCompleted": 2, "xpEarned": 140, "attemptsCount": 6 },
+      { "date": "2026-12-03", "dayOfWeek": 2, "isToday": false, "lessonsCompleted": 1, "xpEarned": 80, "attemptsCount": 3 },
+      { "date": "2026-12-04", "dayOfWeek": 3, "isToday": false, "lessonsCompleted": 3, "xpEarned": 220, "attemptsCount": 9 },
+      { "date": "2026-12-05", "dayOfWeek": 4, "isToday": false, "lessonsCompleted": 2, "xpEarned": 160, "attemptsCount": 5 },
+      { "date": "2026-12-06", "dayOfWeek": 5, "isToday": false, "lessonsCompleted": 0, "xpEarned": 0, "attemptsCount": 0 },
+      { "date": "2026-12-07", "dayOfWeek": 6, "isToday": false, "lessonsCompleted": 2, "xpEarned": 150, "attemptsCount": 4 },
+      { "date": "2026-12-08", "dayOfWeek": 7, "isToday": true, "lessonsCompleted": 1, "xpEarned": 90, "attemptsCount": 3 }
+    ],
+    "milestones": [
+      { "id": "m1", "code": "first_lesson", "category": "lessons", "title": "Bước đi đầu tiên", "description": "Hoàn thành bài học đầu tiên.", "ladder": false, "earned": true, "earnedAt": "2026-10-15T09:00:00Z" },
+      { "id": "m2", "code": "streak_7", "category": "streak", "title": "Chuỗi 7 ngày", "description": "Học liên tục 7 ngày không gián đoạn.", "ladder": true, "earned": true, "earnedAt": "2026-12-03T10:00:00Z" },
+      { "id": "m3", "code": "xp_1000", "category": "xp", "title": "Cột mốc 1.000 XP", "description": "Tích lũy 1.000 điểm kinh nghiệm.", "ladder": true, "earned": true, "earnedAt": "2026-12-05T18:00:00Z" },
+      { "id": "m4", "code": "streak_30", "category": "streak", "title": "Chuỗi 30 ngày", "description": "Học liên tục 30 ngày.", "ladder": true, "earned": false, "earnedAt": null }
+    ],
+    "milestonesEarned": 3,
+    "milestonesTotal": 4,
+    "leaguesEnabled": true
+  },
+  "learnerMemory": {
+    "enabled": true,
+    "summary": {
+      "id": "mem_l3_01",
+      "courseId": null,
+      "layer": "l3_profile",
+      "origin": "auto_tutor",
+      "content": "Người học có nền tảng lập trình Python/PyTorch, ưa thích giải thích bằng trực giác hình học kèm công thức toán ngắn gọn và ví dụ thực tế.",
+      "confidence": 0.91,
+      "enabled": true,
+      "userLocked": false,
+      "createdAt": "2026-11-29T10:00:00Z",
+      "updatedAt": "2026-12-07T15:00:00Z"
+    },
+    "items": [
+      {
+        "id": "mem_01",
+        "courseId": "crs_transformer_01",
+        "layer": "l2_preference",
+        "origin": "user_manual",
+        "content": "Luôn kèm kích thước tensor (shape) khi giải thích phép nhân ma trận.",
+        "confidence": 1.0,
+        "enabled": true,
+        "userLocked": true,
+        "createdAt": "2026-12-01T08:00:00Z",
+        "updatedAt": "2026-12-01T08:00:00Z"
+      },
+      {
+        "id": "mem_02",
+        "courseId": "crs_transformer_01",
+        "layer": "l2_misconception",
+        "origin": "auto_mistake",
+        "content": "Từng nhầm Positional Encoding được nối (concat) thay vì cộng trực tiếp vào Embedding.",
+        "confidence": 0.85,
+        "enabled": true,
+        "userLocked": false,
+        "createdAt": "2026-12-07T09:20:00Z",
+        "updatedAt": "2026-12-07T09:20:00Z"
+      }
+    ],
+    "activeCount": 2,
+    "totalCount": 2,
+    "maxNotes": 30
+  },
+  "league": {
+    "cohortId": "coh_gold_2026w49",
+    "tier": "gold",
+    "weekStart": "2026-12-07",
+    "settled": false,
+    "settledAt": null,
+    "tiers": ["bronze", "silver", "gold", "sapphire", "ruby"],
+    "cohortMaxSize": 15,
+    "memberCount": 6,
+    "promotionZone": 2,
+    "demotionZone": 5,
+    "myRank": 2,
+    "myWeeklyXp": 840,
+    "myOutcome": null,
+    "standings": [
+      { "membershipId": "lm_1", "userId": "u_1", "displayName": "Lan Anh", "weeklyXp": 960, "rank": 1, "outcome": null, "zone": "promotion", "isMe": false },
+      { "membershipId": "lm_2", "userId": "usr_demo_001", "displayName": "Minh Nguyễn", "weeklyXp": 840, "rank": 2, "outcome": null, "zone": "promotion", "isMe": true },
+      { "membershipId": "lm_3", "userId": "u_3", "displayName": "Quốc Bảo", "weeklyXp": 720, "rank": 3, "outcome": null, "zone": "stay", "isMe": false },
+      { "membershipId": "lm_4", "userId": "u_4", "displayName": "Thu Hà", "weeklyXp": 590, "rank": 4, "outcome": null, "zone": "stay", "isMe": false },
+      { "membershipId": "lm_5", "userId": "u_5", "displayName": "Đức Huy", "weeklyXp": 310, "rank": 5, "outcome": null, "zone": "demotion", "isMe": false },
+      { "membershipId": "lm_6", "userId": "u_6", "displayName": "Khánh Linh", "weeklyXp": 180, "rank": 6, "outcome": null, "zone": "demotion", "isMe": false }
+    ]
+  },
+  "lastLeague": {
+    "hasPrevious": true,
+    "cohort": {
+      "cohortId": "coh_silver_2026w48",
+      "tier": "silver",
+      "weekStart": "2026-11-30",
+      "settled": true,
+      "settledAt": "2026-12-07T00:00:00Z",
+      "tiers": ["bronze", "silver", "gold", "sapphire", "ruby"],
+      "cohortMaxSize": 15,
+      "memberCount": 12,
+      "promotionZone": 3,
+      "demotionZone": 10,
+      "myRank": 1,
+      "myWeeklyXp": 1120,
+      "myOutcome": "promoted",
+      "standings": []
+    }
+  },
+  "identities": {
+    "items": [
+      { "id": "id_google_01", "provider": "google", "email": "minh.nguyen@sopiskill.dev", "emailVerified": true, "createdAt": "2026-10-15T08:00:00Z" }
+    ],
+    "total": 1
+  },
+  "notificationsPrefs": {
+    "dailyReminderEnabled": true,
+    "dailyReminderMinutes": 1200,
+    "streakGuardEnabled": true,
+    "weeklyRecapEnabled": true,
+    "comebackNudgeEnabled": false,
+    "courseReadyEnabled": true,
+    "leagueSettledEnabled": true,
+    "quietStartMinutes": 1380,
+    "quietEndMinutes": 420,
+    "webPushEnabled": false,
+    "pushSubscriptionCount": 0,
+    "vapidPublicKey": ""
+  },
+  "notificationInbox": {
+    "items": [
+      {
+        "id": "ntf_01",
+        "kind": "review_due",
+        "title": "4 thẻ ôn tập đã đến hạn hôm nay",
+        "body": "Ôn nhanh Positional Encoding và Consistent Hashing để giữ vững trí nhớ dài hạn.",
+        "actionUrl": "/review",
+        "readAt": null,
+        "read": false,
+        "createdAt": "2026-12-08T07:00:00Z"
+      },
+      {
+        "id": "ntf_02",
+        "kind": "league_settled",
+        "title": "Bạn đã thăng hạng lên giải Vàng!",
+        "body": "Tuần trước bạn đạt Hạng 1 ở giải Bạc với 1.120 XP.",
+        "actionUrl": "/league",
+        "readAt": null,
+        "read": false,
+        "createdAt": "2026-12-07T00:05:00Z"
+      },
+      {
+        "id": "ntf_03",
+        "kind": "course_ready",
+        "title": "Khóa học Transformer đã sẵn sàng",
+        "body": "8 bài học đã được biên soạn xong kèm trích dẫn từ paper gốc.",
+        "actionUrl": "/course/crs_transformer_01",
+        "readAt": "2026-11-28T10:15:00Z",
+        "read": true,
+        "createdAt": "2026-11-28T10:05:00Z"
+      }
+    ],
+    "unreadCount": 2
+  },
+  "tutorThreads": {
+    "items": [
+      {
+        "id": "thr_01",
+        "courseId": "crs_transformer_01",
+        "lessonId": "lsn_attention_06",
+        "title": "Giải thích phương sai của QK^T",
+        "messageCount": 2,
+        "createdAt": "2026-12-08T08:10:00Z",
+        "updatedAt": "2026-12-08T08:11:00Z"
+      }
+    ],
+    "total": 1
+  },
+  "tutorThreadDetail": {
+    "id": "thr_01",
+    "courseId": "crs_transformer_01",
+    "lessonId": "lsn_attention_06",
+    "kind": "course",
+    "anchorKey": null,
+    "title": "Giải thích phương sai của QK^T",
+    "messageCount": 2,
+    "createdAt": "2026-12-08T08:10:00Z",
+    "updatedAt": "2026-12-08T08:11:00Z",
+    "replaySupported": true,
+    "notice": null,
+    "messages": [
+      {
+        "id": "msg_01",
+        "role": "user",
+        "status": "completed",
+        "content": "Tại sao chia cho √d_k mà không chia cho d_k?",
+        "contextRef": { "lessonId": "lsn_attention_06", "blockIndex": 0 },
+        "errorCode": null,
+        "finishReason": null,
+        "citations": [],
+        "createdAt": "2026-12-08T08:10:00Z"
+      },
+      {
+        "id": "msg_02",
+        "role": "assistant",
+        "status": "completed",
+        "content": "Nếu mỗi phần tử $q_i, k_i$ độc lập với trung bình $0$ và phương sai $1$, thì phương sai của tích vô hướng là $\\text{Var}(\\sum_{i=1}^{d_k} q_i k_i) = d_k$. Khi chia một biến ngẫu nhiên cho hằng số $c$, phương sai sẽ chia cho $c^2$. Do đó cần $c = \\sqrt{d_k}$ để phương sai quay về đúng $1$. Nếu chia cho $d_k$, phương sai sẽ giảm xuống $1/d_k$ và mọi trọng số Softmax sẽ phẳng gần như đều nhau.",
+        "contextRef": { "lessonId": "lsn_attention_06", "blockIndex": 0 },
+        "errorCode": null,
+        "finishReason": "stop",
+        "citations": [
+          {
+            "chunkId": "chk_04",
+            "sourceId": "src_vaswani_2017",
+            "pageNumber": 4,
+            "sectionAnchor": "3.2.1 Scaled Dot-Product Attention",
+            "sourceTitle": "Attention Is All You Need",
+            "sourceVersion": "v7",
+            "evidenceText": "To illustrate why the dot products get large, assume that the components of q and k are independent random variables with mean 0 and variance 1.",
+            "validationStatus": "locator_verified",
+            "evidenceSupported": false
+          }
+        ],
+        "createdAt": "2026-12-08T08:10:12Z"
+      }
+    ]
+  },
+  "tutorUsage": {
+    "courseId": "crs_transformer_01",
+    "windowSeconds": 86400,
+    "used": { "messages": 6, "tokens": 4200 },
+    "limits": { "messagesPerDay": 100, "tokensPerDay": 150000, "maxConcurrentStreams": 2 },
+    "remaining": { "messages": 94, "tokens": 145800 },
+    "runningStreams": 0,
+    "tokensKnown": true
+  },
+  "globalTutorSessions": {
+    "items": [
+      {
+        "id": "thr_01",
+        "courseId": "crs_transformer_01",
+        "lessonId": "lsn_attention_06",
+        "courseTopic": "Kiến trúc Transformer & Self-Attention từ gốc",
+        "kind": "course",
+        "anchorKey": null,
+        "title": "Giải thích phương sai của QK^T",
+        "sealed": false,
+        "messageCount": 2,
+        "createdAt": "2026-12-08T08:10:00Z",
+        "updatedAt": "2026-12-08T08:11:00Z"
+      }
+    ],
+    "thisWeek": [
+      {
+        "id": "thr_01",
+        "courseId": "crs_transformer_01",
+        "lessonId": "lsn_attention_06",
+        "courseTopic": "Kiến trúc Transformer & Self-Attention từ gốc",
+        "kind": "course",
+        "anchorKey": null,
+        "title": "Giải thích phương sai của QK^T",
+        "sealed": false,
+        "messageCount": 2,
+        "createdAt": "2026-12-08T08:10:00Z",
+        "updatedAt": "2026-12-08T08:11:00Z"
+      }
+    ],
+    "earlier": [],
+    "total": 1
+  }
+}

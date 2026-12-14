@@ -1,0 +1,65 @@
+import { useState, type FormEvent } from 'react'
+import { startDemoSession } from '../../shared/demo/session'
+import { Brand, DemoNote } from '../../shared/ui/primitives'
+import Icon from '../../handoff/Icon'
+
+export function Landing({ toggleTheme, dark }: { toggleTheme: () => void; dark: boolean }) {
+  return <div className="landing">
+    <header className="landing-header"><div className="landing-wrap landing-header-inner">
+      <Brand marketing />
+      <nav className="landing-nav" aria-label="Giới thiệu"><a href="#cach-hoc">Cách hoạt động</a><a href="#lo-trinh">So sánh</a><a href="#hoi-dap">Hỏi đáp</a></nav>
+      <div className="landing-header-actions"><button type="button" className="landing-theme-btn" onClick={toggleTheme} aria-label="Đổi giao diện"><Icon name={dark ? 'sun' : 'moon'} /></button><a className="btn btn-dark" href="/login">Mở lớp học</a></div>
+    </div></header>
+    <section className="landing-hero" id="cach-hoc"><div className="landing-wrap landing-hero-grid">
+      <div className="landing-hero-copy">
+        <p className="eyebrow">Gia sư AI cá nhân</p>
+        <h1 className="landing-h1">Học bất cứ điều gì.<br /><span className="landing-accent">Theo cách của bạn.</span></h1>
+        <p className="landing-sub">Nói cho SopiSkill biết bạn muốn học điều gì. Hệ thống sẽ hỏi vài câu để tạo một lộ trình riêng, sau đó giúp bạn học từng bước nhỏ.</p>
+        <div className="landing-cta-row"><a href="/login" className="btn btn-dark btn-lg">Tạo khóa học đầu tiên</a><a className="landing-cta-note" href="/login">Chưa cần quyết định chủ đề ngay từ đầu.</a></div>
+        <div className="landing-sample" id="lo-trinh"><strong className="landing-sample-label">Thử một chủ đề. Nhìn thấy đề cương.</strong><a href="/login" className="landing-prompt">Tôi muốn hiểu cách giải logic hoạt động</a><div className="landing-chips"><a href="/login" className="landing-chip is-active">Danh sách liên kết</a><a href="/login" className="landing-chip">Học từ một tài liệu</a></div></div>
+      </div>
+      <div className="preview-phone" aria-label="Bản xem trước lộ trình"><strong>Sopi</strong><div className="card"><h3>Cách giải logic hoạt động</h3><p className="caption muted">Lộ trình học của bạn</p></div><div className="card"><span className="eyebrow">Khái niệm cốt lõi</span><h3>Biến và hàm</h3><p className="muted">Học từng bước, áp dụng ngay.</p><a href="/login" className="btn btn-md btn-light btn-block">Tiếp tục</a></div></div>
+    </div></section>
+    <section className="landing-wrap preview-landing-faq" id="hoi-dap"><h2>Hỏi đáp</h2><details><summary>Tôi có thể thử học ở đâu?</summary><p>Chọn Mở lớp học để đi qua khóa mẫu.</p></details></section>
+  </div>
+}
+
+export function Login() {
+  const [register, setRegister] = useState(false)
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    startDemoSession()
+    window.location.assign(register ? '/onboarding' : '/')
+  }
+  return <main className="auth-shell"><section className="preview-auth">
+    <a className="eyebrow" href="/">SopiSkill</a>
+    <h1>Học bất cứ điều gì.</h1>
+    <p className="muted">Nói cho Sopi biết bạn muốn học điều gì. Hệ thống sẽ hỏi vài câu, rồi giúp bạn học theo cách phù hợp với bạn.</p>
+    <form className="auth-form" onSubmit={submit}>
+      <label className="field">Email<input className="input" type="email" placeholder="ban@gmail.com" autoComplete="email" required /></label>
+      <label className="field">Mật khẩu<input className="input" type="password" placeholder="Tối thiểu 8 ký tự" autoComplete={register ? 'new-password' : 'current-password'} required minLength={8} /></label>
+      <button type="submit" className="btn btn-light btn-lg btn-block">{register ? 'Đăng ký' : 'Đăng nhập'}</button>
+    </form>
+    <div className="preview-auth-secondary"><span className="caption muted">Hoặc tiếp tục với</span><button type="button" className="btn btn-secondary btn-block" disabled>Tiếp tục với Google</button><button type="button" className="btn btn-secondary btn-block" disabled>Tiếp tục với Apple</button></div>
+    <p className="caption">{register ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'} <button type="button" className="btn-text preview-link" onClick={() => setRegister(!register)}>{register ? 'Đăng nhập' : 'Đăng ký'}</button></p>
+    <DemoNote>Phiên demo không gửi thông tin đăng nhập. Hãy dùng email và mật khẩu mẫu.</DemoNote>
+  </section></main>
+}
+
+const onboarding = [
+  ['Vai trò hiện tại của bạn là gì?', 'Sinh viên / Học sinh', 'Kỹ sư phần mềm', 'Sinh viên & Kỹ thuật', 'Nhân viên & Kinh doanh', 'Người học tự do'],
+  ['Bạn thích học theo cách nào?', 'Ví dụ trực quan', 'Bài tập thực hành', 'Giải thích từng bước'],
+  ['Mục tiêu mỗi ngày của bạn?', '1 bài học', '2 bài học', '3 bài học'],
+]
+
+export function Onboarding() {
+  const [step, setStep] = useState(0)
+  const [choice, setChoice] = useState('')
+  const [prompt, ...options] = onboarding[step]
+  return <section className="onboarding-page"><p className="eyebrow">Cá nhân hóa</p><h1>Thiết lập lộ trình học của bạn</h1>
+    <div className="card preview-stack"><h3>{step + 1}. {prompt}</h3>
+      <div className="onboarding-chip-grid">{options.map(option => <button type="button" key={option} className={'onboarding-chip' + (choice === option ? ' is-selected' : '')} aria-pressed={choice === option} onClick={() => setChoice(option)}>{option}</button>)}</div>
+      <div className="preview-row"><a className="btn btn-secondary" href="/">Bỏ qua</a><button className="btn btn-light" disabled={!choice} onClick={() => { if (step === onboarding.length - 1) window.location.assign('/'); else { setStep(step + 1); setChoice('') } }}>Tiếp tục</button></div>
+    </div>
+  </section>
+}
