@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { getMe, login as apiLogin, logout as apiLogout, refreshSession, register as apiRegister } from '../../shared/api/client'
+import { csrfToken, getMe, login as apiLogin, logout as apiLogout, refreshSession, register as apiRegister } from '../../shared/api/client'
 import { clearAccessToken, getAccessToken } from '../../shared/auth/tokenStore'
 import type { UserPublicDTO } from '@sopiskill/shared'
 import { navigateTo } from '../../shared/navigation'
@@ -14,7 +14,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
     async function initialize() {
       try {
-        if (!getAccessToken()) await refreshSession()
+        if (!getAccessToken()) {
+          if (!csrfToken()) {
+            if (active) setStatus('anonymous')
+            return
+          }
+          await refreshSession()
+        }
         const currentUser = await getMe()
         if (!active) return
         setUser(currentUser)
