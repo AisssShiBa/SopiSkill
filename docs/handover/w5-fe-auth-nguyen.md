@@ -18,7 +18,7 @@
 - `npm run build -w frontend` — PASS.
 - `npm test -w @sopiskill/backend -- --run tests/frontend-auth-client.test.ts` với `DATABASE_URL` test-only — PASS, 1 file / 7 tests.
 - `npm run typecheck -w backend` — chạy ở kiểm tra cuối.
-- `npm test -w backend` với `DATABASE_URL` test-only — FAIL, 14 files / 57 tests fail do PostgreSQL không chạy tại `127.0.0.1:55432`; 4 files / 36 tests pass / 29 skipped.
+- `npm test -w backend` trên `sopiskill_test` — PASS, 18 files / 122 tests.
 - `git diff origin/main -- . | Select-String -Pattern 'password|secret|token=' -CaseSensitive:$false` — chỉ ra tên biến/placeholder, không có giá trị secret thật.
 
 ## File chung cần Đạt review
