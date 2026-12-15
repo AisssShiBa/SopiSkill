@@ -12,6 +12,13 @@ import {
     getAccessToken,
     setAccessToken,
 } from "../../frontend/src/shared/auth/tokenStore";
+import {
+    clearLegacyPreviewProfile,
+    readPreviewAvatar,
+    readPreviewName,
+    writePreviewAvatar,
+    writePreviewName,
+} from "../../frontend/src/shared/demo/previewProfile";
 
 const userId = "550e8400-e29b-41d4-a716-446655440010";
 const requestId = "550e8400-e29b-41d4-a716-446655440011";
@@ -35,6 +42,49 @@ describe("frontend auth client", () => {
         vi.stubGlobal("document", { cookie: "csrf_token=csrf%20value" });
         vi.stubGlobal("localStorage", { setItem: vi.fn() });
         vi.stubGlobal("sessionStorage", { setItem: vi.fn() });
+    });
+
+    describe("frontend preview profile isolation", () => {
+        function createStorage(initial: Record<string, string> = {}) {
+            const values = new Map(Object.entries(initial));
+            return {
+                getItem(key: string) {
+                    return values.get(key) ?? null;
+                },
+                setItem(key: string, value: string) {
+                    values.set(key, value);
+                },
+                removeItem(key: string) {
+                    values.delete(key);
+                },
+            };
+        }
+
+        it("keeps names and avatars isolated by account", () => {
+            const storage = createStorage();
+
+            writePreviewName("account-a", "Tên A", storage);
+            writePreviewAvatar("account-a", "A", storage);
+
+            expect(readPreviewName("account-b", storage)).toBeNull();
+            expect(readPreviewAvatar("account-b", storage)).toBeNull();
+            expect(readPreviewName("account-a", storage)).toBe("Tên A");
+            expect(readPreviewAvatar("account-a", storage)).toBe("A");
+        });
+
+        it("removes legacy profile keys shared by all accounts", () => {
+            const storage = createStorage({
+                "sopiskill.preview.name": "Tên cũ",
+                "sopiskill.preview.avatar": "C",
+                "sopiskill.preview.account-a.name": "Tên A",
+            });
+
+            clearLegacyPreviewProfile(storage);
+
+            expect(storage.getItem("sopiskill.preview.name")).toBeNull();
+            expect(storage.getItem("sopiskill.preview.avatar")).toBeNull();
+            expect(storage.getItem("sopiskill.preview.account-a.name")).toBe("Tên A");
+        });
     });
 
     afterEach(() => {

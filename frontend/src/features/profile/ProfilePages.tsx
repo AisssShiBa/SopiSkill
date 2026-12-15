@@ -4,6 +4,7 @@ import demo from '../../handoff/demo.json'
 import { DemoNote } from '../../shared/ui/primitives'
 import { WeekChart } from '../courses/CoursePages'
 import { useAuth } from '../auth/auth-context'
+import { readPreviewAvatar, readPreviewName, writePreviewName } from '../../shared/demo/previewProfile'
 
 const profile = demo.meProfile
 
@@ -13,18 +14,20 @@ export function League() {
 
 export function Profile({ user }: { user: UserPublicDTO | null }) {
   const stats = [[profile.streakDays, 'Chuỗi ngày học'], [profile.xp.toLocaleString('vi-VN'), 'Tổng XP'], [profile.accuracyPercent + '%', 'Độ chính xác'], [profile.milestonesEarned + '/' + profile.milestonesTotal, 'Cột mốc']]
-  return <section className="profile-page preview-stack"><header className="profile-header"><div className="profile-identity"><span className="profile-avatar">{localStorage.getItem('sopiskill.preview.avatar') || 'M'}</span><div><h1>{localStorage.getItem('sopiskill.preview.name') || profile.displayName}</h1><p className="muted">{user?.email ?? ''}</p></div></div><a className="btn btn-secondary" href="/settings">Cài đặt</a></header>
+  const previewName = user ? readPreviewName(user.id) : null
+  const previewAvatar = user ? readPreviewAvatar(user.id) : null
+  return <section className="profile-page preview-stack"><header className="profile-header"><div className="profile-identity"><span className="profile-avatar">{previewAvatar ?? 'M'}</span><div><h1>{previewName ?? user?.email ?? ''}</h1><p className="muted">{user?.email ?? ''}</p></div></div><a className="btn btn-secondary" href="/settings">Cài đặt</a></header>
     <div className="profile-stats-grid">{stats.map(([value, label]) => <div className="profile-stat-tile" key={label}><strong className="profile-stat-value">{value}</strong><span className="profile-stat-label">{label}</span></div>)}</div>
     <section className="card preview-stack"><h2>Biểu đồ 7 ngày qua</h2><WeekChart days={profile.weekChart} /></section><section className="card preview-stack"><h2>Mục tiêu &amp; Cột mốc</h2>{profile.milestones.filter(item => item.earned).map(item => <p key={item.id}>{item.title}</p>)}</section><a href="/league" className="btn btn-secondary">Xem bảng xếp hạng</a><DemoNote />
   </section>
 }
 
 export function Settings({ dark, toggleTheme, openAvatar }: { dark: boolean; toggleTheme: () => void; openAvatar: () => void }) {
-  const [name, setName] = useState(() => localStorage.getItem('sopiskill.preview.name') || profile.displayName)
   const [saved, setSaved] = useState(false)
   const auth = useAuth()
+  const [name, setName] = useState(() => auth.user ? readPreviewName(auth.user.id) ?? auth.user.email : '')
   return <section className="preview-form-page preview-stack"><header><p className="eyebrow">Tiến độ học tập</p><h1>Hồ sơ &amp; Cài đặt</h1></header>
-    <form className="card preview-stack" onSubmit={event => { event.preventDefault(); localStorage.setItem('sopiskill.preview.name', name.trim()); setSaved(true) }}><button className="btn btn-secondary" type="button" onClick={openAvatar}>Đổi ảnh đại diện</button><label className="field">Email<input className="input" value={auth.user?.email ?? ''} readOnly /></label><label className="field">Tên hiển thị<input className="input" value={name} required onChange={event => { setName(event.target.value); setSaved(false) }} /></label><button className="btn btn-light" type="submit" disabled={!name.trim()}>Lưu thay đổi</button>{saved && <p role="status">Đã lưu tên hiển thị trên thiết bị này.</p>}</form>
+    <form className="card preview-stack" onSubmit={event => { event.preventDefault(); if (auth.user) writePreviewName(auth.user.id, name.trim()); setSaved(true) }}><button className="btn btn-secondary" type="button" onClick={openAvatar}>Đổi ảnh đại diện</button><label className="field">Email<input className="input" value={auth.user?.email ?? ''} readOnly /></label><label className="field">Tên hiển thị<input className="input" value={name} required onChange={event => { setName(event.target.value); setSaved(false) }} /></label><button className="btn btn-light" type="submit" disabled={!name.trim()}>Lưu thay đổi</button>{saved && <p role="status">Đã lưu tên hiển thị trên thiết bị này.</p>}</form>
     <section className="card preview-stack"><h2>Giao diện</h2><button className="btn btn-secondary" type="button" onClick={toggleTheme}>{dark ? 'Dùng chế độ sáng' : 'Dùng chế độ tối'}</button></section>
     <button className="btn btn-secondary" type="button" onClick={() => void auth.logout()}>Đăng xuất</button><DemoNote />
   </section>

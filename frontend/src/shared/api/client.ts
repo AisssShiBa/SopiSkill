@@ -11,7 +11,6 @@ import {
   type AuthRefreshResponse,
   type AuthRegisterResponse,
 } from '@sopiskill/shared'
-import * as z from 'zod'
 import { clearAccessToken, getAccessToken, setAccessToken } from '../auth/tokenStore'
 import { navigateTo } from '../navigation'
 
@@ -47,6 +46,10 @@ type RequestOptions = {
   retryOnUnauthorized?: boolean
 }
 
+type ResponseParser<T> = {
+  parse(value: unknown): T
+}
+
 let refreshPromise: Promise<AuthRefreshResponse['data']> | null = null
 
 function csrfToken() {
@@ -70,11 +73,11 @@ async function parseError(response: Response): Promise<ApiError> {
   }
 }
 
-async function request<T extends z.ZodType>(
+async function request<T>(
   path: string,
-  schema: T,
+  schema: ResponseParser<T>,
   options: RequestOptions = {},
-): Promise<z.infer<T>> {
+): Promise<T> {
   const headers = new Headers()
   const token = options.auth ? getAccessToken() : null
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
@@ -91,7 +94,7 @@ async function request<T extends z.ZodType>(
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   })
 
-  if (response.status === 204) return undefined as z.infer<T>
+  if (response.status === 204) return undefined as T
   if (!response.ok) {
     const error = await parseError(response)
     if (
@@ -110,14 +113,24 @@ async function request<T extends z.ZodType>(
 }
 
 export async function login(credentials: AuthCredentials): Promise<AuthLoginResponse['data']> {
-  const parsed = authCredentialsSchema.parse(credentials)
+  let parsed: AuthCredentials
+  try {
+    parsed = authCredentialsSchema.parse(credentials)
+  } catch {
+    throw new ApiError(400, 'INVALID_INPUT', '', 'Thông tin xác thực không hợp lệ')
+  }
   const response = await request('/auth/login', authLoginResponseSchema, { body: parsed })
   setAccessToken(response.data.accessToken, response.data.expiresIn)
   return response.data
 }
 
 export async function register(credentials: AuthCredentials): Promise<AuthRegisterResponse['data']> {
-  const parsed = authCredentialsSchema.parse(credentials)
+  let parsed: AuthCredentials
+  try {
+    parsed = authCredentialsSchema.parse(credentials)
+  } catch {
+    throw new ApiError(400, 'INVALID_INPUT', '', 'Thông tin xác thực không hợp lệ')
+  }
   const response = await request('/auth/register', authRegisterResponseSchema, { body: parsed })
   return response.data
 }
@@ -142,11 +155,11 @@ export async function refreshSession(): Promise<AuthRefreshResponse['data']> {
   return refreshPromise
 }
 
-export async function getMe(): Promise<z.infer<typeof authMeResponseSchema>['data']> {
+export async function getMe(): Promise<ReturnType<typeof authMeResponseSchema.parse>['data']> {
   const response = await request('/auth/me', authMeResponseSchema, { auth: true })
   return response.data
 }
 
 export async function logout(): Promise<void> {
-  await request('/auth/logout', z.undefined(), { method: 'POST', csrf: true })
+  await request('/auth/logout', { parse: () => undefined }, { method: 'POST', csrf: true })
 }

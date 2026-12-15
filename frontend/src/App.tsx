@@ -74,7 +74,7 @@ export default function App() {
       </Suspense>
     </AppFrame>
     <Suspense fallback={null}>
-      {overlay && <Overlays overlay={overlay} close={() => setOverlay(null)} />}
+      {overlay && auth.user && <Overlays overlay={overlay} close={() => setOverlay(null)} user={auth.user} />}
     </Suspense>
   </>
 }

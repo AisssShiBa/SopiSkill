@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { ZodError } from 'zod'
 import { ApiError } from '../../shared/api/client'
 import { Brand } from '../../shared/ui/primitives'
 import Icon from '../../handoff/Icon'
@@ -48,9 +47,7 @@ export function Login() {
         navigateTo(auth.consumeRequestedPath())
       }
     } catch (caught) {
-      if (caught instanceof ZodError) {
-        setError(caught.issues.map(issue => issue.message).join(' '))
-      } else if (caught instanceof ApiError && [400, 401, 409].includes(caught.status)) {
+      if (caught instanceof ApiError && [400, 401, 409].includes(caught.status)) {
         setError(caught.message)
       } else {
         setError('Không thể kết nối đến máy chủ. Vui lòng thử lại.')
