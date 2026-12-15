@@ -12,6 +12,7 @@
 | Cách ly session preview A/B | Hoàn tất | `3f0df49` | UNIT: topic/completion theo `user.id`, dọn khoá legacy |
 | Thông báo lỗi nhập liệu theo trường | Hoàn tất | `367638b` | UNIT: email, mật khẩu ngắn, mật khẩu >72 byte |
 | Kiểm tra cuối | Hoàn tất | `efad1b8` | Lint/build, typecheck, 129 backend tests |
+| Kiểm tra trình duyệt thật | Một phần thất bại | `dc75779` | BROWSER: 6 PASS / 3 FAIL / 0 NOT_RUN |
 
 ## Merge `origin/main`
 
@@ -33,6 +34,16 @@ Bản Nguyên trước merge gọi refresh không có `method`, khiến `request
 - `npm run typecheck -w @sopiskill/backend` — PASS.
 - `npm test -w @sopiskill/backend` trên `sopiskill_test` — PASS, 19 files / 129 tests.
 - `git diff origin/main -- . | Select-String -Pattern 'password|secret|token=' -CaseSensitive:$false` — chỉ ra tên biến/placeholder, không có giá trị secret thật.
+
+## Kết quả browser test
+
+Chi tiết tại [browser-test.md](../evidence/w5-fe-auth/browser-test.md).
+
+- Bước 1–4, 6, 9: `BROWSER: PASS`.
+- Bước 5: `BROWSER: FAIL` — HTML validation chặn submit; không hiện alert field cho mật khẩu 5 ký tự/email sai.
+- Bước 7: `BROWSER: FAIL` — refresh 401 làm kịch bản A/B không hoàn tất.
+- Bước 8: `BROWSER: FAIL` — hai request 401 đồng thời gọi hai refresh thay vì một.
+- Không có bước `NOT_RUN`; toàn bộ 9 bước đã được thử.
 
 ## Thử nghiệm đỏ tạm (không commit)
 
@@ -67,23 +78,23 @@ Bản Nguyên trước merge gọi refresh không có `method`, khiến `request
 
 ## Checklist trình duyệt cho người dùng
 
-Môi trường agent không có browser automation; các bước dưới đây là `NOT_RUN`, người dùng tự chạy theo `frontend/README.md`.
+Các bước đã được chạy bằng Chromium thật; kết quả chi tiết tại `browser-test.md`.
 
 | Bước | Kết quả thật |
 |---|---|
-| Đăng ký `a-<số>@sopiskill.test` → vào `/onboarding` | `NOT_RUN` |
-| Reload `/` → vẫn đăng nhập; DevTools không có accessToken trong Local/Session Storage; Cookies có `refresh_token` HttpOnly và `csrf_token` | `NOT_RUN` |
-| Đăng xuất → `/login`; reload vẫn `/login`; mở `/course/<id>` → `/login` | `NOT_RUN` |
-| Sai mật khẩu hiện lỗi server; đăng ký trùng email hiện lỗi 409 | `NOT_RUN` |
-| Đăng nhập A, đặt tên `TênA`, đăng xuất, đăng nhập B → Hồ sơ/thanh bên không hiện `TênA`, chỉ hiện email B | `NOT_RUN` |
-| A làm một bài xem thử và nhập tên khóa → đăng xuất → đăng nhập B cùng tab → trang bài học/tạo khóa không hiện tiến độ hoặc tên khóa của A | `NOT_RUN` |
-| Nhập mật khẩu 5 ký tự → thấy `Mật khẩu cần ít nhất 8 ký tự` | `NOT_RUN` |
-| Mở app khi chưa đăng nhập (không có cookie) → Network không có lỗi 403/404 refresh; đăng nhập rồi reload `/` → `POST /api/v1/auth/refresh` trả 200 | `NOT_RUN` |
-| Network: refresh có `X-CSRF-Token`; request bảo vệ có `Authorization: Bearer …`; không chụp/dán giá trị token | `NOT_RUN` |
+| Đăng ký `a-<số>@sopiskill.test` → vào `/onboarding` | `BROWSER: PASS` — [browser-test.md](../evidence/w5-fe-auth/browser-test.md) |
+| Reload `/` → vẫn đăng nhập; DevTools không có accessToken trong Local/Session Storage; Cookies có `refresh_token` HttpOnly và `csrf_token` | `BROWSER: PASS` |
+| Đăng xuất → `/login`; reload vẫn `/login`; mở `/course/<id>` → `/login` | `BROWSER: PASS` |
+| Sai mật khẩu hiện lỗi server; đăng ký trùng email hiện lỗi 409 | `BROWSER: PASS` |
+| Đăng nhập A, đặt tên `TênA`, đăng xuất, đăng nhập B → Hồ sơ/thanh bên không hiện `TênA`, chỉ hiện email B | `BROWSER: FAIL` — không hoàn tất do refresh 401 |
+| A làm một bài xem thử và nhập tên khóa → đăng xuất → đăng nhập B cùng tab → trang bài học/tạo khóa không hiện tiến độ hoặc tên khóa của A | `BROWSER: FAIL` — không hoàn tất do refresh 401 |
+| Nhập mật khẩu 5 ký tự → thấy `Mật khẩu cần ít nhất 8 ký tự` | `BROWSER: FAIL` — native validation chặn submit |
+| Mở app khi chưa đăng nhập (không có cookie) → Network không có lỗi 403/404 refresh; đăng nhập rồi reload `/` → `POST /api/v1/auth/refresh` trả 200 | `BROWSER: PASS` |
+| Network: refresh có `X-CSRF-Token`; request bảo vệ có `Authorization: Bearer …`; không chụp/dán giá trị token | `BROWSER: PASS` |
 
 ## NOT_RUN
 
-- `BROWSER`: agent không có browser automation.
+- Không còn mục `NOT_RUN`; tất cả 9 bước đã được thử.
 
 ## Chưa làm
 
