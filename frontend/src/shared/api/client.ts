@@ -108,7 +108,7 @@ export async function request<T>(
       response.status === 401 &&
       error.code === 'UNAUTHORIZED'
     ) {
-      await refreshSession()
+      if (getAccessToken() === token) await refreshSession()
       return request(path, schema, { ...options, retryOnUnauthorized: false })
     }
     throw error

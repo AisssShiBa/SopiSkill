@@ -163,11 +163,13 @@ describe("frontend auth client", () => {
         });
     });
 
-    it("single-flights refresh for concurrent unauthorized requests", async () => {
+    it("single-flights refresh for concurrent and late unauthorized requests", async () => {
         setAccessToken("expired-token", 1);
         let meCalls = 0;
         let refreshCalls = 0;
-        vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        let lateRequestPending = false;
+        let lateRequestUnauthorizedSent = false;
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
             const url = String(input);
             if (url.endsWith("/auth/refresh")) {
                 refreshCalls += 1;
@@ -180,7 +182,10 @@ describe("frontend auth client", () => {
                 });
             }
             meCalls += 1;
-            if (meCalls <= 2) {
+            const authorization = new Headers(init?.headers).get("Authorization");
+            if (authorization === "Bearer expired-token" ||
+                (lateRequestPending && !lateRequestUnauthorizedSent && authorization === "Bearer fresh-token")) {
+                if (authorization === "Bearer fresh-token") lateRequestUnauthorizedSent = true;
                 return errorResponse(401, "UNAUTHORIZED", "Chưa xác thực người dùng");
             }
             return jsonResponse({
@@ -192,7 +197,12 @@ describe("frontend auth client", () => {
             });
         });
 
-        await Promise.all([getMe(), getMe()]);
+        const first = getMe();
+        const second = getMe();
+        await vi.waitFor(() => expect(refreshCalls).toBe(1));
+        lateRequestPending = true;
+        const third = getMe();
+        await Promise.all([first, second, third]);
 
         expect(refreshCalls).toBe(1);
         expect(getAccessToken()).toBe("fresh-token");
