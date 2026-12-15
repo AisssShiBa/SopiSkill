@@ -14,10 +14,15 @@ import {
 } from "../../frontend/src/shared/auth/tokenStore";
 import {
     clearLegacyPreviewProfile,
+    clearLegacySessionPreview,
     readPreviewAvatar,
+    readPreviewCompletion,
     readPreviewName,
+    readPreviewTopic,
     writePreviewAvatar,
+    writePreviewCompletion,
     writePreviewName,
+    writePreviewTopic,
 } from "../../frontend/src/shared/demo/previewProfile";
 
 const userId = "550e8400-e29b-41d4-a716-446655440010";
@@ -84,6 +89,32 @@ describe("frontend auth client", () => {
             expect(storage.getItem("sopiskill.preview.name")).toBeNull();
             expect(storage.getItem("sopiskill.preview.avatar")).toBeNull();
             expect(storage.getItem("sopiskill.preview.account-a.name")).toBe("Tên A");
+        });
+
+        it("keeps topic and completion isolated by account", () => {
+            const storage = createStorage();
+
+            writePreviewTopic("account-a", "Python", storage);
+            writePreviewCompletion("account-a", '[{"correct":true}]', storage);
+
+            expect(readPreviewTopic("account-b", storage)).toBeNull();
+            expect(readPreviewCompletion("account-b", storage)).toBeNull();
+            expect(readPreviewTopic("account-a", storage)).toBe("Python");
+            expect(readPreviewCompletion("account-a", storage)).toBe('[{"correct":true}]');
+        });
+
+        it("removes legacy session preview keys", () => {
+            const storage = createStorage({
+                "sopiskill.preview.topic": "Chủ đề cũ",
+                "sopiskill.preview.completed": "Kết quả cũ",
+                "sopiskill.preview.account-a.topic": "Chủ đề A",
+            });
+
+            clearLegacySessionPreview(storage);
+
+            expect(storage.getItem("sopiskill.preview.topic")).toBeNull();
+            expect(storage.getItem("sopiskill.preview.completed")).toBeNull();
+            expect(storage.getItem("sopiskill.preview.account-a.topic")).toBe("Chủ đề A");
         });
     });
 

@@ -3,7 +3,7 @@ import { getMe, login as apiLogin, logout as apiLogout, refreshSession, register
 import { clearAccessToken, getAccessToken } from '../../shared/auth/tokenStore'
 import type { UserPublicDTO } from '@sopiskill/shared'
 import { navigateTo } from '../../shared/navigation'
-import { clearLegacyPreviewProfile } from '../../shared/demo/previewProfile'
+import { clearLegacyPreviewProfile, clearLegacySessionPreview } from '../../shared/demo/previewProfile'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './auth-context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -37,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async login(credentials) {
       await apiLogin(credentials)
       clearLegacyPreviewProfile()
+      clearLegacySessionPreview()
       setUser(await getMe())
       setStatus('authenticated')
     },
@@ -44,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiRegister(credentials)
       await apiLogin(credentials)
       clearLegacyPreviewProfile()
+      clearLegacySessionPreview()
       setUser(await getMe())
       setStatus('authenticated')
     },
@@ -52,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await apiLogout()
       } finally {
         clearLegacyPreviewProfile()
+        clearLegacySessionPreview()
         clearAccessToken()
         setUser(null)
         setStatus('anonymous')

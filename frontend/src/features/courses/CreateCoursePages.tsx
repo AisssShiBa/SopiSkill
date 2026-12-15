@@ -1,16 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import demo from '../../handoff/demo.json'
 import { DemoNote, Progress } from '../../shared/ui/primitives'
+import { useAuth } from '../auth/auth-context'
+import { readPreviewTopic, writePreviewTopic } from '../../shared/demo/previewProfile'
 
-const sourceTopicKey = 'sopiskill.preview.topic'
 const topicOptions = ['Python cho người mới', 'Kiến trúc Transformer', 'Toán rời rạc', 'Danh sách liên kết']
 
 export function CreateCourse({ fromSource = false }: { fromSource?: boolean }) {
+  const auth = useAuth()
   const [topic, setTopic] = useState('')
   const [language, setLanguage] = useState('vi')
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    sessionStorage.setItem(sourceTopicKey, topic.trim())
+    if (auth.user) writePreviewTopic(auth.user.id, topic.trim())
     window.location.assign('/new/interview')
   }
   return <section className="preview-form-page preview-stack">
@@ -50,11 +52,12 @@ export function Interview() {
 
 export function Proposal() {
   const proposal = demo.proposal.payload
-  const [title, setTitle] = useState(() => sessionStorage.getItem(sourceTopicKey) || proposal.name)
+  const auth = useAuth()
+  const [title, setTitle] = useState(() => auth.user ? readPreviewTopic(auth.user.id) ?? proposal.name : proposal.name)
   const [editing, setEditing] = useState(false)
   return <section className="preview-form-page preview-stack">
     <div className="preview-row"><a href="/new/interview" aria-label="Về phỏng vấn">‹</a><strong>Kế hoạch học đã sẵn sàng</strong><button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(!editing)}>{editing ? 'Xong' : 'Chỉnh sửa'}</button></div>
-    <section className="card preview-stack"><p className="eyebrow">Kế hoạch học tập</p>{editing ? <label className="field">Tên khóa<input className="input" value={title} onChange={event => { setTitle(event.target.value); sessionStorage.setItem(sourceTopicKey, event.target.value) }} /></label> : <h1>{title || proposal.name}</h1>}<p>{proposal.objective}</p>
+    <section className="card preview-stack"><p className="eyebrow">Kế hoạch học tập</p>{editing ? <label className="field">Tên khóa<input className="input" value={title} onChange={event => { setTitle(event.target.value); if (auth.user) writePreviewTopic(auth.user.id, event.target.value) }} /></label> : <h1>{title || proposal.name}</h1>}<p>{proposal.objective}</p>
       <div className="preview-metrics"><div className="card card-tint"><strong>{proposal.units.length}</strong><span>Chương</span></div><div className="card card-tint"><strong>{proposal.units.flatMap(unit => unit.lessonTitles).length}</strong><span>Bài học</span></div><div className="card card-tint"><strong>{proposal.outcomes.length}</strong><span>Mục tiêu</span></div></div>
       <h3>Kết quả sau khi học</h3><ul>{proposal.outcomes.map(outcome => <li key={outcome}>{outcome}</li>)}</ul>
     </section>

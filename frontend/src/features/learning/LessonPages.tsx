@@ -3,13 +3,15 @@ import demo from '../../handoff/demo.json'
 import Icon from '../../handoff/Icon'
 import { MathText } from '../../shared/ui/MathText'
 import { DemoNote, Progress } from '../../shared/ui/primitives'
+import { useAuth } from '../auth/auth-context'
+import { readPreviewCompletion, writePreviewCompletion } from '../../shared/demo/previewProfile'
 
 const lesson = demo.lesson
 const orderKey = [1, 2, 3, 4]
-const completionKey = 'sopiskill.preview.completed'
 type Result = { correct: boolean; label: string }
 
 export function Lesson({ openTutor, openGlossary }: { openTutor: () => void; openGlossary: () => void }) {
+  const auth = useAuth()
   const [step, setStep] = useState(0)
   const [choice, setChoice] = useState<number | null>(null)
   const [blank, setBlank] = useState('')
@@ -31,7 +33,7 @@ export function Lesson({ openTutor, openGlossary }: { openTutor: () => void; ope
       return
     }
     if (last) {
-      sessionStorage.setItem(completionKey, JSON.stringify(Object.values(results)))
+      if (auth.user) writePreviewCompletion(auth.user.id, JSON.stringify(Object.values(results)))
       window.location.assign('/lesson/' + lesson.id + '/complete')
       return
     }
@@ -75,7 +77,8 @@ export function Lesson({ openTutor, openGlossary }: { openTutor: () => void; ope
 }
 
 export function LessonComplete() {
-  const saved = sessionStorage.getItem(completionKey)
+  const auth = useAuth()
+  const saved = auth.user ? readPreviewCompletion(auth.user.id) : null
   const snapshot = demo.lessonCompleteSnapshot
   const results: Result[] = saved ? JSON.parse(saved) : snapshot.results
   const correct = results.filter(result => result.correct).length
