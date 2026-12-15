@@ -199,6 +199,7 @@ describe("frontend auth client", () => {
         const refreshCall = vi.mocked(fetch).mock.calls.find(([input]) =>
             String(input).endsWith("/auth/refresh"),
         );
+        expect(refreshCall?.[1]?.method).toBe("POST");
         expect(new Headers(refreshCall?.[1]?.headers).get("X-CSRF-Token")).toBe("csrf value");
     });
 

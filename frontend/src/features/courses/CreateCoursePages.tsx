@@ -16,7 +16,7 @@ export function CreateCourse({ fromSource = false }: { fromSource?: boolean }) {
     window.location.assign('/new/interview')
   }
   return <section className="preview-form-page preview-stack">
-    {fromSource && <a href="/new">‹ Quay lại nhập chủ đề</a>}
+    {fromSource && <a href="/preview/new">‹ Quay lại nhập chủ đề</a>}
     <header><h1>{fromSource ? 'Tạo khóa học từ tài liệu' : 'Bạn muốn học gì?'}</h1><p className="muted">{fromSource ? 'Chọn một tài liệu mẫu để xem trước luồng tạo khóa học.' : 'Bắt đầu với chủ đề bất kỳ. Sopi sẽ hỏi vài câu để lên lộ trình phù hợp với bạn.'}</p></header>
     <form className={'preview-stack' + (fromSource ? ' card' : '')} onSubmit={submit}>
       <label className="field">{fromSource ? 'Tên hoặc chủ đề của tài liệu' : 'Chủ đề khóa học'}<input className="input" value={topic} onChange={event => setTopic(event.target.value)} placeholder={fromSource ? 'Để trống để dùng tài liệu mẫu' : 'Ví dụ: Python cho người mới'} required={!fromSource} /></label>
@@ -40,7 +40,7 @@ export function Interview() {
     setAnswers({ ...answers, [step]: question.kind === 'multi' ? next.join(' · ') : option })
   }
   return <section className="preview-form-page preview-stack">
-    <header className="preview-row"><a href="/new" aria-label="Quay lại">‹</a><h3>Phỏng vấn ngắn</h3><span>{step + 1}/{questions.length}</span></header>
+    <header className="preview-row"><a href="/preview/new" aria-label="Quay lại">‹</a><h3>Phỏng vấn ngắn</h3><span>{step + 1}/{questions.length}</span></header>
     <Progress value={Math.round((step + 1) / questions.length * 100)} label="Tiến độ phỏng vấn" />
     {questions.slice(0, step).map((previous, index) => <div className="preview-stack" key={previous.prompt}><div className="card"><span className="caption muted">Câu {index + 1}</span><p>{previous.prompt}</p></div><p className="preview-bubble">{answers[index]}</p></div>)}
     <section className="card"><p className="caption muted">Câu {step + 1}</p><h3>{question.prompt}</h3></section>

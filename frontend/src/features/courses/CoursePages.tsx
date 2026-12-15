@@ -1,9 +1,14 @@
+import { useState } from 'react'
+import type { CourseStatus } from '@sopiskill/shared'
 import demo from '../../handoff/demo.json'
 import Icon from '../../handoff/Icon'
-import { DemoNote, Progress } from '../../shared/ui/primitives'
+import { listCourses, loadCourse } from './api'
+import { CourseData } from './CourseData'
 
-const featuredCourse = demo.courseDetail
-const recommendation = demo.learningPath.nextLesson
+const statusLabels: Record<CourseStatus, string> = {
+  draft: 'Bản nháp', awaiting_approval: 'Chờ duyệt', generating: 'Đang tạo',
+  ready: 'Sẵn sàng', failed: 'Tạo thất bại', archived: 'Đã lưu trữ',
+}
 
 export function WeekChart({ days }: { days: typeof demo.home.weekRecap.days }) {
   const max = Math.max(1, ...days.map(day => day.xpEarned))
@@ -15,49 +20,46 @@ export function WeekChart({ days }: { days: typeof demo.home.weekRecap.days }) {
 }
 
 export function Home() {
-  const { weekRecap } = demo.home
-  return <section className="preview-stack preview-home">
-    <header><p className="eyebrow">Trang chủ</p><h1>Chào buổi sáng, Nguyễn.</h1></header>
-    <a className="card card-hero preview-row preview-home-hero" href={'/lesson/' + recommendation.lessonId}><div><p className="caption">{featuredCourse.topic}</p><h2>{recommendation.title}</h2></div><span className="btn btn-secondary btn-sm">Tiếp tục</span></a>
-    <section className="card week-recap-card"><div className="week-recap-head"><div><p className="eyebrow">Hoạt động tuần này</p><h3>{weekRecap.lessonsThisWeek} bài học tuần này</h3></div><div className="week-recap-pills"><span className="pill">{weekRecap.xpThisWeek} XP</span><span className="pill">{weekRecap.activeDaysThisWeek} ngày học</span></div></div>
-      <WeekChart days={weekRecap.days} /><p className="week-recap-foot caption">Mục tiêu hôm nay · {weekRecap.todayLessons}/{weekRecap.goalLessons} bài</p>
-    </section>
-    <section className="preview-stack"><div className="section-head"><h2>Khóa học của bạn</h2><a href="/new">+ Tạo khóa</a></div><div className="course-grid">
-      {demo.courses.items.map(course => <a className="course-card" key={course.id} href={'/course/' + course.id}><span className="course-card-title">{course.topic}</span><Progress value={course.progress.percent} label="Tiến độ khóa học mẫu" /><span className="course-card-meta">{course.progress.completed}/{course.progress.total} bài</span></a>)}
-    </div></section>
-    <a className="home-review-banner" href="/review">{demo.home.reviewsDue} thẻ đến hạn ôn</a><DemoNote />
+  const [page, setPage] = useState(1)
+  return <section className="preview-home preview-stack">
+    <header className="section-head"><h1>Khóa học của bạn</h1>
+      <a className="btn btn-light" href="/new"><Icon name="plus" /> Tạo bản nháp</a></header>
+    <CourseData id={page} load={listCourses}>{({ data, meta }) => <>
+      {data.length ? <div className="course-grid">{data.map(course =>
+        <a className="course-card" href={'/course/' + course.id} key={course.id}>
+          <span className="course-card-meta">{statusLabels[course.status]}</span>
+          <strong className="course-card-title">{course.title}</strong>
+        </a>)}</div> : <p className="card">{page === 1 ? 'Bạn chưa có khóa học nào.' : 'Trang này chưa có khóa học.'}</p>}
+      {(meta.totalPages > 1 || page > 1) && <nav className="preview-row" aria-label="Phân trang khóa học">
+        <button className="btn btn-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Trang trước</button>
+        <span>Trang {page}{meta.totalPages >= page && ' / ' + meta.totalPages}</span>
+        <button className="btn btn-secondary" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>Trang sau</button>
+      </nav>}
+    </>}</CourseData>
+    <details className="course-disclosure"><summary>Hoạt động tuần này · Xem thử</summary>
+      <WeekChart days={demo.home.weekRecap.days} />
+      <p className="caption muted">{demo.home.weekRecap.xpThisWeek} XP mẫu</p>
+    </details>
   </section>
 }
 
-export function CoursePath({ courseId, openGlossary }: { courseId: string; openGlossary: () => void }) {
-  const course = demo.courses.items.find(item => item.id === courseId)
-  const { completed, total, percent } = featuredCourse.progress
-  if (!course) return <section className="preview-stack"><h1>Không tìm thấy khóa học</h1><a href="/">Về trang chủ</a></section>
-  if (course.id !== featuredCourse.id) return <section className="course-page preview-stack"><h1>{course.topic}</h1><Progress value={course.progress.percent} label="Tiến độ khóa mẫu" /><DemoNote>Gói demo có bài học tương tác trong khóa Kiến trúc Transformer &amp; Self-Attention từ gốc.</DemoNote><a href={'/course/' + featuredCourse.id}>Mở khóa có bài học demo</a></section>
-
-  return <article className="course-page">
-    <header className="course-head"><div>
-      <h1 className="course-topic">{featuredCourse.topic}</h1>
-      <div className="course-progress-row"><Progress value={percent} label="Tiến độ khóa học" /><span className="course-progress-text">{percent}% · còn {total - completed}/{total}</span></div>
-    </div>
-    <div className="preview-chips"><button className="btn btn-secondary btn-lg" onClick={openGlossary}><Icon name="book" /> Thuật ngữ</button><a href={'/lesson/' + recommendation.lessonId} className="btn btn-light btn-lg course-resume"><Icon name="play" /> Tiếp tục</a></div></header>
-    <a href="/sources" className="course-source-chip"><span className="course-source-glyph"><Icon name="file" /></span><span className="course-source-body"><span className="course-source-eyebrow">Nguồn của khóa học</span><strong className="course-source-title">{demo.sources.items[0].title}</strong></span></a>
-    <div className="course-timeline">
-      {featuredCourse.units.map((unit, unitIndex) => <section className="course-unit" key={unit.id}>
-        <p className="eyebrow course-unit-eyebrow">Trang {unitIndex + 1} · đã xong {unit.lessons.filter(lesson => lesson.completed).length}/{unit.lessons.length}</p>
-        <h2 className="course-unit-title">{unit.title}</h2><p className="course-unit-blurb">{unit.blurb}</p>
-        <ol className="course-lessons">{unit.lessons.map((lesson) => <li key={lesson.id} className={'course-lesson is-' + lesson.state}>
-          <div className="course-rail"><span className="course-rail-node">{lesson.state === 'done' ? <Icon name="check" /> : lesson.state === 'next' ? <Icon name="play" /> : <span className="course-rail-num">{lesson.orderIndex + 1}</span>}</span></div>
-          {lesson.state === 'next' ? <div className="course-next-card"><p className="course-next-eyebrow">Học tiếp · ~{lesson.estimatedMinutes} phút · {recommendation.reason.message}</p><h3 className="course-next-title">{lesson.title}</h3><a className="course-next-cta" href={'/lesson/' + lesson.id}><Icon name="play" /> Bắt đầu bài học</a></div> : <div className="course-lesson-row"><div><span className="course-lesson-title">{lesson.title}</span><span className="course-lesson-meta">~{lesson.estimatedMinutes} phút · {lesson.completed ? 'Đã học' : 'Sẵn sàng'}</span></div></div>}
-        </li>)}</ol>
-        {unit.lessons.some(lesson => lesson.completed) && <a className="btn btn-secondary" href="/review">Tạo bài củng cố 3 phút</a>}
-      </section>)}
-    </div>
-    <a className="course-nudge is-link" href="/review"><span className="course-nudge-title">{demo.courseMastery.reviewDueCount} thẻ đến hạn ôn</span><span className="course-nudge-sub">Ôn đúng lúc để điểm nắm kỹ năng không tụt</span></a>
-    <details className="course-disclosure" open><summary>Bản đồ năng lực &amp; Trí nhớ (Open Learner Model)</summary><p className="caption muted">Năng lực và độ nhớ theo dữ liệu minh họa.</p><ul className="preview-list">
-      {demo.courseMastery.items.map(skill => <li className="preview-row" key={skill.skillId}><div><strong>{skill.title}</strong><p className="caption muted">Năng lực P: {Math.round(skill.proficiencyScore * 100)}% · Độ nhớ R: {Math.round(skill.retrievability * 100)}%</p></div><span className="pill">{Math.round(skill.masteryScore * 100)}%</span></li>)}
-    </ul></details>
-    <details className="course-disclosure"><summary>Nguồn tham khảo ({demo.courseSources.total})</summary><a href="/sources">{demo.sources.items[0].title}</a></details>
-    <DemoNote />
+export function CoursePath({ courseId }: { courseId: string }) {
+  return <article className="course-page preview-stack">
+    <a href="/">‹ Khóa học của bạn</a>
+    <CourseData id={courseId} load={loadCourse} missing="Không tìm thấy khóa học">{({ course, lessons }) => <>
+      <header className="preview-stack"><p className="eyebrow">{statusLabels[course.status]}</p>
+        <h1 className="course-topic">{course.title}</h1>
+        {course.description && <p className="course-copy">{course.description}</p>}
+      </header>
+      <section className="preview-stack"><h2>Lộ trình bài học ({course.lessonCount})</h2>
+        {lessons.length ? <ol className="course-lessons">{lessons.map(lesson =>
+          <li className="course-lesson" key={lesson.id}>
+            <div className="course-rail" aria-hidden="true"><span className="course-rail-node">{lesson.position}</span></div>
+            <a className="course-lesson-row" href={'/lesson/' + lesson.id}>
+              <span className="course-lesson-meta">Bài {lesson.position}</span><strong className="course-lesson-title">{lesson.title}</strong>
+            </a>
+          </li>)}</ol> : <p className="card">Khóa học này chưa có bài học.</p>}
+      </section>
+    </>}</CourseData>
   </article>
 }

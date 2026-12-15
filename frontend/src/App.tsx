@@ -4,6 +4,9 @@ import { Login, Onboarding } from './features/auth/AuthPages'
 import { navigateTo } from './shared/navigation'
 import { useAuth } from './features/auth/auth-context'
 import { CoursePath, Home } from './features/courses/CoursePages'
+import { DraftCourse } from './features/courses/DraftCourse'
+import { CourseLesson } from './features/learning/CourseLesson'
+import { PreviewCoursePath } from './features/courses/PreviewCoursePath'
 import { CreateCourse, Generating, Interview, Proposal } from './features/courses/CreateCoursePages'
 import { League, Profile, Settings } from './features/profile/ProfilePages'
 import { Review, Sources } from './features/resources/ResourcePages'
@@ -49,11 +52,13 @@ export default function App() {
   if (pathname === '/login') return <p className="auth-loading" role="status">Đang chuyển đến trang chủ…</p>
 
   const courseId = /^\/course\/([^/]+)$/.exec(pathname)?.[1]
+  const lessonId = /^\/lesson\/([^/]+)$/.exec(pathname)?.[1]
   const demoLessonPath = '/lesson/' + demo.lesson.id
   const screens: Record<string, React.ReactNode> = {
     '/': <Home />,
     '/onboarding': <Onboarding />,
-    '/new': <CreateCourse />,
+    '/new': <DraftCourse />,
+    '/preview/new': <CreateCourse />,
     '/new/source': <CreateCourse fromSource />,
     '/new/interview': <Interview />,
     '/new/proposal': <Proposal />,
@@ -67,10 +72,19 @@ export default function App() {
     [demoLessonPath + '/complete']: <LessonComplete />,
   }
 
+  let screen = screens[pathname]
+  if (courseId) {
+    screen = demo.courses.items.some(item => item.id === courseId)
+      ? <PreviewCoursePath courseId={courseId} openGlossary={() => setOverlay('glossary')} />
+      : <CoursePath courseId={courseId} />
+  } else if (lessonId && pathname !== demoLessonPath) {
+    screen = <CourseLesson lessonId={lessonId} openTutor={() => setOverlay('tutor')} />
+  }
+
   return <>
     <AppFrame pathname={pathname} focused={focused} dark={dark} toggleTheme={toggleTheme} open={setOverlay} user={auth.user}>
       <Suspense fallback={<p role="status">Đang tải…</p>}>
-        {courseId ? <CoursePath courseId={courseId} openGlossary={() => setOverlay('glossary')} /> : screens[pathname] ?? <section className="preview-stack"><h1>Trang này chưa có trong bản demo</h1><a href="/">Về trang chủ</a></section>}
+        {screen ?? <section className="preview-stack"><h1>Trang này chưa có trong bản demo</h1><a href="/">Về trang chủ</a></section>}
       </Suspense>
     </AppFrame>
     <Suspense fallback={null}>

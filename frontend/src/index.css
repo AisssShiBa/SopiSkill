@@ -78,3 +78,7 @@ text-align: left; }
   .preview-dock { inset: auto 0 0; width: 100%; height: fit-content; max-height: 85dvh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
   .preview-dialog .preview-row { flex-wrap: wrap; }
 }
+
+.course-copy { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.preview-home .course-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.course-lesson-title, .course-card-title { overflow-wrap: anywhere; }

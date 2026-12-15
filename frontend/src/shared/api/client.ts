@@ -57,7 +57,7 @@ type ValidationDetail = {
 
 let refreshPromise: Promise<AuthRefreshResponse['data']> | null = null
 
-function csrfToken() {
+export function csrfToken() {
   const cookie = typeof document === 'undefined' ? '' : document.cookie
   const match = cookie.split(';').map(part => part.trim()).find(part => part.startsWith('csrf_token='))
   return match ? decodeURIComponent(match.slice('csrf_token='.length)) : ''
@@ -78,7 +78,7 @@ async function parseError(response: Response): Promise<ApiError> {
   }
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   schema: ResponseParser<T>,
   options: RequestOptions = {},
@@ -152,7 +152,7 @@ export async function refreshSession(): Promise<AuthRefreshResponse['data']> {
 
   refreshPromise = (async () => {
     try {
-      const response = await request('/auth/refresh', authRefreshResponseSchema, { csrf: true })
+      const response = await request('/auth/refresh', authRefreshResponseSchema, { method: 'POST', csrf: true })
       setAccessToken(response.data.accessToken, response.data.expiresIn)
       return response.data
     } catch (error) {
