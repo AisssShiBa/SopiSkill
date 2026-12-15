@@ -50,6 +50,11 @@ type ResponseParser<T> = {
   parse(value: unknown): T
 }
 
+type ValidationDetail = {
+  field: 'email' | 'password'
+  message: string
+}
+
 let refreshPromise: Promise<AuthRefreshResponse['data']> | null = null
 
 function csrfToken() {
@@ -112,25 +117,32 @@ async function request<T>(
   return schema.parse(await response.json())
 }
 
+function validateCredentials(credentials: AuthCredentials): AuthCredentials {
+  const parsed = authCredentialsSchema.safeParse(credentials)
+  if (parsed.success) return parsed.data
+
+  const details: ValidationDetail[] = parsed.error.issues.map(issue => {
+    const field = issue.path[0] === 'email' ? 'email' : 'password'
+    const message = field === 'email'
+      ? 'Email không hợp lệ'
+      : issue.code === 'too_small'
+        ? 'Mật khẩu cần ít nhất 8 ký tự'
+        : issue.message
+    return { field, message }
+  })
+  const message = details.map(detail => detail.message).join('. ')
+  throw new ApiError(400, 'INVALID_INPUT', '', message, details)
+}
+
 export async function login(credentials: AuthCredentials): Promise<AuthLoginResponse['data']> {
-  let parsed: AuthCredentials
-  try {
-    parsed = authCredentialsSchema.parse(credentials)
-  } catch {
-    throw new ApiError(400, 'INVALID_INPUT', '', 'Thông tin xác thực không hợp lệ')
-  }
+  const parsed = validateCredentials(credentials)
   const response = await request('/auth/login', authLoginResponseSchema, { body: parsed })
   setAccessToken(response.data.accessToken, response.data.expiresIn)
   return response.data
 }
 
 export async function register(credentials: AuthCredentials): Promise<AuthRegisterResponse['data']> {
-  let parsed: AuthCredentials
-  try {
-    parsed = authCredentialsSchema.parse(credentials)
-  } catch {
-    throw new ApiError(400, 'INVALID_INPUT', '', 'Thông tin xác thực không hợp lệ')
-  }
+  const parsed = validateCredentials(credentials)
   const response = await request('/auth/register', authRegisterResponseSchema, { body: parsed })
   return response.data
 }
