@@ -200,7 +200,10 @@ describe("frontend auth client", () => {
             String(input).endsWith("/auth/refresh"),
         );
         expect(refreshCall?.[1]?.method).toBe("POST");
-        expect(new Headers(refreshCall?.[1]?.headers).get("X-CSRF-Token")).toBe("csrf value");
+        expect(refreshCall?.[1]?.credentials).toBe("include");
+        const refreshHeaders = new Headers(refreshCall?.[1]?.headers)
+        expect(refreshHeaders.get("X-CSRF-Token")).toBe("csrf value");
+        expect(refreshHeaders.has("Authorization")).toBe(false);
     });
 
     it("clears the in-memory token when refresh fails", async () => {
