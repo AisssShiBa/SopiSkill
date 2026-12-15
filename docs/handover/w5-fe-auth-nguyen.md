@@ -14,6 +14,7 @@
 | Kiểm tra cuối | Hoàn tất | `efad1b8` | Lint/build, typecheck, 129 backend tests |
 | Kiểm tra trình duyệt thật | Một phần thất bại | `dc75779` | BROWSER: 6 PASS / 3 FAIL / 0 NOT_RUN |
 | Sửa round 2 | Một phần hoàn tất | `152efd0`, `5a20295`, `2e57011` | Refresh unit PASS; validation browser PASS; A/B browser FAIL; 3-request browser NOT_RUN |
+| Chẩn đoán round 3 bước 7/8 | Hoàn tất chẩn đoán | round 3 | Bước 7 nhánh B; bước 8 browser NOT_RUN; unit 3-request đã pass |
 
 ## Merge `origin/main`
 
