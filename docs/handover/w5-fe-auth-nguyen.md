@@ -6,16 +6,26 @@
 |---|---|---|---|
 | Login/Register nối AUTH-01/02, validate Shared Contracts | Hoàn tất | `644979c` | UNIT: test DTO và lỗi API |
 | Access token memory, đồng bộ AUTH-05 | Hoàn tất | `644979c` | UNIT: không ghi storage; `GET /auth/me` |
-| Refresh AUTH-03, logout AUTH-04 | Hoàn tất | `644979c` | UNIT: single-flight, CSRF, 204 |
+| Refresh AUTH-03, logout AUTH-04 | Hoàn tất | `0d79c2c` | UNIT: POST refresh, CSRF, single-flight, 204 |
 | Lỗi chuẩn, route guard | Hoàn tất | `644979c` | Lint/build; browser chưa chạy |
 | Cách ly preview profile A/B | Hoàn tất | `99e3f5e` | UNIT: 2 test cách ly và dọn khoá legacy |
 | Cách ly session preview A/B | Hoàn tất | `3f0df49` | UNIT: topic/completion theo `user.id`, dọn khoá legacy |
 | Thông báo lỗi nhập liệu theo trường | Hoàn tất | `367638b` | UNIT: email, mật khẩu ngắn, mật khẩu >72 byte |
-| Kiểm tra cuối | Hoàn tất | `367638b` | Lint/build, typecheck, 129 backend tests |
+| Kiểm tra cuối | Hoàn tất | `efad1b8` | Lint/build, typecheck, 129 backend tests |
+
+## Merge `origin/main`
+
+- Commit merge: `0d79c2c` — `Merge remote-tracking branch 'origin/main' into nguyen`.
+- `frontend/src/app/AppFrame.tsx`: giữ bản `main` của Hữu về nhãn "Xem thử", bỏ danh sách khóa mẫu và thêm "Hoạt động xem thử"; áp lại tên/ảnh theo `user.id` của Nguyên.
+- `frontend/src/shared/api/client.ts`: giữ `ResponseParser`, validation field-level và không import `zod` của Nguyên; giữ `export csrfToken`, `export request` và `method: 'POST'` của Hữu.
+- Các file Course/Lesson của Hữu được giữ nguyên; không sửa phần API/data/course ngoài yêu cầu compile.
+
+## Phát hiện refresh dùng GET
+
+Bản Nguyên trước merge gọi refresh không có `method`, khiến `request` mặc định `GET`; server chỉ chấp nhận `POST` và trả 404. `origin/main` của Hữu đã sửa thành `POST`, nên merge nhận bản sửa này. Test mới chặn tái diễn bằng cách kiểm `POST`, `X-CSRF-Token`, `credentials: 'include'` và không có `Authorization`.
 
 ## Lệnh đã chạy
 
-- `npm ci` — PASS; 449 packages, 5 audit findings hiện có.
 - `npm run build -w @sopiskill/shared` — PASS.
 - `npm run lint -w frontend` — PASS.
 - `npm run build -w frontend` — PASS.
@@ -26,10 +36,8 @@
 
 ## Thử nghiệm đỏ tạm (không commit)
 
-1. Bỏ phân tách `userId` cho topic/completion — test cách ly đỏ: tài khoản B đọc được `"Python"`; 1 failed / 13 passed.
-2. Vô hiệu `clearLegacySessionPreview` — test dọn khoá legacy đỏ: `sopiskill.preview.topic` còn `"Chủ đề cũ"`; 1 failed / 13 passed.
-3. Đổi validation thành thông báo chung — cả 3 test email/mật khẩu đỏ; 3 failed / 11 passed.
-4. Hoàn tác cả ba thay đổi; test cuối pass 14/14.
+1. Tạm bỏ `method: 'POST'` cho refresh — test đỏ: expected `POST`, received `GET`; 1 failed / 10 passed.
+2. Hoàn tác; test cuối pass 14/14.
 
 ## Khoá storage đã kiểm
 
@@ -54,8 +62,8 @@
 ## Cần Đạt biết
 
 - Trang Landing không còn truy cập được khi chưa đăng nhập: route guard chuyển `/` về `/login`.
-- `frontend/src/shared/api/client.ts` và `frontend/vite.config.ts` là file chung cần Đạt review để tránh trùng với W5-FE-ADAPT.
-- Dữ liệu tên/ảnh/topic/completion xem thử được lưu theo `user.id`; B không đọc được dữ liệu của A dù dùng cùng tab/sessionStorage.
+- `client.ts` và `vite.config.ts` đã nằm trên `main` qua PR #16; PR này chỉ gồm cách ly dữ liệu xem thử, thông báo lỗi nhập liệu, test refresh và tài liệu.
+- `AuthProvider` bỏ qua refresh khi không có cookie `csrf_token`, tránh lỗi 403/404 ồn ào lúc mở app. Logic nằm trong React `useEffect`; chưa có test riêng vì không thêm Testing Library/dependency.
 
 ## Checklist trình duyệt cho người dùng
 
@@ -70,6 +78,7 @@ Môi trường agent không có browser automation; các bước dưới đây l
 | Đăng nhập A, đặt tên `TênA`, đăng xuất, đăng nhập B → Hồ sơ/thanh bên không hiện `TênA`, chỉ hiện email B | `NOT_RUN` |
 | A làm một bài xem thử và nhập tên khóa → đăng xuất → đăng nhập B cùng tab → trang bài học/tạo khóa không hiện tiến độ hoặc tên khóa của A | `NOT_RUN` |
 | Nhập mật khẩu 5 ký tự → thấy `Mật khẩu cần ít nhất 8 ký tự` | `NOT_RUN` |
+| Mở app khi chưa đăng nhập (không có cookie) → Network không có lỗi 403/404 refresh; đăng nhập rồi reload `/` → `POST /api/v1/auth/refresh` trả 200 | `NOT_RUN` |
 | Network: refresh có `X-CSRF-Token`; request bảo vệ có `Authorization: Bearer …`; không chụp/dán giá trị token | `NOT_RUN` |
 
 ## NOT_RUN
