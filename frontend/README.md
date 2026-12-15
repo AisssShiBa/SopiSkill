@@ -1,23 +1,27 @@
-# SopiSkill Frontend
+# SopiSkill frontend
 
-Chạy từ thư mục gốc sau khi cài các package theo lockfile.
+## Chạy local
 
-```powershell
-npm run dev -w frontend
-```
+1. Tạo `packages/db/.env` theo README gốc và đảm bảo database dùng cho dev.
+2. Chạy backend: `npm run dev -w backend` (cổng `4100`).
+3. Chạy frontend: `npm run dev -w frontend` (thường cổng `5173`).
+4. Mở `http://localhost:5173`.
 
-Mở địa chỉ Vite in ra. Đăng nhập bản xem thử bằng một email mẫu như `demo@example.test` và mật khẩu mẫu có ít nhất tám ký tự. Hai trường chỉ dùng để thử biểu mẫu. Phiên demo nằm trong tab trình duyệt. Các màn hình lấy nội dung từ dữ liệu trong gói bàn giao, bao gồm khóa Transformer và bài Scaled Dot-Product Attention.
+Vite proxy `/api` tới `http://localhost:4100`; frontend gọi đường dẫn tương đối `/api/v1`, vì vậy refresh cookie `HttpOnly` và CSRF cookie được gửi cùng origin qua `credentials: "include"`. Nếu `ALLOWED_ORIGINS` được đặt trong `packages/db/.env`, phải gồm `http://localhost:5173`.
 
-Cấu trúc mã nguồn:
+## Auth
 
-- `src/app/` chứa bố cục và điều phối hộp thoại.
-- `src/features/` chứa màn hình theo luồng nghiệp vụ.
-- `src/shared/` chứa component chung và quản lý phiên demo.
-- `src/handoff/` và `public/fonts/` chứa CSS, icon, font và fixture của thiết kế bàn giao.
+- Access token chỉ lưu trong memory; không dùng `localStorage` hoặc `sessionStorage`.
+- Refresh tự động khi khởi động hoặc khi request bảo vệ nhận `401 UNAUTHORIZED`.
+- Request refresh/logout gửi `X-CSRF-Token` lấy từ cookie `csrf_token`.
+- Tài khoản thử nên dùng email có đuôi `@sopiskill.test`; không commit tài khoản thật hoặc mật khẩu thật.
+- Onboarding là xem thử và chưa lưu dữ liệu lên server.
+- Google/Apple chưa hỗ trợ.
 
-Khi tích hợp backend, dùng `docs/API_CONTRACTS.md` và `@sopiskill/shared` của monorepo. Phiên demo, câu trả lời kiểm tra tại trình duyệt, tiến độ tạo khóa và dữ liệu gia sư là nội dung xem thử. Vòng học thật sẽ gọi Auth, Course/Lesson, Quiz và hai API `learner-state`, `next-action`.
+## Kiểm tra
 
-```powershell
+```bash
 npm run lint -w frontend
 npm run build -w frontend
+npm test -w @sopiskill/backend -- --run tests/frontend-auth-client.test.ts
 ```
