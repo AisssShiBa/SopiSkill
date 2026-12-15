@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+    ApiError,
+    getMe,
+    login,
+    logout,
+    refreshSession,
+} from "../../frontend/src/shared/api/client";
+import {
+    clearAccessToken,
+    getAccessToken,
+    setAccessToken,
+} from "../../frontend/src/shared/auth/tokenStore";
+
+const userId = "550e8400-e29b-41d4-a716-446655440010";
+const requestId = "550e8400-e29b-41d4-a716-446655440011";
+
+function jsonResponse(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+    });
+}
+
+function errorResponse(status: number, code: string, message: string): Response {
+    return jsonResponse({
+        error: { code, message, details: null, requestId },
+    }, status);
+}
+
+describe("frontend auth client", () => {
+    beforeEach(() => {
+        clearAccessToken();
+        vi.stubGlobal("document", { cookie: "csrf_token=csrf%20value" });
+        vi.stubGlobal("localStorage", { setItem: vi.fn() });
+        vi.stubGlobal("sessionStorage", { setItem: vi.fn() });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it("parses a login DTO and keeps the access token out of storage", async () => {
+        const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({
+            data: {
+                accessToken: "access-token",
+                tokenType: "Bearer",
+                expiresIn: 900,
+                user: { id: userId, email: "learner@sopiskill.test" },
+            },
+        }));
+
+        const result = await login({
+            email: "learner@sopiskill.test",
+            password: "Password123!",
+        });
+
+        expect(result.user.email).toBe("learner@sopiskill.test");
+        expect(getAccessToken()).toBe("access-token");
+        expect(localStorage.setItem).not.toHaveBeenCalled();
+        expect(sessionStorage.setItem).not.toHaveBeenCalled();
+        expect(fetchMock).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+        [401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng"],
+        [409, "EMAIL_ALREADY_EXISTS", "Email đã được sử dụng"],
+        [400, "INVALID_INPUT", "Thông tin xác thực không hợp lệ"],
+    ])("maps API error %s", async (status, code, message) => {
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(errorResponse(status, code, message));
+
+        await expect(login({
+            email: "learner@sopiskill.test",
+            password: "Password123!",
+        })).rejects.toMatchObject<ApiError>({
+            status,
+            code,
+            message,
+            requestId,
+        });
+    });
+
+    it("single-flights refresh for concurrent unauthorized requests", async () => {
+        setAccessToken("expired-token", 1);
+        let meCalls = 0;
+        let refreshCalls = 0;
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+            const url = String(input);
+            if (url.endsWith("/auth/refresh")) {
+                refreshCalls += 1;
+                return jsonResponse({
+                    data: {
+                        accessToken: "fresh-token",
+                        tokenType: "Bearer",
+                        expiresIn: 900,
+                    },
+                });
+            }
+            meCalls += 1;
+            if (meCalls <= 2) {
+                return errorResponse(401, "UNAUTHORIZED", "Chưa xác thực người dùng");
+            }
+            return jsonResponse({
+                data: {
+                    id: userId,
+                    email: "learner@sopiskill.test",
+                    createdAt: "2026-12-15T08:00:00.000Z",
+                },
+            });
+        });
+
+        await Promise.all([getMe(), getMe()]);
+
+        expect(refreshCalls).toBe(1);
+        expect(getAccessToken()).toBe("fresh-token");
+        const refreshCall = vi.mocked(fetch).mock.calls.find(([input]) =>
+            String(input).endsWith("/auth/refresh"),
+        );
+        expect(refreshCall?.[1]?.method).toBe("POST");
+        expect(new Headers(refreshCall?.[1]?.headers).get("X-CSRF-Token")).toBe("csrf value");
+    });
+
+    it("clears the in-memory token when refresh fails", async () => {
+        setAccessToken("expired-token", 1);
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(
+            errorResponse(401, "REFRESH_TOKEN_EXPIRED", "Phiên làm mới đã hết hạn"),
+        );
+
+        await expect(refreshSession()).rejects.toMatchObject({
+            code: "REFRESH_TOKEN_EXPIRED",
+        });
+        expect(getAccessToken()).toBeNull();
+    });
+
+    it("sends CSRF for logout and accepts a 204 response", async () => {
+        const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
+
+        await expect(logout()).resolves.toBeUndefined();
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe("/api/v1/auth/logout");
+        expect(init?.method).toBe("POST");
+        expect(new Headers(init?.headers).get("X-CSRF-Token")).toBe("csrf value");
+    });
+});

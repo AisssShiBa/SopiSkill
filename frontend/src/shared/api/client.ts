@@ -1,0 +1,152 @@
+// Dùng chung cho các luồng; xin Đạt review.
+import {
+  authCredentialsSchema,
+  authLoginResponseSchema,
+  authMeResponseSchema,
+  authRefreshResponseSchema,
+  authRegisterResponseSchema,
+  errorResponseSchema,
+  type AuthCredentials,
+  type AuthLoginResponse,
+  type AuthRefreshResponse,
+  type AuthRegisterResponse,
+} from '@sopiskill/shared'
+import * as z from 'zod'
+import { clearAccessToken, getAccessToken, setAccessToken } from '../auth/tokenStore'
+import { navigateTo } from '../navigation'
+
+const API_BASE = '/api/v1'
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly requestId: string
+  readonly details: unknown
+
+  constructor(
+    status: number,
+    code: string,
+    requestId: string,
+    message: string,
+    details: unknown = null,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.requestId = requestId
+    this.details = details
+  }
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST'
+  auth?: boolean
+  csrf?: boolean
+  body?: unknown
+  retryOnUnauthorized?: boolean
+}
+
+let refreshPromise: Promise<AuthRefreshResponse['data']> | null = null
+
+export function csrfToken() {
+  const cookie = typeof document === 'undefined' ? '' : document.cookie
+  const match = cookie.split(';').map(part => part.trim()).find(part => part.startsWith('csrf_token='))
+  return match ? decodeURIComponent(match.slice('csrf_token='.length)) : ''
+}
+
+function genericMessage(status: number) {
+  if (status >= 500) return 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.'
+  return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng và thử lại.'
+}
+
+async function parseError(response: Response): Promise<ApiError> {
+  try {
+    const parsed = errorResponseSchema.parse(await response.json())
+    const { code, message, details, requestId } = parsed.error
+    return new ApiError(response.status, code, requestId, message, details)
+  } catch {
+    return new ApiError(response.status, 'REQUEST_FAILED', '', genericMessage(response.status))
+  }
+}
+
+export async function request<T extends z.ZodType>(
+  path: string,
+  schema: T,
+  options: RequestOptions = {},
+): Promise<z.infer<T>> {
+  const headers = new Headers()
+  const token = options.auth ? getAccessToken() : null
+  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (options.csrf) {
+    const token = csrfToken()
+    if (token) headers.set('X-CSRF-Token', token)
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
+    headers,
+    credentials: 'include',
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  })
+
+  if (response.status === 204) return undefined as z.infer<T>
+  if (!response.ok) {
+    const error = await parseError(response)
+    if (
+      options.auth &&
+      options.retryOnUnauthorized !== false &&
+      response.status === 401 &&
+      error.code === 'UNAUTHORIZED'
+    ) {
+      await refreshSession()
+      return request(path, schema, { ...options, retryOnUnauthorized: false })
+    }
+    throw error
+  }
+
+  return schema.parse(await response.json())
+}
+
+export async function login(credentials: AuthCredentials): Promise<AuthLoginResponse['data']> {
+  const parsed = authCredentialsSchema.parse(credentials)
+  const response = await request('/auth/login', authLoginResponseSchema, { body: parsed })
+  setAccessToken(response.data.accessToken, response.data.expiresIn)
+  return response.data
+}
+
+export async function register(credentials: AuthCredentials): Promise<AuthRegisterResponse['data']> {
+  const parsed = authCredentialsSchema.parse(credentials)
+  const response = await request('/auth/register', authRegisterResponseSchema, { body: parsed })
+  return response.data
+}
+
+export async function refreshSession(): Promise<AuthRefreshResponse['data']> {
+  if (refreshPromise) return refreshPromise
+
+  refreshPromise = (async () => {
+    try {
+      const response = await request('/auth/refresh', authRefreshResponseSchema, { method: 'POST', csrf: true })
+      setAccessToken(response.data.accessToken, response.data.expiresIn)
+      return response.data
+    } catch (error) {
+      clearAccessToken()
+      if (typeof window !== 'undefined') navigateTo('/login')
+      throw error
+    } finally {
+      refreshPromise = null
+    }
+  })()
+
+  return refreshPromise
+}
+
+export async function getMe(): Promise<z.infer<typeof authMeResponseSchema>['data']> {
+  const response = await request('/auth/me', authMeResponseSchema, { auth: true })
+  return response.data
+}
+
+export async function logout(): Promise<void> {
+  await request('/auth/logout', z.undefined(), { method: 'POST', csrf: true })
+}
