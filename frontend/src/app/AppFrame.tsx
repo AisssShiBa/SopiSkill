@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import demo from '../handoff/demo.json'
 import Icon, { type IconName } from '../handoff/Icon'
 import { Brand } from '../shared/ui/primitives'
+import type { UserPublicDTO } from '@sopiskill/shared'
 
 export type Overlay = 'tutor' | 'globalTutor' | 'glossary' | 'notifications' | 'avatar'
 
@@ -13,13 +14,14 @@ const navigation: { href: string; label: string; compact: string; icon: IconName
   { href: '/profile', label: 'Hồ sơ', compact: 'Hồ sơ', icon: 'person' },
 ]
 
-export function AppFrame({ children, pathname, focused, dark, toggleTheme, open }: {
+export function AppFrame({ children, pathname, focused, dark, toggleTheme, open, user }: {
   children: ReactNode
   pathname: string
   focused: boolean
   dark: boolean
   toggleTheme: () => void
   open: (overlay: Overlay) => void
+  user: UserPublicDTO | null
 }) {
   const active = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
   const navLinks = (compact = false) => navigation.map(item =>
@@ -37,7 +39,7 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open 
         return <a key={course.id} className="nav-row preview-course-nav" href={href} aria-current={active(href) ? 'page' : undefined}><span className="preview-ring" style={{ background: 'conic-gradient(var(--ember) ' + course.progress.percent + '%, var(--linen) 0)' }} />{course.topic}</a>
       })}</nav>
       <div className="nav-spacer" />
-      <div className="side-nav-footer"><div className="card preview-side-user"><a href="/profile" className="preview-user-name"><span>★</span>{localStorage.getItem('sopiskill.preview.name') || demo.user.displayName}</a><div className="preview-chips"><span className="pill"><Icon name="flame" size={15} /> {demo.meStats.streakDays} ngày</span><span className="pill"><Icon name="bolt" size={15} /> {demo.meStats.xp} XP</span></div></div>
+      <div className="side-nav-footer"><div className="card preview-side-user"><a href="/profile" className="preview-user-name"><span>★</span>{user?.email ?? demo.user.displayName}</a><div className="preview-chips"><span className="pill"><Icon name="flame" size={15} /> {demo.meStats.streakDays} ngày</span><span className="pill"><Icon name="bolt" size={15} /> {demo.meStats.xp} XP</span></div></div>
         <button className="nav-row" onClick={toggleTheme}><span className="nav-glyph"><Icon name={dark ? 'sun' : 'moon'} /></span>{dark ? 'Chế độ sáng' : 'Chế độ tối'}</button><a className="nav-row" href="/settings"><span className="nav-glyph"><Icon name="settings" /></span>Cài đặt</a>
       </div>
     </aside>}

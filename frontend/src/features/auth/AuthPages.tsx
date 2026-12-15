@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { startDemoSession } from '../../shared/demo/session'
-import { Brand, DemoNote } from '../../shared/ui/primitives'
+import { ZodError } from 'zod'
+import { ApiError } from '../../shared/api/client'
+import { Brand } from '../../shared/ui/primitives'
 import Icon from '../../handoff/Icon'
+import { navigateTo } from '../../shared/navigation'
+import { useAuth } from './auth-context'
 
 export function Landing({ toggleTheme, dark }: { toggleTheme: () => void; dark: boolean }) {
   return <div className="landing">
@@ -26,23 +29,48 @@ export function Landing({ toggleTheme, dark }: { toggleTheme: () => void; dark: 
 
 export function Login() {
   const [register, setRegister] = useState(false)
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const auth = useAuth()
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    startDemoSession()
-    window.location.assign(register ? '/onboarding' : '/')
+    setSubmitting(true)
+    setError('')
+    try {
+      if (register) {
+        await auth.register({ email, password })
+        navigateTo('/onboarding')
+      } else {
+        await auth.login({ email, password })
+        navigateTo(auth.consumeRequestedPath())
+      }
+    } catch (caught) {
+      if (caught instanceof ZodError) {
+        setError(caught.issues.map(issue => issue.message).join(' '))
+      } else if (caught instanceof ApiError && [400, 401, 409].includes(caught.status)) {
+        setError(caught.message)
+      } else {
+        setError('Không thể kết nối đến máy chủ. Vui lòng thử lại.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
   }
   return <main className="auth-shell"><section className="preview-auth">
     <a className="eyebrow" href="/">SopiSkill</a>
     <h1>Học bất cứ điều gì.</h1>
     <p className="muted">Nói cho Sopi biết bạn muốn học điều gì. Hệ thống sẽ hỏi vài câu, rồi giúp bạn học theo cách phù hợp với bạn.</p>
     <form className="auth-form" onSubmit={submit}>
-      <label className="field">Email<input className="input" type="email" placeholder="ban@gmail.com" autoComplete="email" required /></label>
-      <label className="field">Mật khẩu<input className="input" type="password" placeholder="Tối thiểu 8 ký tự" autoComplete={register ? 'new-password' : 'current-password'} required minLength={8} /></label>
-      <button type="submit" className="btn btn-light btn-lg btn-block">{register ? 'Đăng ký' : 'Đăng nhập'}</button>
+      <label className="field">Email<input className="input" type="email" placeholder="ban@sopiskill.test" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></label>
+      <label className="field">Mật khẩu<input className="input" type="password" placeholder="Tối thiểu 8 ký tự" autoComplete={register ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={event => setPassword(event.target.value)} /></label>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      <button type="submit" className="btn btn-light btn-lg btn-block" disabled={submitting}>{submitting ? 'Đang xử lý…' : register ? 'Đăng ký' : 'Đăng nhập'}</button>
     </form>
     <div className="preview-auth-secondary"><span className="caption muted">Hoặc tiếp tục với</span><button type="button" className="btn btn-secondary btn-block" disabled>Tiếp tục với Google</button><button type="button" className="btn btn-secondary btn-block" disabled>Tiếp tục với Apple</button></div>
     <p className="caption">{register ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'} <button type="button" className="btn-text preview-link" onClick={() => setRegister(!register)}>{register ? 'Đăng nhập' : 'Đăng ký'}</button></p>
-    <DemoNote>Phiên demo không gửi thông tin đăng nhập. Hãy dùng email và mật khẩu mẫu.</DemoNote>
   </section></main>
 }
 
@@ -56,10 +84,10 @@ export function Onboarding() {
   const [step, setStep] = useState(0)
   const [choice, setChoice] = useState('')
   const [prompt, ...options] = onboarding[step]
-  return <section className="onboarding-page"><p className="eyebrow">Cá nhân hóa</p><h1>Thiết lập lộ trình học của bạn</h1>
+  return <section className="onboarding-page"><p className="eyebrow">Cá nhân hóa · xem thử</p><h1>Thiết lập lộ trình học của bạn</h1>
     <div className="card preview-stack"><h3>{step + 1}. {prompt}</h3>
       <div className="onboarding-chip-grid">{options.map(option => <button type="button" key={option} className={'onboarding-chip' + (choice === option ? ' is-selected' : '')} aria-pressed={choice === option} onClick={() => setChoice(option)}>{option}</button>)}</div>
-      <div className="preview-row"><a className="btn btn-secondary" href="/">Bỏ qua</a><button className="btn btn-light" disabled={!choice} onClick={() => { if (step === onboarding.length - 1) window.location.assign('/'); else { setStep(step + 1); setChoice('') } }}>Tiếp tục</button></div>
+      <div className="preview-row"><a className="btn btn-secondary" href="/">Bỏ qua</a><button className="btn btn-light" disabled={!choice} onClick={() => { if (step === onboarding.length - 1) navigateTo('/'); else { setStep(step + 1); setChoice('') } }}>Tiếp tục</button></div>
     </div>
   </section>
 }

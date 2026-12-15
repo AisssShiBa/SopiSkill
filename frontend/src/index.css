@@ -34,6 +34,18 @@ button.preview-option { cursor: pointer; }
 .preview-home .course-card .progress { width: 100%; }
 .preview-auth { display: grid; gap: var(--space-lg); text-align: center; }
 .preview-auth h1, .preview-auth p { margin: 0; }
+
+.auth-loading {
+display: grid;
+min-height: 100vh;
+place-items: center;
+margin: 0;
+}
+
+.auth-error {
+color: #b42318;
+font-size: 14px;
+text-align: left; }
 .preview-auth .auth-form { text-align: left; }
 .preview-auth-secondary { display: grid; gap: var(--space-sm); }
 .preview-phone { justify-self: center; display: grid; align-content: start; gap: 14px; padding: 30px 13px; width: min(255px, 90%); min-height: 500px; border: 7px solid var(--ink); border-radius: 35px; background: var(--cream); box-shadow: var(--shadow-raised); }
