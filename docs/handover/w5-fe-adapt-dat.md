@@ -24,12 +24,11 @@ Tích hợp luồng học cốt lõi phía Frontend (`KC-01`, `QUIZ-01`, `QUIZ-0
 | `npm run typecheck -w backend` | **PASS** |
 | `npm test -w @sopiskill/backend` (trên `sopiskill_test`) | **PASS** (20 files / 133 tests, gồm `frontend-adaptive-client.test.ts` 4/4, `w4-adaptive-verification.test.ts` 3/3, `adaptive-demo.test.ts` 6/6) |
 | Kiểm tra live Vite proxy (`http://localhost:5174/api/v1` → Express `4100` → PostgreSQL `sopiskill_dev`) | **PASS** (`login 200`, `skills 200`, `questions 200`, `submit 201`, `replay 200`, `conflict 409 IDEMPOTENCY_CONFLICT`, `S1: mini_pretest / SKILL_EVIDENCE_NEEDED`) |
+| Kiểm tra trình duyệt thật (`http://localhost:5174/`, 4 kịch bản `S1`–`S4` + idempotent replay) | **PASS** (`S1` `SKILL_EVIDENCE_NEEDED` + replay `Đã trả lại kết quả cũ`, `S2` `Thành thạo` + `PREREQUISITES_MASTERED`, `S3` `Cần ôn lại` `KC-LL-02` + `RECENT_ERRORS`, `S4` kéo về `KC-LL-01` + nút mở Bài 1) |
 
 ---
 
-## 3. Hướng dẫn chạy & kiểm chứng thủ công 4 kịch bản `S1`–`S4` trên trình duyệt
-
-*(Lưu ý: Chrome remote debugging chưa bật trên máy nên chưa chạy tự động click UI bằng DevTools MCP; cần mở trình duyệt kiểm tra trực tiếp trước khi tick mục 5 trên Google Sheets.)*
+## 3. Hướng dẫn chạy & kiểm chứng lại 4 kịch bản `S1`–`S4` trên trình duyệt
 
 1. Đảm bảo PostgreSQL đã chạy (`docker compose up -d postgres`) và đã seed (`npm run seed:demo -w @sopiskill/backend`).
 2. Chạy Backend ở cổng `4100` (khớp `frontend/vite.config.ts`) và Frontend Vite:
