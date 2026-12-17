@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { CourseStatus } from '@sopiskill/shared'
 import demo from '../../handoff/demo.json'
 import Icon from '../../handoff/Icon'
+import { AdaptiveRecommendationPanel } from '../learning/AdaptiveOverview'
+import { loadCourseAdaptiveOverview } from '../learning/api'
 import { listCourses, loadCourse } from './api'
 import { CourseData } from './CourseData'
 
@@ -51,6 +53,9 @@ export function CoursePath({ courseId }: { courseId: string }) {
         <h1 className="course-topic">{course.title}</h1>
         {course.description && <p className="course-copy">{course.description}</p>}
       </header>
+      <CourseData id={course.id} load={loadCourseAdaptiveOverview}>
+        {overview => <AdaptiveRecommendationPanel overview={overview} lessons={lessons} />}
+      </CourseData>
       <section className="preview-stack"><h2>Lộ trình bài học ({course.lessonCount})</h2>
         {lessons.length ? <ol className="course-lessons">{lessons.map(lesson =>
           <li className="course-lesson" key={lesson.id}>
