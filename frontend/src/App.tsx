@@ -29,8 +29,33 @@ export default function App() {
   useEffect(() => { applyTheme(theme) }, [theme])
   useEffect(() => {
     const updatePath = () => setPathname(window.location.pathname.replace(/\/$/, '') || '/')
+    const handleLinkClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return
+      }
+      const target = event.target instanceof Element ? event.target.closest('a') : null
+      if (!target || target.target || target.hasAttribute('download')) return
+      const href = target.getAttribute('href')
+      if (!href || href.startsWith('#')) return
+      const url = new URL(target.href, window.location.href)
+      if (url.origin !== window.location.origin || url.search) return
+      event.preventDefault()
+      navigateTo(url.pathname.replace(/\/$/, '') || '/')
+      window.scrollTo(0, 0)
+    }
     window.addEventListener('popstate', updatePath)
-    return () => window.removeEventListener('popstate', updatePath)
+    document.addEventListener('click', handleLinkClick)
+    return () => {
+      window.removeEventListener('popstate', updatePath)
+      document.removeEventListener('click', handleLinkClick)
+    }
   }, [])
 
   useEffect(() => {

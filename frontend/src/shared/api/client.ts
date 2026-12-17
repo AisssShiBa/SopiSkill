@@ -43,6 +43,8 @@ type RequestOptions = {
   auth?: boolean
   csrf?: boolean
   body?: unknown
+  idempotencyKey?: string
+  headers?: Record<string, string>
   retryOnUnauthorized?: boolean
 }
 
@@ -83,10 +85,11 @@ export async function request<T>(
   schema: ResponseParser<T>,
   options: RequestOptions = {},
 ): Promise<T> {
-  const headers = new Headers()
+  const headers = new Headers(options.headers)
   const token = options.auth ? getAccessToken() : null
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey)
   if (options.csrf) {
     const token = csrfToken()
     if (token) headers.set('X-CSRF-Token', token)
