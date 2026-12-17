@@ -12,6 +12,18 @@ import {
     getAccessToken,
     setAccessToken,
 } from "../../frontend/src/shared/auth/tokenStore";
+import {
+    clearLegacyPreviewProfile,
+    clearLegacySessionPreview,
+    readPreviewAvatar,
+    readPreviewCompletion,
+    readPreviewName,
+    readPreviewTopic,
+    writePreviewAvatar,
+    writePreviewCompletion,
+    writePreviewName,
+    writePreviewTopic,
+} from "../../frontend/src/shared/demo/previewProfile";
 
 const userId = "550e8400-e29b-41d4-a716-446655440010";
 const requestId = "550e8400-e29b-41d4-a716-446655440011";
@@ -35,6 +47,75 @@ describe("frontend auth client", () => {
         vi.stubGlobal("document", { cookie: "csrf_token=csrf%20value" });
         vi.stubGlobal("localStorage", { setItem: vi.fn() });
         vi.stubGlobal("sessionStorage", { setItem: vi.fn() });
+    });
+
+    describe("frontend preview profile isolation", () => {
+        function createStorage(initial: Record<string, string> = {}) {
+            const values = new Map(Object.entries(initial));
+            return {
+                getItem(key: string) {
+                    return values.get(key) ?? null;
+                },
+                setItem(key: string, value: string) {
+                    values.set(key, value);
+                },
+                removeItem(key: string) {
+                    values.delete(key);
+                },
+            };
+        }
+
+        it("keeps names and avatars isolated by account", () => {
+            const storage = createStorage();
+
+            writePreviewName("account-a", "Tên A", storage);
+            writePreviewAvatar("account-a", "A", storage);
+
+            expect(readPreviewName("account-b", storage)).toBeNull();
+            expect(readPreviewAvatar("account-b", storage)).toBeNull();
+            expect(readPreviewName("account-a", storage)).toBe("Tên A");
+            expect(readPreviewAvatar("account-a", storage)).toBe("A");
+        });
+
+        it("removes legacy profile keys shared by all accounts", () => {
+            const storage = createStorage({
+                "sopiskill.preview.name": "Tên cũ",
+                "sopiskill.preview.avatar": "C",
+                "sopiskill.preview.account-a.name": "Tên A",
+            });
+
+            clearLegacyPreviewProfile(storage);
+
+            expect(storage.getItem("sopiskill.preview.name")).toBeNull();
+            expect(storage.getItem("sopiskill.preview.avatar")).toBeNull();
+            expect(storage.getItem("sopiskill.preview.account-a.name")).toBe("Tên A");
+        });
+
+        it("keeps topic and completion isolated by account", () => {
+            const storage = createStorage();
+
+            writePreviewTopic("account-a", "Python", storage);
+            writePreviewCompletion("account-a", '[{"correct":true}]', storage);
+
+            expect(readPreviewTopic("account-b", storage)).toBeNull();
+            expect(readPreviewCompletion("account-b", storage)).toBeNull();
+            expect(readPreviewTopic("account-a", storage)).toBe("Python");
+            expect(readPreviewCompletion("account-a", storage)).toBe('[{"correct":true}]');
+        });
+
+        it("removes legacy session preview keys", () => {
+            const storage = createStorage({
+                "sopiskill.preview.topic": "Chủ đề cũ",
+                "sopiskill.preview.completed": "Kết quả cũ",
+                "sopiskill.preview.account-a.topic": "Chủ đề A",
+            });
+
+            clearLegacySessionPreview(storage);
+
+            expect(storage.getItem("sopiskill.preview.topic")).toBeNull();
+            expect(storage.getItem("sopiskill.preview.completed")).toBeNull();
+            expect(storage.getItem("sopiskill.preview.account-a.topic")).toBe("Chủ đề A");
+        });
     });
 
     afterEach(() => {
@@ -82,11 +163,15 @@ describe("frontend auth client", () => {
         });
     });
 
-    it("single-flights refresh for concurrent unauthorized requests", async () => {
+    it("single-flights refresh for concurrent and late unauthorized requests", async () => {
         setAccessToken("expired-token", 1);
         let meCalls = 0;
         let refreshCalls = 0;
-        vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        let resolveLate: (() => void) | undefined;
+        const lateResponse = new Promise<void>((resolve) => {
+            resolveLate = resolve;
+        });
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
             const url = String(input);
             if (url.endsWith("/auth/refresh")) {
                 refreshCalls += 1;
@@ -99,7 +184,9 @@ describe("frontend auth client", () => {
                 });
             }
             meCalls += 1;
-            if (meCalls <= 2) {
+            const authorization = new Headers(init?.headers).get("Authorization");
+            if (authorization === "Bearer expired-token") {
+                if (meCalls === 3) await lateResponse;
                 return errorResponse(401, "UNAUTHORIZED", "Chưa xác thực người dùng");
             }
             return jsonResponse({
@@ -111,7 +198,12 @@ describe("frontend auth client", () => {
             });
         });
 
-        await Promise.all([getMe(), getMe()]);
+        const first = getMe();
+        const second = getMe();
+        const third = getMe();
+        await vi.waitFor(() => expect(refreshCalls).toBe(1));
+        resolveLate?.();
+        await Promise.all([first, second, third]);
 
         expect(refreshCalls).toBe(1);
         expect(getAccessToken()).toBe("fresh-token");
@@ -119,7 +211,10 @@ describe("frontend auth client", () => {
             String(input).endsWith("/auth/refresh"),
         );
         expect(refreshCall?.[1]?.method).toBe("POST");
-        expect(new Headers(refreshCall?.[1]?.headers).get("X-CSRF-Token")).toBe("csrf value");
+        expect(refreshCall?.[1]?.credentials).toBe("include");
+        const refreshHeaders = new Headers(refreshCall?.[1]?.headers)
+        expect(refreshHeaders.get("X-CSRF-Token")).toBe("csrf value");
+        expect(refreshHeaders.has("Authorization")).toBe(false);
     });
 
     it("clears the in-memory token when refresh fails", async () => {

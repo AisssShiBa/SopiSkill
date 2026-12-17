@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { ZodError } from 'zod'
 import { ApiError } from '../../shared/api/client'
 import { Brand } from '../../shared/ui/primitives'
 import Icon from '../../handoff/Icon'
@@ -48,9 +47,7 @@ export function Login() {
         navigateTo(auth.consumeRequestedPath())
       }
     } catch (caught) {
-      if (caught instanceof ZodError) {
-        setError(caught.issues.map(issue => issue.message).join(' '))
-      } else if (caught instanceof ApiError && [400, 401, 409].includes(caught.status)) {
+      if (caught instanceof ApiError && [400, 401, 409].includes(caught.status)) {
         setError(caught.message)
       } else {
         setError('Không thể kết nối đến máy chủ. Vui lòng thử lại.')
@@ -63,10 +60,10 @@ export function Login() {
     <a className="eyebrow" href="/">SopiSkill</a>
     <h1>Học bất cứ điều gì.</h1>
     <p className="muted">Nói cho Sopi biết bạn muốn học điều gì. Hệ thống sẽ hỏi vài câu, rồi giúp bạn học theo cách phù hợp với bạn.</p>
-    <form className="auth-form" onSubmit={submit}>
-      <label className="field">Email<input className="input" type="email" placeholder="ban@sopiskill.test" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></label>
-      <label className="field">Mật khẩu<input className="input" type="password" placeholder="Tối thiểu 8 ký tự" autoComplete={register ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={event => setPassword(event.target.value)} /></label>
-      {error && <p className="auth-error" role="alert">{error}</p>}
+    <form className="auth-form" onSubmit={submit} noValidate>
+      <label className="field">Email<input className="input" type="email" placeholder="ban@sopiskill.test" autoComplete="email" required aria-describedby={error ? 'auth-error' : undefined} value={email} onChange={event => setEmail(event.target.value)} /></label>
+      <label className="field">Mật khẩu<input className="input" type="password" placeholder="Tối thiểu 8 ký tự" autoComplete={register ? 'new-password' : 'current-password'} required minLength={8} aria-describedby={error ? 'auth-error' : undefined} value={password} onChange={event => setPassword(event.target.value)} /></label>
+      {error && <p className="auth-error" id="auth-error" role="alert">{error}</p>}
       <button type="submit" className="btn btn-light btn-lg btn-block" disabled={submitting}>{submitting ? 'Đang xử lý…' : register ? 'Đăng ký' : 'Đăng nhập'}</button>
     </form>
     <div className="preview-auth-secondary"><span className="caption muted">Hoặc tiếp tục với</span><button type="button" className="btn btn-secondary btn-block" disabled>Tiếp tục với Google</button><button type="button" className="btn btn-secondary btn-block" disabled>Tiếp tục với Apple</button></div>

@@ -11,7 +11,6 @@ import {
   type AuthRefreshResponse,
   type AuthRegisterResponse,
 } from '@sopiskill/shared'
-import * as z from 'zod'
 import { clearAccessToken, getAccessToken, setAccessToken } from '../auth/tokenStore'
 import { navigateTo } from '../navigation'
 
@@ -47,6 +46,15 @@ type RequestOptions = {
   retryOnUnauthorized?: boolean
 }
 
+type ResponseParser<T> = {
+  parse(value: unknown): T
+}
+
+type ValidationDetail = {
+  field: 'email' | 'password'
+  message: string
+}
+
 let refreshPromise: Promise<AuthRefreshResponse['data']> | null = null
 
 export function csrfToken() {
@@ -70,11 +78,11 @@ async function parseError(response: Response): Promise<ApiError> {
   }
 }
 
-export async function request<T extends z.ZodType>(
+export async function request<T>(
   path: string,
-  schema: T,
+  schema: ResponseParser<T>,
   options: RequestOptions = {},
-): Promise<z.infer<T>> {
+): Promise<T> {
   const headers = new Headers()
   const token = options.auth ? getAccessToken() : null
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
@@ -91,7 +99,7 @@ export async function request<T extends z.ZodType>(
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   })
 
-  if (response.status === 204) return undefined as z.infer<T>
+  if (response.status === 204) return undefined as T
   if (!response.ok) {
     const error = await parseError(response)
     if (
@@ -100,7 +108,7 @@ export async function request<T extends z.ZodType>(
       response.status === 401 &&
       error.code === 'UNAUTHORIZED'
     ) {
-      await refreshSession()
+      if (getAccessToken() === token) await refreshSession()
       return request(path, schema, { ...options, retryOnUnauthorized: false })
     }
     throw error
@@ -109,15 +117,32 @@ export async function request<T extends z.ZodType>(
   return schema.parse(await response.json())
 }
 
+function validateCredentials(credentials: AuthCredentials): AuthCredentials {
+  const parsed = authCredentialsSchema.safeParse(credentials)
+  if (parsed.success) return parsed.data
+
+  const details: ValidationDetail[] = parsed.error.issues.map(issue => {
+    const field = issue.path[0] === 'email' ? 'email' : 'password'
+    const message = field === 'email'
+      ? 'Email không hợp lệ'
+      : issue.code === 'too_small'
+        ? 'Mật khẩu cần ít nhất 8 ký tự'
+        : issue.message
+    return { field, message }
+  })
+  const message = details.map(detail => detail.message).join('. ')
+  throw new ApiError(400, 'INVALID_INPUT', '', message, details)
+}
+
 export async function login(credentials: AuthCredentials): Promise<AuthLoginResponse['data']> {
-  const parsed = authCredentialsSchema.parse(credentials)
+  const parsed = validateCredentials(credentials)
   const response = await request('/auth/login', authLoginResponseSchema, { body: parsed })
   setAccessToken(response.data.accessToken, response.data.expiresIn)
   return response.data
 }
 
 export async function register(credentials: AuthCredentials): Promise<AuthRegisterResponse['data']> {
-  const parsed = authCredentialsSchema.parse(credentials)
+  const parsed = validateCredentials(credentials)
   const response = await request('/auth/register', authRegisterResponseSchema, { body: parsed })
   return response.data
 }
@@ -142,11 +167,11 @@ export async function refreshSession(): Promise<AuthRefreshResponse['data']> {
   return refreshPromise
 }
 
-export async function getMe(): Promise<z.infer<typeof authMeResponseSchema>['data']> {
+export async function getMe(): Promise<ReturnType<typeof authMeResponseSchema.parse>['data']> {
   const response = await request('/auth/me', authMeResponseSchema, { auth: true })
   return response.data
 }
 
 export async function logout(): Promise<void> {
-  await request('/auth/logout', z.undefined(), { method: 'POST', csrf: true })
+  await request('/auth/logout', { parse: () => undefined }, { method: 'POST', csrf: true })
 }

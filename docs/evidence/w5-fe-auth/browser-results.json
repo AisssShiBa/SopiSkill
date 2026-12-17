@@ -1,0 +1,451 @@
+{
+  "timestamp": "2026-12-15T09:17:22.468Z",
+  "commit": "dc75779",
+  "browser": "160.0.8195.19",
+  "accounts": {
+    "emailA": "e2e-1797326142989-a@sopiskill.test",
+    "emailB": "e2e-1797326142989-b@sopiskill.test",
+    "isolationEmailA": "e2e-1797326142989-iso-a@sopiskill.test",
+    "isolationEmailB": "e2e-1797326142989-iso-b@sopiskill.test"
+  },
+  "results": [
+    {
+      "step": 1,
+      "result": "PASS",
+      "evidence": "onboarding; email trong thanh bên; register=201, login=200, me=200"
+    },
+    {
+      "step": 2,
+      "result": "PASS",
+      "evidence": "refresh=200, jwtLike=false, localKeys=sopiskill.theme, sessionKeys=none, cookies=[{\"name\":\"refresh_token\",\"httpOnly\":true,\"path\":\"/api/v1/auth\"},{\"name\":\"csrf_token\",\"httpOnly\":false,\"path\":\"/\"}]"
+    },
+    {
+      "step": 3,
+      "result": "PASS",
+      "evidence": "root/protected routes về /login; không refresh khi chưa có cookie; login quay lại /profile"
+    },
+    {
+      "step": 4,
+      "result": "PASS",
+      "evidence": "401 alert=Email hoặc mật khẩu không đúng; 409 alert=Email đã được sử dụng; noInternalDetails=true"
+    },
+    {
+      "step": 5,
+      "result": "FAIL",
+      "evidence": "short=none; email=none; long=Mật khẩu không được vượt quá 72 byte UTF-8; requestCountUnchanged=true"
+    },
+    {
+      "step": 6,
+      "result": "PASS",
+      "evidence": "cookiesGone=true; oldRefresh=401/REFRESH_TOKEN_INVALID"
+    },
+    {
+      "step": 7,
+      "result": "FAIL",
+      "evidence": "page.waitForSelector: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.lesson-page') to be visible\u001b[22m\n"
+    },
+    {
+      "step": 8,
+      "result": "FAIL",
+      "evidence": "refreshCalls=2; protectedRequestsRetried=2"
+    },
+    {
+      "step": 9,
+      "result": "PASS",
+      "evidence": "consoleErrors=11; sensitiveConsole=0; reactErrors=0"
+    }
+  ],
+  "consoleErrors": [
+    {
+      "label": "errors",
+      "message": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "errors",
+      "message": "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    },
+    {
+      "label": "old-refresh",
+      "message": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "old-refresh",
+      "message": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "isolation",
+      "message": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "concurrent",
+      "message": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "concurrent",
+      "message": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "concurrent",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "label": "concurrent",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "label": "concurrent",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "label": "concurrent",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "sensitiveConsoleMessages": [],
+  "network": [
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "status": 201,
+      "authorization": false,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": 200,
+      "authorization": false,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 200,
+      "authorization": false,
+      "csrf": true,
+      "label": "main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": 200,
+      "authorization": false,
+      "csrf": false,
+      "label": "clean"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "clean"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": 401,
+      "authorization": false,
+      "csrf": false,
+      "label": "errors"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "status": 409,
+      "authorization": false,
+      "csrf": false,
+      "label": "errors"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 200,
+      "authorization": false,
+      "csrf": true,
+      "label": "main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "main"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "status": 204,
+      "authorization": false,
+      "csrf": true,
+      "label": "main"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 401,
+      "authorization": false,
+      "csrf": true,
+      "label": "old-refresh"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 401,
+      "authorization": false,
+      "csrf": true,
+      "label": "old-refresh"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "status": 201,
+      "authorization": false,
+      "csrf": false,
+      "label": "isolation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": 200,
+      "authorization": false,
+      "csrf": false,
+      "label": "isolation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "isolation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 200,
+      "authorization": false,
+      "csrf": true,
+      "label": "isolation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "isolation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "isolation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 200,
+      "authorization": false,
+      "csrf": true,
+      "label": "isolation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "isolation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "isolation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": null,
+      "authorization": false,
+      "csrf": true,
+      "label": "isolation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 401,
+      "authorization": false,
+      "csrf": true,
+      "label": "isolation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": 200,
+      "authorization": false,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 200,
+      "authorization": false,
+      "csrf": true,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses/550e8400-e29b-41d4-a716-446655440099",
+      "status": 404,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses/550e8400-e29b-41d4-a716-446655440099/lessons",
+      "status": 404,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses/550e8400-e29b-41d4-a716-446655440099",
+      "status": 401,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses/550e8400-e29b-41d4-a716-446655440099/lessons",
+      "status": 401,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "status": 200,
+      "authorization": false,
+      "csrf": true,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses/550e8400-e29b-41d4-a716-446655440099",
+      "status": 404,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/courses/550e8400-e29b-41d4-a716-446655440099/lessons",
+      "status": 404,
+      "authorization": true,
+      "csrf": false,
+      "label": "concurrent"
+    }
+  ]
+}

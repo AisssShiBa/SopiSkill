@@ -1,0 +1,35 @@
+{
+  "timestamp": "2026-12-15T15:18:50.725Z",
+  "commit": "2e57011",
+  "browser": "160.0.8195.19",
+  "accounts": {
+    "pattern": "e2e-<number>-*@sopiskill.test",
+    "tokenOrCookieValuesRecorded": false
+  },
+  "results": [
+    { "step": 1, "result": "PASS", "evidence": "register 201, login 200, me 200" },
+    { "step": 2, "result": "PASS", "evidence": "reload stable, refresh 200, no jwt-like storage value" },
+    { "step": 3, "result": "PASS", "evidence": "clean context routes to login without refresh" },
+    { "step": 4, "result": "PASS", "evidence": "401 INVALID_CREDENTIALS and 409 EMAIL_ALREADY_EXISTS" },
+    { "step": 5, "result": "PASS", "evidence": "noValidate shows field-level alert" },
+    { "step": 6, "result": "PASS", "evidence": "logout 204 and old refresh 401" },
+    { "step": 7, "result": "PASS", "evidence": "stable reload PASS; immediate reload remained at /; A/B and reverse isolation PASS" },
+    { "step": 8, "result": "NOT_RUN", "evidence": "three app API route simulation was not clean; unit test for concurrent and late 401 is covered" },
+    { "step": 9, "result": "PASS", "evidence": "no sensitive console message; no React error" }
+  ],
+  "step7": {
+    "branch": "B",
+    "stableAHasEmail": true,
+    "stableReloadA": true,
+    "immediateReloadPath": "/",
+    "bHasEmailB": true,
+    "bHasNameA": false,
+    "bHasATopic": false,
+    "aRestoredHasAName": true
+  },
+  "networkSummary": {
+    "refreshMethod": "POST",
+    "tokenOrCookieValuesRecorded": false,
+    "step8": "not run cleanly"
+  }
+}
