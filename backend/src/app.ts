@@ -6,6 +6,7 @@ import { requestIdMiddleware } from "./middlewares/request-id.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { courseRouter } from "./routes/course.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
+import { jobRouter } from "./routes/job.routes.js";
 import { lessonQuestionRouter } from "./routes/lesson-question.routes.js";
 import { quizAttemptRouter } from "./routes/quiz-attempt.routes.js";
 import { lessonRouter } from "./routes/lesson.routes.js";
@@ -29,6 +30,7 @@ app.use("/api/v1/auth", authRouter);
 
 // Course & Lesson routes
 app.use("/api/v1/courses", courseRouter);
+app.use("/api/v1/jobs", jobRouter);
 app.use("/api/v1/lessons", lessonRouter);
 app.use("/api/v1/lessons", lessonQuestionRouter);
 app.use("/api/v1/questions", quizAttemptRouter);

@@ -1,0 +1,348 @@
+import {
+    optionPublicSchema,
+    questionTypeSchema,
+    type GenerationRequest,
+    type TargetLevel,
+} from "@sopiskill/shared";
+import * as z from "zod";
+
+import { validateSkillDag } from "../algorithms/skill-dag.js";
+
+const generatedSkillSchema = z.strictObject({
+    skillKey: z.string().trim().min(1).max(100),
+    name: z.string().trim().min(1).max(200),
+    description: z.string().trim().max(2000).nullable().optional(),
+});
+
+const generatedPrerequisiteSchema = z.strictObject({
+    skillKey: z.string().trim().min(1).max(100),
+    prerequisiteSkillKey: z.string().trim().min(1).max(100),
+});
+
+const generatedQuestionSchema = z.strictObject({
+    type: questionTypeSchema.default("single_choice"),
+    prompt: z.string().trim().min(1),
+    options: z.array(optionPublicSchema).min(2).refine(
+        (options) => new Set(options.map((option) => option.id)).size === options.length,
+        { message: "Option IDs must be unique within a generated question" },
+    ),
+    answerKey: z.string().min(1).max(128),
+    explanation: z.string().trim().min(1).nullable().optional(),
+    primarySkillKey: z.string().trim().min(1).max(100),
+    secondarySkillKeys: z.array(z.string().trim().min(1).max(100)).optional(),
+}).refine(
+    (question) => question.options.some((option) => option.id === question.answerKey),
+    { message: "answerKey must match one of the generated option IDs", path: ["answerKey"] },
+);
+
+const generatedLessonSchema = z.strictObject({
+    position: z.number().int().min(1),
+    title: z.string().trim().min(1).max(200),
+    content: z.string().trim().min(1),
+    questions: z.array(generatedQuestionSchema).min(1),
+});
+
+export const generatedCourseOutputSchema = z.strictObject({
+    skills: z.array(generatedSkillSchema).min(1).refine(
+        (skills) => new Set(skills.map((skill) => skill.skillKey)).size === skills.length,
+        { message: "Skill keys must be unique within a generated course" },
+    ),
+    prerequisites: z.array(generatedPrerequisiteSchema),
+    lessons: z.array(generatedLessonSchema).min(1),
+});
+
+export type GeneratedCourseOutput = z.infer<typeof generatedCourseOutputSchema>;
+
+export class GenerationValidationError extends Error {
+    public readonly code: string;
+
+    constructor(code: string, message: string) {
+        super(message);
+        this.name = "GenerationValidationError";
+        this.code = code;
+    }
+}
+
+export interface CourseGenerationAdapter {
+    readonly provider: string;
+    readonly modelName: string;
+    generate(input: GenerationRequest): Promise<unknown>;
+}
+
+/**
+ * Validates raw adapter output against both the structural Zod contract
+ * and semantic invariants (sequential lesson positions, skill references, DAG acyclicity).
+ */
+export function validateGeneratedCourseOutput(
+    rawOutput: unknown,
+    expectedLessonCount?: number,
+): GeneratedCourseOutput {
+    const parsed = generatedCourseOutputSchema.safeParse(rawOutput);
+    if (!parsed.success) {
+        throw new GenerationValidationError(
+            "INVALID_GENERATION_OUTPUT",
+            `Generated course payload failed schema validation: ${parsed.error.issues[0]?.message ?? "invalid structure"}`,
+        );
+    }
+
+    const output = parsed.data;
+    if (expectedLessonCount !== undefined && output.lessons.length !== expectedLessonCount) {
+        throw new GenerationValidationError(
+            "INVALID_GENERATION_OUTPUT",
+            `Expected ${expectedLessonCount} generated lessons, received ${output.lessons.length}`,
+        );
+    }
+
+    const sortedLessons = [...output.lessons].sort((a, b) => a.position - b.position);
+    for (let index = 0; index < sortedLessons.length; index++) {
+        if (sortedLessons[index].position !== index + 1) {
+            throw new GenerationValidationError(
+                "INVALID_GENERATION_OUTPUT",
+                "Generated lessons must have sequential positions starting at 1",
+            );
+        }
+    }
+
+    const skillKeys = output.skills.map((skill) => skill.skillKey);
+    const skillKeySet = new Set(skillKeys);
+
+    const dagResult = validateSkillDag(
+        skillKeys,
+        output.prerequisites.map((edge) => ({
+            skillId: edge.skillKey,
+            prerequisiteSkillId: edge.prerequisiteSkillKey,
+        })),
+    );
+    if (!dagResult.valid) {
+        throw new GenerationValidationError(
+            "INVALID_SKILL_GRAPH",
+            `Generated skill prerequisite graph is invalid (${dagResult.reason})`,
+        );
+    }
+
+    for (const lesson of sortedLessons) {
+        for (const question of lesson.questions) {
+            if (!skillKeySet.has(question.primarySkillKey)) {
+                throw new GenerationValidationError(
+                    "INCOMPLETE_QUESTION_MAPPING",
+                    `Question primarySkillKey "${question.primarySkillKey}" is not defined in skills`,
+                );
+            }
+            for (const secondaryKey of question.secondarySkillKeys ?? []) {
+                if (secondaryKey === question.primarySkillKey || !skillKeySet.has(secondaryKey)) {
+                    throw new GenerationValidationError(
+                        "INCOMPLETE_QUESTION_MAPPING",
+                        `Invalid secondarySkillKey "${secondaryKey}"`,
+                    );
+                }
+            }
+        }
+    }
+
+    return {
+        ...output,
+        lessons: sortedLessons,
+    };
+}
+
+const levelLabels: Record<TargetLevel, string> = {
+    beginner: "Nền tảng",
+    intermediate: "Vận dụng",
+    advanced: "Chuyên sâu",
+};
+
+/**
+ * Deterministic structured fixture adapter used offline/in tests when no LLM key is configured.
+ * Produces valid lessons, KCs, prerequisite DAG chain, and single-choice questions with explanations.
+ */
+export class MockCourseGenerationAdapter implements CourseGenerationAdapter {
+    public readonly provider = "mock";
+    public readonly modelName = "sopiskill-structured-fixture-v1";
+
+    public async generate(input: GenerationRequest): Promise<GeneratedCourseOutput> {
+        const goal = input.learningGoal.trim();
+        const levelLabel = levelLabels[input.targetLevel];
+
+        const skills = Array.from({ length: input.lessonCount }, (_, index) => {
+            const num = index + 1;
+            const skillKey = `KC-GEN-${String(num).padStart(2, "0")}`;
+            return {
+                skillKey,
+                name: num === 1
+                    ? `Khái niệm cốt lõi: ${goal.slice(0, 80)}`
+                    : `Kỹ năng bước ${num} (${levelLabel}): ${goal.slice(0, 60)}`,
+                description: `Kỹ năng trọng tâm của bài ${num} ở mức ${levelLabel} cho mục tiêu "${goal.slice(0, 120)}".`,
+            };
+        });
+
+        const prerequisites = skills.slice(1).map((skill, index) => ({
+            skillKey: skill.skillKey,
+            prerequisiteSkillKey: skills[index].skillKey,
+        }));
+
+        const lessons = skills.map((skill, index) => {
+            const position = index + 1;
+            const prevNote = index > 0
+                ? `Trước khi thực hành phần này, hãy chắc chắn bạn đã nắm vững ${skills[index - 1].skillKey} (${skills[index - 1].name}).`
+                : "Đây là bài học nền tảng mở đầu lộ trình, không yêu cầu kỹ năng tiên quyết.";
+
+            return {
+                position,
+                title: `Bài ${position}: ${skill.name}`.slice(0, 200),
+                content: [
+                    `Mục tiêu (${levelLabel}): ${goal}`,
+                    "",
+                    `Trọng tâm kỹ năng ${skill.skillKey}: ${skill.name}.`,
+                    prevNote,
+                    "",
+                    `Tóm tắt thực hành: Nắm rõ khái niệm, nhận diện lỗi sai phổ biến ở mức ${levelLabel} và hoàn thành câu hỏi kiểm tra để hệ thống cập nhật mức độ thành thạo.`,
+                ].join("\n"),
+                questions: [
+                    {
+                        type: "single_choice" as const,
+                        prompt: `Ở Bài ${position} (${skill.skillKey}), cách tiếp cận đúng nhất đối với "${goal.slice(0, 90)}" là gì?`,
+                        options: [
+                            {
+                                id: "option-a",
+                                text: `Áp dụng đúng quy trình của ${skill.skillKey} và kiểm tra điều kiện tiên quyết trước khi chuyển bước.`,
+                            },
+                            {
+                                id: "option-b",
+                                text: "Bỏ qua kiến thức nền và học nhảy cóc sang bước cuối.",
+                            },
+                            {
+                                id: "option-c",
+                                text: "Ghi nhớ máy móc kết quả mà không cần kiểm chứng lý do.",
+                            },
+                        ],
+                        answerKey: "option-a",
+                        explanation: `Đáp án đúng là lựa chọn A vì mỗi bước trong lộ trình cần kiểm chứng năng lực của ${skill.skillKey} trước khi tiến lên.`,
+                        primarySkillKey: skill.skillKey,
+                    },
+                    {
+                        type: "single_choice" as const,
+                        prompt: `Nếu chưa đạt yêu cầu ở kỹ năng ${skill.skillKey}, hệ thống học thích ứng nên làm gì?`,
+                        options: [
+                            {
+                                id: "option-a",
+                                text: "Cộng điểm hoàn thành ngay và chuyển sang chủ đề khác.",
+                            },
+                            {
+                                id: "option-b",
+                                text: `Gợi ý ôn tập hoặc luyện thêm câu hỏi củng cố cho ${skill.skillKey} kèm lý do rõ ràng.`,
+                            },
+                            {
+                                id: "option-c",
+                                text: "Ẩn toàn bộ lịch sử làm bài của người học.",
+                            },
+                        ],
+                        answerKey: "option-b",
+                        explanation: `Khi chưa đủ dữ liệu hoặc còn lỗi ở ${skill.skillKey}, hệ thống cần giữ nguyên lộ trình nền và đề xuất ôn lại đúng kỹ năng đó.`,
+                        primarySkillKey: skill.skillKey,
+                    },
+                ],
+            };
+        });
+
+        return { skills, prerequisites, lessons };
+    }
+}
+
+export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapter {
+    public readonly provider: string;
+    public readonly modelName: string;
+    private readonly apiKey: string;
+    private readonly baseUrl: string;
+
+    constructor(config: {
+        provider?: string;
+        modelName: string;
+        apiKey: string;
+        baseUrl: string;
+    }) {
+        this.provider = config.provider ?? "openai-compatible";
+        this.modelName = config.modelName;
+        this.apiKey = config.apiKey;
+        this.baseUrl = config.baseUrl.replace(/\/+$/, "");
+    }
+
+    public async generate(input: GenerationRequest): Promise<unknown> {
+        const prompt = [
+            "Generate a structured adaptive course JSON with keys: skills, prerequisites, lessons.",
+            `Goal: ${input.learningGoal}`,
+            `Level: ${input.targetLevel}`,
+            `Lesson count: ${input.lessonCount}`,
+            "Constraints: single_choice questions only; each lesson must have sequential position 1..N; prerequisites must form an acyclic DAG; each question must map to one primarySkillKey in skills and answerKey in options.",
+        ].join("\n");
+
+        const response = await fetch(`${this.baseUrl}/chat/completions`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${this.apiKey}`,
+            },
+            body: JSON.stringify({
+                model: this.modelName,
+                temperature: 0.2,
+                response_format: { type: "json_object" },
+                messages: [
+                    { role: "system", content: "Return strictly valid JSON only." },
+                    { role: "user", content: prompt },
+                ],
+            }),
+            signal: AbortSignal.timeout(30_000),
+        });
+
+        if (!response.ok) {
+            throw new GenerationValidationError(
+                "LLM_PROVIDER_ERROR",
+                `LLM provider returned HTTP ${response.status}`,
+            );
+        }
+
+        const payload = (await response.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+        };
+        const content = payload.choices?.[0]?.message?.content;
+        if (!content) {
+            throw new GenerationValidationError(
+                "INVALID_GENERATION_OUTPUT",
+                "LLM provider returned empty content",
+            );
+        }
+
+        try {
+            return JSON.parse(content);
+        } catch {
+            throw new GenerationValidationError(
+                "INVALID_GENERATION_OUTPUT",
+                "LLM provider returned non-JSON output",
+            );
+        }
+    }
+}
+
+let testAdapterOverride: CourseGenerationAdapter | null = null;
+
+export function setGenerationAdapterForTests(adapter: CourseGenerationAdapter | null): void {
+    testAdapterOverride = adapter;
+}
+
+export function resolveGenerationAdapter(): CourseGenerationAdapter {
+    if (testAdapterOverride) {
+        return testAdapterOverride;
+    }
+
+    const apiKey = process.env.LLM_API_KEY?.trim();
+    if (apiKey) {
+        return new OpenAICompatibleGenerationAdapter({
+            provider: process.env.LLM_PROVIDER?.trim() || "openai-compatible",
+            modelName: process.env.LLM_MODEL?.trim() || "gpt-4o-mini",
+            apiKey,
+            baseUrl: process.env.LLM_BASE_URL?.trim() || "https://api.openai.com/v1",
+        });
+    }
+
+    return new MockCourseGenerationAdapter();
+}
+

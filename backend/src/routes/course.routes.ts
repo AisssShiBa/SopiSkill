@@ -5,6 +5,10 @@ import {
     getCourseDetailHandler,
     listCoursesHandler,
 } from "../controllers/course.controller.js";
+import {
+    approveCourseHandler,
+    startGenerationHandler,
+} from "../controllers/generation.controller.js";
 import { getCourseSkillGraphHandler } from "../controllers/knowledge.controller.js";
 import { getCourseLearnerStateHandler, getNextActionHandler } from "../controllers/learner-state.controller.js";
 import { listCourseLessonsHandler } from "../controllers/lesson.controller.js";
@@ -34,3 +38,9 @@ courseRouter.get("/:courseId/learner-state", getCourseLearnerStateHandler);
 
 // ADAPT-01: GET /api/v1/courses/:courseId/next-action
 courseRouter.get("/:courseId/next-action", getNextActionHandler);
+
+// GEN-01: POST /api/v1/courses/:courseId/generations
+courseRouter.post("/:courseId/generations", startGenerationHandler);
+
+// GEN-03: POST /api/v1/courses/:courseId/approve
+courseRouter.post("/:courseId/approve", approveCourseHandler);
