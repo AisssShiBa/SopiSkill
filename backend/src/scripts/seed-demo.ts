@@ -521,7 +521,7 @@ const isDirectExecution =
 if (isDirectExecution) {
     main()
         .catch((error) => {
-            console.error("Seed demo thất bại:", error);
+            console.error("Seed demo thất bại");
             process.exitCode = 1;
         })
         .finally(async () => {
