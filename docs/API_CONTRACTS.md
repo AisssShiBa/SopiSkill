@@ -694,7 +694,7 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 | T-COURSE-02 | `POST /courses` | Gửi `ownerId` giả hoặc field ngoài schema | `400 INVALID_INPUT`; owner lấy từ token | Đã có test |
 | T-KC-01 | `GET /courses/:id/skills` | Course của mình/mapping khác owner/mapping chưa approved | `200` đúng graph hoặc `404/409` đúng contract | Đã có test |
 | T-QUIZ-01 | `GET /lessons/:id/questions` | Lấy câu hỏi | Không có `answerKey` và `explanation` | Đã có test |
-| T-QUIZ-02 | `POST /questions/:id/attempts` | Cùng Idempotency-Key + cùng payload hai lần | Tối đa một QuizAttempt/LearningEvent | Đã có test |
+| T-QUIZ-02 | `POST /questions/:id/attempts` | Cùng Idempotency-Key + cùng payload hai lần | Tối đa một QuizAttempt/LearningEvent; replay trả `correctOptionId`/`explanation` | Đã có test |
 | T-QUIZ-03 | `POST /questions/:id/attempts` | Cùng key nhưng payload khác | `409 IDEMPOTENCY_CONFLICT` | Đã có test |
 | T-QUIZ-04 | `POST /questions/:id/attempts` | QuestionVersion không thuộc Question/mapping không còn hiện hành | `400 INVALID_INPUT`, `404 QUESTION_NOT_FOUND` hoặc `409 QUESTION_VERSION_OUTDATED` theo contract | Đã có test |
 | T-LEARN-01 | `GET /learner-state` | Chưa có lượt làm | Tất cả skill `insufficient_data` | Đã có test |
