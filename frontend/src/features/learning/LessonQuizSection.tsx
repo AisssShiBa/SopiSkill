@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import type { QuestionPublicDTO, SubmitAttemptResult } from '@sopiskill/shared'
+import type { QuestionPublicDTO } from '@sopiskill/shared'
 import { ApiError } from '../../shared/api/client'
-import { generateIdempotencyKey, submitQuestionAttempt } from './api'
+import { generateIdempotencyKey, submitQuestionAttempt, type GradedAttempt } from './api'
 
 type QuestionSubmissionState = {
   selectedOptionId: string
   idempotencyKey: string
   submitting: boolean
-  result: SubmitAttemptResult | null
+  result: GradedAttempt | null
   lastReplayStatus: 'created' | 'replayed' | null
   errorMessage: string | null
   outdatedVersion: boolean
@@ -136,6 +136,7 @@ export function LessonQuizSection({
 
       {questions.map((question, index) => {
         const state = getState(question.id)
+        const correctOption = question.options.find(option => option.id === state.result?.correctOptionId)
         const hasResult = state.result !== null
         return (
           <article key={question.id} className="card preview-stack">
@@ -224,6 +225,11 @@ export function LessonQuizSection({
                   </span>
                 </div>
                 <p>{state.result.feedback}</p>
+                {state.result.correctOptionId && <p><strong>Đáp án đúng</strong>{' · '}
+                  {state.result.correctOptionId}
+                  {correctOption && ' — ' + correctOption.text}
+                </p>}
+                {state.result.explanation && <div><strong>Giải thích</strong><p>{state.result.explanation}</p></div>}
                 <p className="caption muted">
                   Mã lượt nộp: {state.result.attemptId}
                   {state.lastReplayStatus === 'replayed'

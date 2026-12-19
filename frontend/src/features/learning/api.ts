@@ -5,12 +5,12 @@ import {
   questionListResponseSchema,
   submitAttemptRequestSchema,
   submitAttemptResponseSchema,
+  optionPublicSchema,
   type CourseSkillGraphDTO,
   type LearnerStateDTO,
   type PolicyDecisionDTO,
   type QuestionPublicDTO,
   type SubmitAttemptRequest,
-  type SubmitAttemptResult,
 } from '@sopiskill/shared'
 import { ApiError, request } from '../../shared/api/client'
 
@@ -52,15 +52,26 @@ export async function loadLessonQuestions(lessonId: string): Promise<QuestionPub
   return data
 }
 
+// QUIZ-02 trên main vẫn trả kết quả cũ trong lúc triển khai W6-AUTH-SYNC.
+const gradedResult = submitAttemptResponseSchema.shape.data
+const gradedResponse = submitAttemptResponseSchema.extend({
+  data: gradedResult.extend({
+    correctOptionId: optionPublicSchema.shape.id.optional(),
+    explanation: gradedResult.shape.feedback.nullish(),
+  }),
+})
+
+export type GradedAttempt = ReturnType<typeof gradedResponse.parse>['data']
+
 export async function submitQuestionAttempt(
   questionId: string,
   input: SubmitAttemptRequest,
   idempotencyKey: string,
-): Promise<SubmitAttemptResult> {
+) {
   const parsedBody = submitAttemptRequestSchema.parse(input)
   const { data } = await request(
     `/questions/${encodeURIComponent(questionId)}/attempts`,
-    submitAttemptResponseSchema,
+    gradedResponse,
     {
       method: 'POST',
       auth: true,
