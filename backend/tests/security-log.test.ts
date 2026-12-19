@@ -41,5 +41,11 @@ describe("an toàn log", () => {
         expect(logged).not.toContain(databaseUrl);
         expect(logged).not.toContain("password");
         expect(logged).not.toContain("Authorization");
+        expect(res.json).not.toHaveBeenCalledWith(expect.objectContaining({
+            password: secretPassword,
+            accessToken,
+            cookie,
+            databaseUrl,
+        }));
     });
 });
