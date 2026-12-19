@@ -62,12 +62,7 @@ export function errorHandler(
         return;
     }
 
-    if (process.env.NODE_ENV !== "test") {
-        console.error(
-            `Unhandled error [requestId=${req.requestId}]:`,
-            err instanceof Error ? err.message : "Unknown error",
-        );
-    }
+    console.error(`Unhandled error [requestId=${req.requestId ?? "unknown"}]`);
 
     sendErrorResponse(
         req,

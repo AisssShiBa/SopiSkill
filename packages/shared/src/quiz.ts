@@ -37,6 +37,8 @@ export const submitAttemptResultSchema = z.strictObject({
   questionId: uuidSchema,
   questionVersionId: uuidSchema,
   isCorrect: z.boolean(),
+  correctOptionId: z.string().min(1),
+  explanation: z.string().nullable(),
   feedback: z.string(),
   skill: skillPublicSchema,
   masteryStatus: masteryStatusSchema,

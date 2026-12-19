@@ -18,7 +18,7 @@ healthRouter.get("/", (_req, res) => {
 });
 
 // GET /api/v1/health/db
-healthRouter.get("/db", async (_req, res) => {
+healthRouter.get("/db", async (req, res) => {
     try {
         // Truy vấn đọc để kiểm tra PostgreSQL
         await prisma.$queryRaw`SELECT 1`;
@@ -30,7 +30,7 @@ healthRouter.get("/db", async (_req, res) => {
             },
         });
     } catch (error) {
-        console.error("Database health check failed:", error);
+        console.error(`Database health check failed [requestId=${req.requestId ?? "unknown"}]`);
 
         const response = errorResponseSchema.parse({
             error: {

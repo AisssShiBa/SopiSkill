@@ -23,7 +23,7 @@ const attemptSelect = {
     selectedOptionId: true,
     isCorrect: true,
     submittedAt: true,
-    questionVersion: { select: { questionId: true } },
+    questionVersion: { select: { questionId: true, answerKey: true, explanation: true } },
     learningEvent: { select: { skill: { select: { id: true, skillKey: true, name: true } } } },
 } as const;
 
@@ -51,6 +51,8 @@ function toSubmissionResult(attempt: StoredAttempt): SubmitAttemptResult {
         questionId: attempt.questionVersion.questionId,
         questionVersionId: attempt.questionVersionId,
         isCorrect: attempt.isCorrect,
+        correctOptionId: attempt.questionVersion.answerKey,
+        explanation: attempt.questionVersion.explanation,
         feedback: attempt.isCorrect
             ? "Bạn đã chọn đúng."
             : "Bạn chọn chưa đúng. Hãy ôn lại kỹ năng của câu hỏi.",

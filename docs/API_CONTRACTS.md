@@ -321,6 +321,8 @@ Rotation: thu hồi phiên cũ, lưu thông tin phiên mới; ngăn sử dụng 
 }
 ```
 
+`description` trả `null` khi Course không có mô tả. Đây là giá trị hợp đồng công khai, không dùng chuỗi rỗng.
+
 **Errors:** `401 UNAUTHORIZED`, `404 COURSE_NOT_FOUND`.
 
 ### COURSE-04: `GET /api/v1/courses/:courseId/lessons`
@@ -463,6 +465,8 @@ Chỉ trả câu hỏi `active` thuộc Lesson được yêu cầu. Dùng `Quest
     "questionId": "550e8400-e29b-41d4-a716-446655440501",
     "questionVersionId": "550e8400-e29b-41d4-a716-446655440502",
     "isCorrect": false,
+    "correctOptionId": "option-a",
+    "explanation": "Mỗi Node lưu dữ liệu và con trỏ next.",
     "feedback": "Hãy xem lại cấu trúc Node.",
     "skill": {
       "id": "550e8400-e29b-41d4-a716-446655440401",
@@ -487,6 +491,8 @@ Chỉ trả câu hỏi `active` thuộc Lesson được yêu cầu. Dùng `Quest
 Khi nộp mới, backend dùng cùng quy tắc chọn mapping hiện hành với QUIZ-01. Nếu `QuestionVersion` thuộc đúng câu hỏi nhưng đã rời mapping hiện hành, backend trả `409 QUESTION_VERSION_OUTDATED` để client tải lại đề. Nếu bản nội dung vẫn được dùng trong mapping hiện hành, ghi đúng mapping đã chọn khi chấm. Thử lại một lượt đã lưu vẫn đọc kết quả của lượt đó sau khi mapping thay đổi.
 
 QUIZ-02 giữ `masteryStatus: "insufficient_data"` trong phản hồi lượt nộp để giữ kết quả replay của hợp đồng hiện tại. Mức thành thạo đang có được đọc qua LEARN-01. Backend ghi `hintsUsed: 0` khi luồng hint theo lượt nộp chưa được triển khai.
+
+Sau khi chấm, response cũng có `correctOptionId` và `explanation: string | null`, lấy trực tiếp từ `QuestionVersion.answerKey` và `QuestionVersion.explanation`. Hai trường này không xuất hiện trong QUIZ-01.
 
 ---
 

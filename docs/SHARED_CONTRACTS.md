@@ -145,7 +145,7 @@ export type UserPublicDTO = z.infer<typeof userPublicSchema>;
 export type AuthCredentialsDTO = z.infer<typeof authCredentialsSchema>;
 ```
 
-**Quan trọng trước khi lập trình:** `bcryptjs` giới hạn đầu vào theo **72 byte**, không phải 72 ký tự Unicode. `.max(72)` bên trên là ví dụ giới hạn ký tự **chưa đủ làm chính sách bảo mật cuối cùng**. Khi triển khai, backend phải xác thực số byte UTF-8 (ví dụ bằng `Buffer.byteLength(password, "utf8")` hoặc phép đếm tương đương), áp dụng chính sách password nhất quán và tránh cắt ngầm mật khẩu.
+**Đã xử lý:** `authCredentialsSchema` trong `packages/shared/src/auth.ts` dùng `TextEncoder().encode(password).length <= 72`, do đó giới hạn được tính theo byte UTF-8. Bài kiểm tra tương ứng trong `packages/shared/tests/contracts.test.ts` có ca 72 ký tự ASCII và 40 ký tự `á` bị từ chối.
 
 **Ranh giới:** `password` chỉ là trường **request**; không được đưa vào response, log hoặc Redux/query cache. Refresh token là **HttpOnly Cookie**, không nằm trong JSON `data`. `AUTH-03` trả access token và metadata mới; `AUTH-04` trả HTTP 204, không có body.
 
@@ -193,7 +193,7 @@ export type CreateCourseRequest = z.infer<typeof createCourseRequestSchema>;
 export type CourseDetailDTO = z.infer<typeof courseDetailSchema>;
 ```
 
-**Ghi chú nhất quán:** `description` là tùy chọn trong CREATE nhưng thiết kế GET cần chọn **một** cách biểu diễn khi không có nội dung. Ở đây đề xuất **`null`** khi trả `CourseDetail`. Cần cập nhật `API_CONTRACTS.md` để thể hiện nhất quán, vì ví dụ hiện tại chỉ có chuỗi.
+**Đã xử lý:** `courseDetailSchema` trong `packages/shared/src/course.ts` khai báo `description: z.string().nullable()`. Cả API response và contract test đều chấp nhận `null`; xem test `COURSE-01 tạo draft; COURSE-03 description có thể null` trong `packages/shared/tests/contracts.test.ts`.
 
 **Không nhận từ client:** `ownerId`, `id`, `createdAt`, `status=ready`, `lessonCount`. Các giá trị này do backend kiểm soát.
 
@@ -274,6 +274,8 @@ export const submitAttemptResultSchema = z.strictObject({
   questionId: uuidSchema,
   questionVersionId: uuidSchema,
   isCorrect: z.boolean(),
+  correctOptionId: z.string().min(1),
+  explanation: z.string().nullable(),
   feedback: z.string(),
   skill: z.strictObject({
     id: uuidSchema,
@@ -395,8 +397,8 @@ export type GenerationRequest = z.infer<typeof generationRequestSchema>;
 Dựa trên đối chiếu **tài liệu ERD/API hiện có**, đây là các điểm phải được giải quyết minh bạch, không nên tự sửa ngầm:
 
 1. **Question type:** Bổ sung `QuestionVersion.type` (ví dụ `single_choice`) vào `ERD.md`, do `QUIZ-01` có trả trường `type`.
-2. **Course description:** Ở request `POST /courses` có thể optional; ở `GET /courses/:id` chọn trả **`null` nếu không có mô tả**. Ghi rõ trong cả API và schema.
-3. **Password length:** Thêm quy tắc validation theo **byte UTF-8**, không chỉ số ký tự, vì bcrypt giới hạn 72 byte.
+2. **Course description:** **Đã xử lý** — request CREATE dùng `optional`, `CourseDetail.description` dùng `string | null` trong `packages/shared/src/course.ts` và đã khớp API contract.
+3. **Password length:** **Đã xử lý** theo byte UTF-8 trong `packages/shared/src/auth.ts`; kiểm chứng trong `packages/shared/tests/contracts.test.ts`.
 4. **Generation target level:** Chốt enum `beginner`/`intermediate`/`advanced` (hoặc danh sách khác được nhóm chọn), tránh `targetLevel` string tùy ý.
 5. **Question version outdated:** Chốt trả `409 QUESTION_VERSION_OUTDATED` nếu version hiển thị không còn hợp lệ lúc nộp; tài liệu API hiện để thành quyết định trước triển khai.
 6. **Question option IDs:** Chọn ID option là string chỉ ổn định trong QuestionVersion; không bắt buộc UUID vì hợp đồng hiện ví dụ `option-b`.

@@ -200,7 +200,8 @@ describe("quiz.ts – không tiết lộ đáp án", () => {
 
   it("QUIZ-02 response có bằng chứng phiên bản và mastery status hợp lệ", () => {
     const result = { attemptId: ATTEMPT, questionId: QUESTION, questionVersionId: QUESTION_VERSION,
-      isCorrect: false, feedback: "Ôn lại Node", skill: { id: SKILL, skillKey: "KC-01", name: "Node" },
+      isCorrect: false, correctOptionId: "option-a", explanation: "Node lưu dữ liệu và con trỏ.",
+      feedback: "Ôn lại Node", skill: { id: SKILL, skillKey: "KC-01", name: "Node" },
       masteryStatus: "insufficient_data", submittedAt: TIME };
     expect(submitAttemptResponseSchema.safeParse({ data: result }).success).toBe(true);
     expect(submitAttemptResponseSchema.safeParse({ data: { ...result, masteryStatus: "passed" } }).success).toBe(false);
