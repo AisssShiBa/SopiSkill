@@ -1,7 +1,8 @@
 import {
   courseDetailResponseSchema, courseListResponseSchema,
   createCourseResponseSchema, lessonDetailResponseSchema, lessonListResponseSchema,
-  type CreateCourseRequest,
+  generationAcceptedResponseSchema, generationJobResponseSchema, courseApprovalResponseSchema,
+  type CreateCourseRequest, type GenerationRequest,
 } from '@sopiskill/shared'
 import { request } from '../../shared/api/client'
 
@@ -31,5 +32,24 @@ export async function loadCourse(courseId: string) {
 
 export async function loadLesson(lessonId: string) {
   const { data } = await request('/lessons/' + encodeURIComponent(lessonId), lessonDetailResponseSchema, { auth: true })
+  return data
+}
+
+export async function startGeneration(courseId: string, body: GenerationRequest, idempotencyKey: string) {
+  const { data } = await request(`/courses/${encodeURIComponent(courseId)}/generations`, generationAcceptedResponseSchema, {
+    auth: true, body, idempotencyKey,
+  })
+  return data
+}
+
+export async function getGenerationJob(jobId: string) {
+  const { data } = await request('/jobs/' + encodeURIComponent(jobId), generationJobResponseSchema, { auth: true })
+  return data
+}
+
+export async function approveCourse(courseId: string) {
+  const { data } = await request(`/courses/${encodeURIComponent(courseId)}/approve`, courseApprovalResponseSchema, {
+    auth: true, method: 'POST',
+  })
   return data
 }

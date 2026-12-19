@@ -4,6 +4,7 @@ import { Login, Onboarding } from './features/auth/AuthPages'
 import { navigateTo } from './shared/navigation'
 import { useAuth } from './features/auth/auth-context'
 import { CoursePath, Home } from './features/courses/CoursePages'
+import { GenerationForm, GenerationJob } from './features/courses/GenerationPages'
 import { DraftCourse } from './features/courses/DraftCourse'
 import { CourseLesson } from './features/learning/CourseLesson'
 import { PreviewCoursePath } from './features/courses/PreviewCoursePath'
@@ -76,13 +77,15 @@ export default function App() {
   }
   if (pathname === '/login') return <p className="auth-loading" role="status">Đang chuyển đến trang chủ…</p>
 
+  const jobId = /^\/new\/generating\/([^/]+)$/.exec(pathname)?.[1]
   const courseId = /^\/course\/([^/]+)$/.exec(pathname)?.[1]
   const lessonId = /^\/lesson\/([^/]+)$/.exec(pathname)?.[1]
   const demoLessonPath = '/lesson/' + demo.lesson.id
   const screens: Record<string, React.ReactNode> = {
     '/': <Home />,
     '/onboarding': <Onboarding />,
-    '/new': <DraftCourse />,
+    '/new': auth.user && <GenerationForm key={auth.user.id} userId={auth.user.id} />,
+    '/new/draft': <DraftCourse />,
     '/preview/new': <CreateCourse />,
     '/new/source': <CreateCourse fromSource />,
     '/new/interview': <Interview />,
@@ -98,7 +101,9 @@ export default function App() {
   }
 
   let screen = screens[pathname]
-  if (courseId) {
+  if (jobId) {
+    screen = <GenerationJob key={jobId} jobId={jobId} />
+  } else if (courseId) {
     screen = demo.courses.items.some(item => item.id === courseId)
       ? <PreviewCoursePath courseId={courseId} openGlossary={() => setOverlay('glossary')} />
       : <CoursePath courseId={courseId} />
