@@ -14,3 +14,15 @@ Chạy ngày 19/12/2026 với Vite, Express và PostgreSQL cục bộ. Database 
 Phản hồi mẫu được chặn ở tầng mạng của trình duyệt trong lần kiểm tra. Frontend gọi các endpoint trong `docs/API_CONTRACTS.md`. W6-GEN-API và W6-AUTH-SYNC cần được tích hợp để nghiệm thu luồng tạo → duyệt → học → Quiz trên một khóa mới sinh thật.
 
 `npm run lint -w frontend` và `npm run build -w frontend` đều đạt. Ba suite Vitest cho frontend client đạt 19/19, gồm kết quả QUIZ-02 cũ và kết quả có lời giải.
+
+## Chạy lại E2E với API thật
+
+[Script Chromium](live-e2e.cjs) đăng nhập, tạo khóa mới, duyệt, mở bài đầu tiên, nộp Quiz và so sánh tiến độ của cùng khóa trên CoursePath và Home. Dùng môi trường test có Vite, backend, dữ liệu đăng nhập và Chromium. Với `playwright-core` đã cài ở thư mục công cụ bên ngoài repo:
+
+```sh
+NODE_PATH=/path/to/tools/node_modules CHROMIUM_PATH=/path/to/chrome node docs/evidence/w6-fe-gen-dash/live-e2e.cjs
+```
+
+Mặc định dùng Vite tại `http://127.0.0.1:5173` và tài khoản học viên từ `seed:demo`. Có thể đặt `SOPI_UI_URL`, `SOPI_TEST_EMAIL`, `SOPI_TEST_PASSWORD` cho môi trường kiểm thử khác. Mỗi lần chạy tạo một khóa mới và ghi ảnh vào thư mục tạm được in ở đầu lệnh.
+
+Lần chạy trên backend `337c001` dừng tại GEN-01 với HTTP 404 (mong đợi 202); các bước sau chưa được thực thi trong lượt này. [Ảnh lỗi trên trình duyệt](gen-01-live-error.png)
