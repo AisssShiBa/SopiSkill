@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 
-import { errorResponseSchema, generationAcceptedResponseSchema } from "@sopiskill/shared";
+import { errorResponseSchema } from "@sopiskill/shared";
 
 import { app } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
@@ -133,7 +133,6 @@ describe("GEN ownership độc lập", () => {
         const owner = await createUser("gen-key-owner");
         const outsider = await createUser("gen-key-outsider");
         const ownerCourse = await createCourse(owner.id);
-        const outsiderCourse = await createCourse(outsider.id);
         const key = randomUUID();
         const ownerJob = await prisma.generationJob.create({
             data: {
@@ -149,17 +148,16 @@ describe("GEN ownership độc lập", () => {
 
         const before = await prisma.generationJob.count();
         const response = await request(app)
-            .post(`/api/v1/courses/${outsiderCourse.id}/generations`)
+            .post(`/api/v1/courses/${ownerCourse.id}/generations`)
             .auth(outsider.accessToken, { type: "bearer" })
             .set("Idempotency-Key", key)
             .send({ learningGoal: "Outsider payload", targetLevel: "beginner", lessonCount: 3 });
 
-        expect(response.status).toBe(202);
-        const accepted = generationAcceptedResponseSchema.parse(response.body).data;
-        expect(accepted.courseId).toBe(outsiderCourse.id);
+        expect(response.status).toBe(404);
+        expect(errorResponseSchema.parse(response.body).error.code).toBe("COURSE_NOT_FOUND");
         expect(JSON.stringify(response.body)).not.toContain(ownerJob.id);
-        expect(await prisma.generationJob.count({ where: { userId: outsider.id } })).toBe(1);
-        expect(await prisma.generationJob.count()).toBe(before + 1);
+        expect(await prisma.generationJob.count({ where: { userId: outsider.id } })).toBe(0);
+        expect(await prisma.generationJob.count()).toBe(before);
         expect(await prisma.generationJob.count({
             where: { courseId: ownerCourse.id, userId: outsider.id },
         })).toBe(0);
