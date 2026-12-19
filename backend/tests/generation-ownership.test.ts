@@ -58,6 +58,36 @@ afterEach(cleanup);
 afterAll(cleanup);
 
 describe("GEN ownership độc lập", () => {
+    it("GEN-01/02/03 từ chối thiếu token và ID sai định dạng", async () => {
+        await request(app)
+            .post("/api/v1/courses/not-a-uuid/generations")
+            .set("Idempotency-Key", randomUUID())
+            .send({ learningGoal: "test", targetLevel: "beginner", lessonCount: 1 })
+            .expect(401);
+        await request(app)
+            .get("/api/v1/jobs/not-a-uuid")
+            .expect(401);
+        await request(app)
+            .post("/api/v1/courses/not-a-uuid/approve")
+            .expect(401);
+
+        const owner = await createUser("gen-invalid-owner");
+        await request(app)
+            .post("/api/v1/courses/not-a-uuid/generations")
+            .auth(owner.accessToken, { type: "bearer" })
+            .set("Idempotency-Key", randomUUID())
+            .send({ learningGoal: "test", targetLevel: "beginner", lessonCount: 1 })
+            .expect(400);
+        await request(app)
+            .get("/api/v1/jobs/not-a-uuid")
+            .auth(owner.accessToken, { type: "bearer" })
+            .expect(400);
+        await request(app)
+            .post("/api/v1/courses/not-a-uuid/approve")
+            .auth(owner.accessToken, { type: "bearer" })
+            .expect(400);
+    });
+
     it("B approve khóa của A 404 và trạng thái khóa không đổi", async () => {
         const owner = await createUser("gen-owner");
         const outsider = await createUser("gen-outsider");
