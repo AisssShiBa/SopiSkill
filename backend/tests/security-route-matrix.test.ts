@@ -7,11 +7,14 @@ import { app } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 import {
     authMeResponseSchema,
+    courseApprovalResponseSchema,
     courseDetailResponseSchema,
     courseListResponseSchema,
     courseSkillGraphResponseSchema,
     createCourseResponseSchema,
     errorResponseSchema,
+    generationAcceptedResponseSchema,
+    generationJobResponseSchema,
     learnerStateResponseSchema,
     lessonDetailResponseSchema,
     lessonListResponseSchema,
@@ -19,6 +22,7 @@ import {
     questionListResponseSchema,
     submitAttemptResponseSchema,
 } from "@sopiskill/shared";
+import { waitForPendingGenerationJobs } from "../src/services/generation.service.js";
 import { cleanupTestFixtures, createTestUser } from "./fixtures/auth.fixture.js";
 
 type ProtectedRoute = {
@@ -44,6 +48,9 @@ const protectedRoutes: ProtectedRoute[] = [
     { method: "get", path: "/api/v1/courses/not-a-uuid/skills", malformedPath: "/api/v1/courses/not-a-uuid/skills" },
     { method: "get", path: "/api/v1/courses/not-a-uuid/learner-state", malformedPath: "/api/v1/courses/not-a-uuid/learner-state" },
     { method: "get", path: "/api/v1/courses/not-a-uuid/next-action", malformedPath: "/api/v1/courses/not-a-uuid/next-action" },
+    { method: "post", path: "/api/v1/courses/not-a-uuid/generations", malformedPath: "/api/v1/courses/not-a-uuid/generations" },
+    { method: "post", path: "/api/v1/courses/not-a-uuid/approve", malformedPath: "/api/v1/courses/not-a-uuid/approve" },
+    { method: "get", path: "/api/v1/jobs/not-a-uuid", malformedPath: "/api/v1/jobs/not-a-uuid" },
     { method: "get", path: "/api/v1/auth/me" },
     { method: "get", path: "/api/v1/lessons/not-a-uuid", malformedPath: "/api/v1/lessons/not-a-uuid" },
     { method: "get", path: "/api/v1/lessons/not-a-uuid/questions", malformedPath: "/api/v1/lessons/not-a-uuid/questions" },
@@ -122,12 +129,20 @@ async function sendRoute(route: ProtectedRoute, authHeader?: string) {
     let req = request(app)[route.method](route.path);
     if (authHeader) req = req.set("Authorization", authHeader);
     if (route.method === "post") {
-        req = req.send(route.path.includes("/courses") ? { title: "Test Course" } : {
-            questionVersionId: randomUUID(),
-            selectedOptionId: "option-a",
-        });
+        req = req.send(
+            route.path.endsWith("/generations")
+                ? { learningGoal: "Test Goal", targetLevel: "beginner", lessonCount: 3 }
+                : route.path.endsWith("/approve")
+                    ? {}
+                    : route.path.includes("/courses")
+                        ? { title: "Test Course" }
+                        : {
+                            questionVersionId: randomUUID(),
+                            selectedOptionId: "option-a",
+                        },
+        );
     }
-    if (route.path.includes("/questions/not-a-uuid/attempts")) {
+    if (route.path.includes("/questions/not-a-uuid/attempts") || route.path.endsWith("/generations")) {
         req = req.set("Idempotency-Key", randomUUID());
     }
     return req;
@@ -274,6 +289,7 @@ describe("Protected route inventory", () => {
             questionVersion: { id: string };
         } | null = null;
 
+        let genCourseId: string | null = null;
         try {
             fixture = await prisma.$transaction(async (tx) => {
                 const course = await tx.course.create({
@@ -461,35 +477,88 @@ describe("Protected route inventory", () => {
                 });
             expect(ownerAttempt.status).toBe(201);
             submitAttemptResponseSchema.parse(ownerAttempt.body);
+
+            // GEN-01 / GEN-02 / GEN-03 owner & outsider isolation
+            const genDraftRes = await request(app)
+                .post("/api/v1/courses")
+                .set("Authorization", `Bearer ${owner.accessToken}`)
+                .send({ title: "Matrix Generated Course" });
+            expect(genDraftRes.status).toBe(201);
+            genCourseId = genDraftRes.body.data.id as string;
+
+            const outsiderGenStart = await request(app)
+                .post(`/api/v1/courses/${genCourseId}/generations`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`)
+                .set("Idempotency-Key", randomUUID())
+                .send({ learningGoal: "Matrix goal", targetLevel: "beginner", lessonCount: 1 });
+            expect(outsiderGenStart.status).toBe(404);
+
+            const ownerGenStart = await request(app)
+                .post(`/api/v1/courses/${genCourseId}/generations`)
+                .set("Authorization", `Bearer ${owner.accessToken}`)
+                .set("Idempotency-Key", randomUUID())
+                .send({ learningGoal: "Matrix goal", targetLevel: "beginner", lessonCount: 1 });
+            expect(ownerGenStart.status).toBe(202);
+            const { jobId } = generationAcceptedResponseSchema.parse(ownerGenStart.body).data;
+
+            await waitForPendingGenerationJobs();
+
+            const outsiderJob = await request(app)
+                .get(`/api/v1/jobs/${jobId}`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(outsiderJob.status).toBe(404);
+
+            const ownerJob = await request(app)
+                .get(`/api/v1/jobs/${jobId}`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            expect(ownerJob.status).toBe(200);
+            expect(generationJobResponseSchema.parse(ownerJob.body).data.status).toBe("succeeded");
+
+            const outsiderApprove = await request(app)
+                .post(`/api/v1/courses/${genCourseId}/approve`)
+                .set("Authorization", `Bearer ${outsider.accessToken}`);
+            expect(outsiderApprove.status).toBe(404);
+
+            const ownerApprove = await request(app)
+                .post(`/api/v1/courses/${genCourseId}/approve`)
+                .set("Authorization", `Bearer ${owner.accessToken}`);
+            expect(ownerApprove.status).toBe(200);
+            courseApprovalResponseSchema.parse(ownerApprove.body);
         } finally {
-            if (fixture) {
+            await waitForPendingGenerationJobs();
+            const cleanupCourseIds = [
+                ...(fixture ? [fixture.course.id] : []),
+                ...(genCourseId ? [genCourseId] : []),
+            ];
+            if (cleanupCourseIds.length > 0) {
                 await prisma.$transaction([
-                    prisma.policyDecision.deleteMany({ where: { courseId: fixture.course.id } }),
+                    prisma.policyDecision.deleteMany({ where: { courseId: { in: cleanupCourseIds } } }),
                     prisma.learnerSkillState.deleteMany({
-                        where: { skill: { courseId: fixture.course.id } },
+                        where: { skill: { courseId: { in: cleanupCourseIds } } },
                     }),
                     prisma.learningEvent.deleteMany({
-                        where: { questionVersion: { question: { lesson: { courseId: fixture.course.id } } } },
+                        where: { questionVersion: { question: { lesson: { courseId: { in: cleanupCourseIds } } } } },
                     }),
                     prisma.quizAttempt.deleteMany({
-                        where: { questionVersion: { question: { lesson: { courseId: fixture.course.id } } } },
+                        where: { questionVersion: { question: { lesson: { courseId: { in: cleanupCourseIds } } } } },
                     }),
                     prisma.questionSkill.deleteMany({
-                        where: { mappingVersion: { courseId: fixture.course.id } },
+                        where: { mappingVersion: { courseId: { in: cleanupCourseIds } } },
                     }),
                     prisma.questionVersion.deleteMany({
-                        where: { question: { lesson: { courseId: fixture.course.id } } },
+                        where: { question: { lesson: { courseId: { in: cleanupCourseIds } } } },
                     }),
                     prisma.question.deleteMany({
-                        where: { lesson: { courseId: fixture.course.id } },
+                        where: { lesson: { courseId: { in: cleanupCourseIds } } },
                     }),
-                    prisma.lesson.deleteMany({ where: { courseId: fixture.course.id } }),
+                    prisma.lesson.deleteMany({ where: { courseId: { in: cleanupCourseIds } } }),
                     prisma.skillPrerequisite.deleteMany({
-                        where: { mappingVersion: { courseId: fixture.course.id } },
+                        where: { mappingVersion: { courseId: { in: cleanupCourseIds } } },
                     }),
-                    prisma.skillMappingVersion.deleteMany({ where: { courseId: fixture.course.id } }),
-                    prisma.skill.deleteMany({ where: { courseId: fixture.course.id } }),
-                    prisma.course.deleteMany({ where: { id: fixture.course.id } }),
+                    prisma.skillMappingVersion.deleteMany({ where: { courseId: { in: cleanupCourseIds } } }),
+                    prisma.skill.deleteMany({ where: { courseId: { in: cleanupCourseIds } } }),
+                    prisma.generationJob.deleteMany({ where: { courseId: { in: cleanupCourseIds } } }),
+                    prisma.course.deleteMany({ where: { id: { in: cleanupCourseIds } } }),
                 ]);
             }
             await cleanupTestFixtures();
