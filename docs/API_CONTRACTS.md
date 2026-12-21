@@ -175,6 +175,9 @@ Thành công trả `{ "data": { "userMessage": ..., "assistantMessage": ... } }`
 - Thiếu/sai Idempotency-Key: `400 INVALID_INPUT`.
 - Field thừa hoặc content 2001 ký tự: `400 INVALID_INPUT`.
 - Key của A không dùng cho phiên của B.
+- Schema lưu `idempotencyKey UUID?` và unique `(sessionId, idempotencyKey)` để replay trong tung phien.
+- Schema lưu `requestHash VARCHAR(128)?`; route TUTOR-LLM tinh `requestHash` tu bam chuan hoa `{ content, lessonId, questionVersionId }`, khong tin gia tri gui len.
+- Schema lưu `replyMessageId UUID? UNIQUE`; route dung cột này để truy van va replay tra lai dung cap `{ userMessage, assistantMessage }`, day du ca khi hai request gui song song.
 
 **Chính sách hint-first:** DTO/public response không có `answerKey`, `correctOptionId`, `isCorrect` hoặc `explanation` của QuestionVersion ở bất kỳ vị trí nào. `hintsUsed` do server tính từ `TutorHintEvent`, không nhận từ client.
 
