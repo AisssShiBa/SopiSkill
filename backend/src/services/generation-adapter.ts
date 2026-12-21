@@ -275,23 +275,31 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
             "Constraints: single_choice questions only; each lesson must have sequential position 1..N; prerequisites must form an acyclic DAG; each question must map to one primarySkillKey in skills and answerKey in options.",
         ].join("\n");
 
-        const response = await fetch(`${this.baseUrl}/chat/completions`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${this.apiKey}`,
-            },
-            body: JSON.stringify({
-                model: this.modelName,
-                temperature: 0.2,
-                response_format: { type: "json_object" },
-                messages: [
-                    { role: "system", content: "Return strictly valid JSON only." },
-                    { role: "user", content: prompt },
-                ],
-            }),
-            signal: AbortSignal.timeout(30_000),
-        });
+        let response: Response;
+        try {
+            response = await fetch(`${this.baseUrl}/chat/completions`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${this.apiKey}`,
+                },
+                body: JSON.stringify({
+                    model: this.modelName,
+                    temperature: 0.2,
+                    response_format: { type: "json_object" },
+                    messages: [
+                        { role: "system", content: "Return strictly valid JSON only." },
+                        { role: "user", content: prompt },
+                    ],
+                }),
+                signal: AbortSignal.timeout(30_000),
+            });
+        } catch {
+            throw new GenerationValidationError(
+                "LLM_PROVIDER_ERROR",
+                "LLM provider request failed",
+            );
+        }
 
         if (!response.ok) {
             throw new GenerationValidationError(
