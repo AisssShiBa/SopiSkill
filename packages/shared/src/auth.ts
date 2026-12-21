@@ -21,6 +21,7 @@ export const authCredentialsSchema = z.strictObject({
 export const userPublicSchema = z.strictObject({
   id: uuidSchema,
   email: z.email(),
+  displayName: z.string().min(1).max(80).nullable().optional(),
   createdAt: utcTimestampSchema,
 });
 

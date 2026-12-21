@@ -26,6 +26,14 @@ import {
   questionPublicSchema,
   submitAttemptRequestSchema,
   submitAttemptResponseSchema,
+  createTutorSessionRequestSchema,
+  sendTutorMessageRequestSchema,
+  tutorSessionDetailResponseSchema,
+  tutorMessageResponseSchema,
+  tutorSessionPublicSchema,
+  tutorMessagePublicSchema,
+  lessonBlocksSchema,
+  progressSchema,
   utcTimestampSchema,
   uuidSchema,
 } from "../dist/index.js";
@@ -264,5 +272,90 @@ describe("generation.ts – job khác trạng thái Course", () => {
     expect(courseApprovalResponseSchema.safeParse({ data: {
       courseId: COURSE, status: "draft", approvedMappingVersionId: MAPPING,
     } }).success).toBe(false);
+  });
+});
+
+describe("W7 – tutor, displayName, blocks và progress contracts", () => {
+  it("AUTH fallback tương thích: displayName tùy chọn và response cũ vẫn hợp lệ", () => {
+    const oldUser = { id: USER, email: "student@example.com", createdAt: TIME };
+    expect(authMeResponseSchema.safeParse({ data: oldUser }).success).toBe(true);
+    expect(authMeResponseSchema.safeParse({
+      data: { ...oldUser, displayName: "Nguyen" },
+    }).success).toBe(true);
+    expect(authMeResponseSchema.safeParse({
+      data: { ...oldUser, displayName: "N".repeat(81) },
+    }).success).toBe(false);
+  });
+
+  it("TUTOR-01 request tạo phiên strict và lessonId tùy chọn", () => {
+    expect(createTutorSessionRequestSchema.safeParse({}).success).toBe(true);
+    expect(createTutorSessionRequestSchema.safeParse({ lessonId: LESSON }).success).toBe(true);
+    expect(createTutorSessionRequestSchema.safeParse({ lessonId: LESSON, userId: USER }).success).toBe(false);
+  });
+
+  it("TUTOR-02/TUTOR-03 public response từ chối role system và field đáp án", () => {
+    const message = { role: "assistant", kind: "hint", content: "Hãy xác định con trỏ next.", createdAt: TIME };
+    expect(tutorMessagePublicSchema.safeParse(message).success).toBe(true);
+    expect(tutorMessagePublicSchema.safeParse({ ...message, role: "system" }).success).toBe(false);
+    expect(tutorMessagePublicSchema.safeParse({ ...message, answerKey: "option-a" }).success).toBe(false);
+    expect(tutorMessagePublicSchema.safeParse({ ...message, correctOptionId: "option-a" }).success).toBe(false);
+  });
+
+  it("TUTOR-03 content trim, min 1, max 2000 và strict", () => {
+    expect(sendTutorMessageRequestSchema.safeParse({ content: "  Xin gợi ý  " }).success).toBe(true);
+    expect(sendTutorMessageRequestSchema.safeParse({ content: "" }).success).toBe(false);
+    expect(sendTutorMessageRequestSchema.safeParse({ content: "x".repeat(2001) }).success).toBe(false);
+    expect(sendTutorMessageRequestSchema.safeParse({ content: "Xin gợi ý", hintsUsed: 3 }).success).toBe(false);
+  });
+
+  it("Tutor response và session detail strict; không chứa answerKey/explanation", () => {
+    const assistant = { role: "assistant", kind: "chat", content: "Bạn thử phân tích từng phần.", createdAt: TIME };
+    const user = { role: "user", kind: "chat", content: "Bài này gồm gì?", createdAt: TIME };
+    expect(tutorMessageResponseSchema.safeParse({
+      data: { userMessage: user, assistantMessage: assistant },
+    }).success).toBe(true);
+    expect(tutorMessageResponseSchema.safeParse({
+      data: { userMessage: user, assistantMessage: { ...assistant, answerKey: "option-a" } },
+    }).success).toBe(false);
+
+    const session = { id: USER, courseId: COURSE, title: null, createdAt: TIME, updatedAt: TIME };
+    expect(tutorSessionPublicSchema.safeParse(session).success).toBe(true);
+    expect(tutorSessionDetailResponseSchema.safeParse({
+      data: { session, messages: [user, assistant] },
+    }).success).toBe(true);
+  });
+
+  it("lesson blocks tuân thủ section, takeaway và terms; blocks vượt giới hạn bị chặn", () => {
+    const valid = {
+      sections: [{ heading: "Node", body: "Node lưu dữ liệu và con trỏ next." }],
+      takeaway: "Nhớ cấu trúc Node.",
+      terms: [{ term: "next", definition: "Con trỏ tới Node kế tiếp." }],
+    };
+    expect(lessonBlocksSchema.safeParse(valid).success).toBe(true);
+    expect(lessonBlocksSchema.safeParse({
+      ...valid,
+      sections: [{ heading: "H".repeat(201), body: "Nội dung" }],
+    }).success).toBe(false);
+    expect(lessonBlocksSchema.safeParse({
+      sections: Array.from({ length: 21 }, (_, index) => ({
+        heading: `Mục ${index + 1}`, body: "Nội dung",
+      })),
+      takeaway: "Tóm tắt",
+      terms: [],
+    }).success).toBe(false);
+  });
+
+  it("progress và lesson/course response cũ vẫn tương thích", () => {
+    expect(progressSchema.safeParse({ completed: 2, total: 3, percent: 67 }).success).toBe(true);
+    expect(progressSchema.safeParse({ completed: 4, total: 3, percent: 101 }).success).toBe(false);
+    expect(courseListResponseSchema.safeParse({
+      data: [{ id: COURSE, title: "Linked List", status: "ready", createdAt: TIME }],
+      meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    }).success).toBe(true);
+    expect(courseDetailResponseSchema.safeParse({ data: {
+      id: COURSE, title: "Linked List", description: null, status: "ready",
+      lessonCount: 3, createdAt: TIME, updatedAt: TIME,
+      progress: { completed: 1, total: 3, percent: 33 }, resumeLessonId: LESSON,
+    } }).success).toBe(true);
   });
 });
