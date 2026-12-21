@@ -54,6 +54,7 @@ export async function getLessonDetailByOwner(
             title: true,
             position: true,
             content: true,
+            blocks: true,
         },
     });
 
@@ -65,5 +66,12 @@ export async function getLessonDetailByOwner(
         );
     }
 
-    return lesson;
+    return {
+        id: lesson.id,
+        courseId: lesson.courseId,
+        title: lesson.title,
+        position: lesson.position,
+        content: lesson.content,
+        ...(lesson.blocks ? { blocks: lesson.blocks as LessonDetailDTO["blocks"] } : {}),
+    };
 }

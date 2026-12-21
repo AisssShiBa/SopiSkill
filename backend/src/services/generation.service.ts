@@ -336,6 +336,7 @@ export async function processGenerationJob(
                         title: lesson.title,
                         position: lesson.position,
                         content: lesson.content,
+                        ...(lesson.blocks !== undefined ? { blocks: lesson.blocks ?? undefined } : {}),
                     },
                     select: { id: true },
                 });

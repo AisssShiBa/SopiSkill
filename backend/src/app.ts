@@ -10,6 +10,7 @@ import { jobRouter } from "./routes/job.routes.js";
 import { lessonQuestionRouter } from "./routes/lesson-question.routes.js";
 import { quizAttemptRouter } from "./routes/quiz-attempt.routes.js";
 import { lessonRouter } from "./routes/lesson.routes.js";
+import { tutorRouter } from "./routes/tutor.routes.js";
 
 export const app = express();
 
@@ -34,6 +35,7 @@ app.use("/api/v1/jobs", jobRouter);
 app.use("/api/v1/lessons", lessonRouter);
 app.use("/api/v1/lessons", lessonQuestionRouter);
 app.use("/api/v1/questions", quizAttemptRouter);
+app.use("/api/v1", tutorRouter);
 
 // Standardized 404 & error responses
 app.use(notFoundHandler);
