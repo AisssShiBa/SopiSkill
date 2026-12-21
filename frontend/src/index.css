@@ -33,7 +33,9 @@ button.preview-option { cursor: pointer; }
 .preview-home .course-card { display: grid; align-content: center; gap: var(--space-sm); }
 .preview-home .course-card .progress { width: 100%; }
 .preview-home .course-card-title::after { content: ''; position: absolute; inset: 0; }
-.preview-home .course-card button { position: relative; }
+.preview-home .course-card button,
+.preview-home .course-card .course-card-actions { position: relative; z-index: 1; }
+.lesson-terms-list dd { margin-inline-start: 0; }
 .preview-auth { display: grid; gap: var(--space-lg); text-align: center; }
 .preview-auth h1, .preview-auth p { margin: 0; }
 

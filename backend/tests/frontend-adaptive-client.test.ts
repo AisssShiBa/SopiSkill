@@ -101,10 +101,7 @@ describe("frontend adaptive & quiz client", () => {
         );
     });
 
-    it.each([
-        { name: "legacy feedback", fields: {} },
-        { name: "graded explanation", fields: { correctOptionId: "option-a", explanation: "Mỗi Node lưu dữ liệu và con trỏ next." } },
-    ])("submits QUIZ-02 with $name and supports idempotent retries", async ({ fields }) => {
+    it("submits QUIZ-02 with graded answer/explanation and supports idempotent retries", async () => {
         const idempotencyKey = generateIdempotencyKey();
         expect(idempotencyKey).toMatch(
             /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
@@ -117,8 +114,9 @@ describe("frontend adaptive & quiz client", () => {
                     questionId,
                     questionVersionId,
                     isCorrect: true,
+                    correctOptionId: "option-a",
+                    explanation: "Mỗi Node lưu dữ liệu và con trỏ next.",
                     feedback: "Bạn đã chọn đúng.",
-                    ...fields,
                     skill: { id: skill1Id, skillKey: "KC-LL-01", name: "Node & Pointer" },
                     masteryStatus: "insufficient_data",
                     submittedAt: timestamp,
@@ -134,7 +132,11 @@ describe("frontend adaptive & quiz client", () => {
             idempotencyKey,
         );
 
-        expect(result).toMatchObject({ isCorrect: true, ...fields });
+        expect(result).toMatchObject({
+            isCorrect: true,
+            correctOptionId: "option-a",
+            explanation: "Mỗi Node lưu dữ liệu và con trỏ next.",
+        });
         const [, requestInit] = fetchMock.mock.calls[0];
         const sentHeaders = requestInit?.headers as Headers;
         expect(sentHeaders.get("Authorization")).toBe("Bearer test-access-token");

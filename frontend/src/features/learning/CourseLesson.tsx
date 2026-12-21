@@ -2,10 +2,23 @@ import { useState } from 'react'
 import { listLessons, loadLesson } from '../courses/api'
 import { CourseData } from '../courses/CourseData'
 import { AdaptiveRecommendationPanel } from './AdaptiveOverview'
+import { LessonBlocksView } from './LessonBlocksView'
 import { LessonQuizSection } from './LessonQuizSection'
 import { loadCourseAdaptiveOverview, loadLessonQuestions } from './api'
 
-export function CourseLesson({ lessonId, openTutor }: { lessonId: string; openTutor: () => void }) {
+export type TutorContext = {
+  courseId?: string
+  lessonId?: string
+  questionVersionId?: string
+}
+
+export function CourseLesson({
+  lessonId,
+  openTutor,
+}: {
+  lessonId: string
+  openTutor: (context?: TutorContext) => void
+}) {
   const [adaptiveRevision, setAdaptiveRevision] = useState(0)
   const [questionRevision, setQuestionRevision] = useState(0)
 
@@ -14,7 +27,9 @@ export function CourseLesson({ lessonId, openTutor }: { lessonId: string; openTu
       <header className="preview-stack"><a href={'/course/' + lesson.courseId}>‹ Về lộ trình</a>
         <p className="eyebrow">Bài {lesson.position}</p><h1 className="course-topic">{lesson.title}</h1>
       </header>
-      <p className="course-copy">{lesson.content || 'Bài học này chưa có nội dung.'}</p>
+      {lesson.blocks
+        ? <LessonBlocksView key={lesson.id} blocks={lesson.blocks} />
+        : <p className="course-copy">{lesson.content || 'Bài học này chưa có nội dung.'}</p>}
 
       <CourseData key={questionRevision} id={lesson.id} load={loadLessonQuestions}>
         {questions => (
@@ -48,8 +63,16 @@ export function CourseLesson({ lessonId, openTutor }: { lessonId: string; openTu
         </>
       }}</CourseData>
 
-      <aside className="preview-chips"><button className="btn btn-secondary" onClick={openTutor}>Hỏi Sopi · Xem thử</button>
-        <a href="/sources">Tài liệu · Xem thử</a></aside>
+      <aside className="preview-chips">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => openTutor({ courseId: lesson.courseId, lessonId: lesson.id })}
+        >
+          Hỏi Sopi
+        </button>
+        <a href="/sources">Tài liệu · Xem thử</a>
+      </aside>
     </>}</CourseData>
   </article>
 }

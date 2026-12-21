@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import type { CourseStatus, LearnerStateDTO } from '@sopiskill/shared'
+import type { CourseStatus, CourseSummaryDTO, LearnerStateDTO } from '@sopiskill/shared'
 import demo from '../../handoff/demo.json'
 import Icon from '../../handoff/Icon'
+import { useAuth } from '../auth/auth-context'
+import { resolveUserDisplayName } from '../../shared/auth/displayName'
 import { AdaptiveRecommendationPanel } from '../learning/AdaptiveOverview'
-import { loadCourseAdaptiveOverview, loadLearnerState } from '../learning/api'
+import { loadCourseAdaptiveOverview } from '../learning/api'
 import { listCourses, loadCourse } from './api'
 import { Progress } from '../../shared/ui/primitives'
 import { CourseReview } from './CourseReview'
@@ -33,17 +35,37 @@ function CourseProgress({ skills }: Pick<LearnerStateDTO, 'skills'>) {
   </div>
 }
 
+function CourseApiProgress({ progress }: Pick<CourseSummaryDTO, 'progress'>) {
+  if (!progress) return <p className="caption muted">Mở khóa học để xem tiến độ.</p>
+  if (progress.total === 0) return <p className="caption muted">Chưa có mục để tính tiến độ.</p>
+  return <div className="preview-stack">
+    <span>{progress.completed}/{progress.total} hoàn thành · {progress.percent}%</span>
+    <Progress value={progress.percent} label="Tiến độ khóa học" />
+  </div>
+}
+
 export function Home() {
   const [page, setPage] = useState(1)
+  const auth = useAuth()
+  const displayName = resolveUserDisplayName(auth.user)
   return <section className="preview-home preview-stack">
-    <header className="section-head"><h1>Khóa học của bạn</h1>
+    <header className="section-head">
+      <div>
+        {displayName && <p className="eyebrow">Xin chào, {displayName}</p>}
+        <h1>Khóa học của bạn</h1>
+      </div>
       <a className="btn btn-light" href="/new"><Icon name="plus" /> Tạo khóa học</a></header>
     <CourseData id={page} load={listCourses}>{({ data, meta }) => <>
       {data.length ? <div className="course-grid">{data.map(course =>
         <article className="course-card" key={course.id}>
           <span className="course-card-meta">{statusLabels[course.status]}</span>
           <a className="course-card-title" href={'/course/' + course.id}>{course.title}</a>
-          <CourseData id={course.id} load={loadLearnerState}>{state => <CourseProgress skills={state.skills} />}</CourseData>
+          <CourseApiProgress progress={course.progress} />
+          {course.resumeLessonId && (
+            <div className="course-card-actions">
+              <a className="btn btn-secondary btn-sm" href={'/lesson/' + course.resumeLessonId}>Tiếp tục học</a>
+            </div>
+          )}
         </article>)}</div> : <p className="card">{page === 1 ? 'Bạn chưa có khóa học nào.' : 'Trang này chưa có khóa học.'}</p>}
       {(meta.totalPages > 1 || page > 1) && <nav className="preview-row" aria-label="Phân trang khóa học">
         <button className="btn btn-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Trang trước</button>
@@ -72,9 +94,19 @@ export function CoursePath({ courseId }: { courseId: string }) {
         ? <CourseReview courseId={course.id} lessons={lessons} onApproved={() => setRevision(value => value + 1)} />
         : <>
           {course.status === 'generating' && jobId && <a href={'/new/generating/' + jobId}>Theo dõi tiến độ tạo khóa học</a>}
+          {course.progress && <div className="card preview-stack">
+            <CourseApiProgress progress={course.progress} />
+            {course.resumeLessonId && (
+              <div>
+                <a className="btn btn-light btn-sm" href={'/lesson/' + course.resumeLessonId}>
+                  <Icon name="play" /> Tiếp tục học
+                </a>
+              </div>
+            )}
+          </div>}
           <CourseData id={course.id} load={loadCourseAdaptiveOverview}>
             {overview => <>
-              <CourseProgress skills={overview.learnerState.skills} />
+              {!course.progress && <CourseProgress skills={overview.learnerState.skills} />}
               <AdaptiveRecommendationPanel overview={overview} lessons={lessons} />
             </>}
           </CourseData>
