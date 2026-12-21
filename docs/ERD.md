@@ -124,7 +124,7 @@ erDiagram
 
 ### 2.17 TutorMessage -> `tutor_messages`
 
-`id UUID PK`, `sessionId`, `role TutorRole`, `kind TutorMessageKind default chat`, `content TEXT`, `createdAt`. Index `(sessionId, createdAt)`.
+`id UUID PK`, `sessionId`, `role TutorRole`, `kind TutorMessageKind default chat`, `content TEXT`, `idempotencyKey UUID?`, `requestHash VARCHAR(128)?`, `replyMessageId UUID? UNIQUE`, `createdAt`. Index `(sessionId, createdAt)`. Unique `(sessionId, idempotencyKey)`. NULL khong tham gia xung dot unique. `replyMessageId` tro den tin nhan assistant de replay tra dung cap `userMessage`/`assistantMessage`; quan he tu tham chieu dung RESTRICT.
 
 ### 2.18 TutorHintEvent -> `tutor_hint_events`
 

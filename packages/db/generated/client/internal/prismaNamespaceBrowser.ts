@@ -306,6 +306,9 @@ export const TutorMessageScalarFieldEnum = {
   role: 'role',
   kind: 'kind',
   content: 'content',
+  idempotencyKey: 'idempotencyKey',
+  requestHash: 'requestHash',
+  replyMessageId: 'replyMessageId',
   createdAt: 'createdAt'
 } as const
 
