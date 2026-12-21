@@ -103,6 +103,7 @@ enum TutorMessageKind {
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   email        String   @unique @db.VarChar(320)
+  displayName  String?  @map("display_name") @db.VarChar(80)
   passwordHash String   @map("password_hash") @db.Text
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -167,6 +168,7 @@ model Lesson {
   title     String   @db.VarChar(200)
   position  Int
   content   String   @db.Text
+  blocks    Json?    @db.JsonB
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
