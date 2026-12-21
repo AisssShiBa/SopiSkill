@@ -60,7 +60,7 @@ erDiagram
 
 ### 2.1 User -> `users`
 
-`id UUID PK`, `email VARCHAR(320) UNIQUE`, `passwordHash TEXT`, `createdAt/updatedAt TIMESTAMPTZ(3)`. Quan he: Course, RefreshSession, QuizAttempt, LearningEvent, LearnerSkillState, PolicyDecision, GenerationJob, TutorSession, TutorHintEvent.
+`id UUID PK`, `email VARCHAR(320) UNIQUE`, `displayName VARCHAR(80)?`, `passwordHash TEXT`, `createdAt/updatedAt TIMESTAMPTZ(3)`. Quan he: Course, RefreshSession, QuizAttempt, LearningEvent, LearnerSkillState, PolicyDecision, GenerationJob, TutorSession, TutorHintEvent.
 
 ### 2.2 RefreshSession -> `refresh_sessions`
 
@@ -72,7 +72,7 @@ erDiagram
 
 ### 2.4 Lesson -> `lessons`
 
-`id UUID PK`, `courseId UUID FK -> courses.id RESTRICT`, `title VARCHAR(200)`, `position Int`, `content TEXT`, timestamps. Unique `(courseId, position)`.
+`id UUID PK`, `courseId UUID FK -> courses.id RESTRICT`, `title VARCHAR(200)`, `position Int`, `content TEXT`, `blocks JSONB?`, timestamps. Unique `(courseId, position)`. Hai cot moi nullable, khong default, khong backfill.
 
 ### 2.5 Question -> `questions`
 
@@ -124,7 +124,7 @@ erDiagram
 
 ### 2.17 TutorMessage -> `tutor_messages`
 
-`id UUID PK`, `sessionId`, `role TutorRole`, `kind TutorMessageKind default chat`, `content TEXT`, `createdAt`. Index `(sessionId, createdAt)`.
+`id UUID PK`, `sessionId`, `role TutorRole`, `kind TutorMessageKind default chat`, `content TEXT`, `idempotencyKey UUID?`, `requestHash VARCHAR(128)?`, `replyMessageId UUID? UNIQUE`, `createdAt`. Index `(sessionId, createdAt)`. Unique `(sessionId, idempotencyKey)`. NULL khong tham gia xung dot unique. `replyMessageId` tro den tin nhan assistant de replay tra dung cap `userMessage`/`assistantMessage`; quan he tu tham chieu dung RESTRICT.
 
 ### 2.18 TutorHintEvent -> `tutor_hint_events`
 

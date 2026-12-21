@@ -3,7 +3,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Phiên bản tài liệu | **1.0.0 – đề xuất phê duyệt** |
-| Trạng thái | **MVP IMPLEMENTED** (Auth/Course/Lesson/Quiz/Learner State); Generation chưa triển khai |
+| Trạng thái | **MVP IMPLEMENTED** (Auth/Course/Lesson/Quiz/Learner State); Generation; Tutor chỉ có hợp đồng/schema trong W7, chưa có route |
 | Ngày | 21/11/2026 |
 | Người quản lý | Project Leader / Technical Lead |
 | Phạm vi | MVP 4 tuần: Auth, Course, Lesson, Quiz, KC Graph, Learning State, Adaptive Policy; AI Generation qua worker |
@@ -136,9 +136,79 @@
 
 ### 2.3. Hoãn đến khi thiết kế bổ sung
 
-- AI Tutor: hội thoại, gợi ý, hint events và stream/SSE – cần `TutorConversation`, `TutorMessage`, `HintEvent` hoặc phương án lưu tương đương.
+- AI Tutor route và LLM adapter thật thuộc W7-TUTOR-LLM; Hợp đồng TUTOR-01..03 được đề xuất ở mục Tutor bên dưới và đang chờ Hữu/Đạt duyệt.
 - Verified PDF RAG: chỉ sau Adaptive Core; cần nguồn tài liệu, phiên bản, chunk, citation, quyền truy cập riêng.
 - BKT/PFA: chạy offline/shadow, **không** tự xuất API tính mastery production trước khi có đánh giá.
+
+---
+
+## 2.4. Tutor Contracts – đề xuất TUTOR-01..03
+
+> W7-TUTOR-SCHEMA chỉ chốt hợp đồng và Prisma/Shared, chưa cài route Tutor hoặc gọi LLM thật. Hợp đồng này cần Hữu và Đạt duyệt trong PR.
+
+### TUTOR-01: `POST /api/v1/courses/:courseId/tutor-sessions`
+
+**Auth:** Bearer. **Body strict:** `{ "lessonId"?: "<uuid-v4>" }`. Thành công:
+
+- `201` khi tạo phiên mới.
+- `200` khi trả phiên mở gần nhất của chính user cho khóa đó.
+- Chỉ chủ khóa được truy cập. Khóa của người khác trả `404 COURSE_NOT_FOUND`.
+- `lessonId` nếu có phải thuộc course.
+
+Response: `{ "data": { "id", "courseId", "title": null, "createdAt", "updatedAt" } }`.
+
+### TUTOR-02: `GET /api/v1/tutor-sessions/:sessionId`
+
+**Auth:** Bearer. Trả phiên và lịch sử tin nhắn theo thời gian, giới hạn cứng tối đa 100 message trong response MVP.
+
+Chỉ chủ phiên được truy cập. Người khác trả `404 TUTOR_SESSION_NOT_FOUND`.
+
+### TUTOR-03: `POST /api/v1/tutor-sessions/:sessionId/messages`
+
+**Auth:** Bearer. **Header bắt buộc:** `Idempotency-Key: <uuid-v4>`.
+**Body strict:** `{ "content": "1..2000 ký tự sau trim", "lessonId"?: "<uuid-v4>", "questionVersionId"?: "<uuid-v4>" }`.
+
+Thành công trả `{ "data": { "userMessage": ..., "assistantMessage": ... } }` với role `user|assistant`, kind `chat|hint`, content và createdAt.
+
+- Replay cùng key và cùng content: trả kết quả cũ, không nhân đôi tin nhắn.
+- Cùng key với content khác: `409 IDEMPOTENCY_CONFLICT`.
+- Thiếu/sai Idempotency-Key: `400 INVALID_INPUT`.
+- Field thừa hoặc content 2001 ký tự: `400 INVALID_INPUT`.
+- Key của A không dùng cho phiên của B.
+- Schema lưu `idempotencyKey UUID?` và unique `(sessionId, idempotencyKey)` để replay trong tung phien.
+- Schema lưu `requestHash VARCHAR(128)?`; route TUTOR-LLM tinh `requestHash` tu bam chuan hoa `{ content, lessonId, questionVersionId }`, khong tin gia tri gui len.
+- Schema lưu `replyMessageId UUID? UNIQUE`; route dung cột này để truy van va replay tra lai dung cap `{ userMessage, assistantMessage }`, day du ca khi hai request gui song song.
+
+**Chính sách hint-first:** DTO/public response không có `answerKey`, `correctOptionId`, `isCorrect` hoặc `explanation` của QuestionVersion ở bất kỳ vị trí nào. `hintsUsed` do server tính từ `TutorHintEvent`, không nhận từ client.
+
+**Ví dụ displayName/blocks/progress:**
+
+```json
+{ "displayName": "Nguyen" }
+```
+
+`displayName: null` hoặc thiếu thì client/backend fallback phần trước `@` của email. Khi chuỗi non-null: 1–80 ký tự.
+
+```json
+{
+  "blocks": {
+    "sections": [{ "heading": "Node", "body": "Nội dung bài." }],
+    "takeaway": "Ghi nhớ cấu trúc Node.",
+    "terms": [{ "term": "next", "definition": "Con trỏ tới Node kế tiếp." }]
+  },
+  "progress": { "completed": 1, "total": 3, "percent": 33 },
+  "resumeLessonId": "550e8400-e29b-41d4-a716-446655440201"
+}
+```
+
+`lessonBlocksSchema` strict: tối đa 20 section, heading 1–200 ký tự, body 1–5000 ký tự, takeaway 1–2000 ký tự, tối đa 100 term, term 1–200 ký tự và definition 1–2000 ký tự.
+
+| Test | Kết quả hiện tại |
+|---|---|
+| `T-TUTOR-SCHEMA-*` shared strict/compatibility | Có test thật trong shared contracts |
+| `T-TUTOR-OWNERSHIP-*` route | NOT_RUN khi chưa có route; fixture/test todo trong `backend/tests/tutor-ownership.test.ts` |
+| `T-TUTOR-HINT-*` | Test schema ngay; test payload LLM E2E NOT_RUN chờ route/adapter Tutor |
+| `T-TUTOR-IDEMPOTENCY-*` route | NOT_RUN chờ route; schema shared test nội dung/strict đã chạy |
 
 ---
 
@@ -661,7 +731,7 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 
 | Phần | Lý do chưa chốt | Khi nào bổ sung |
 |---|---|---|
-| Tutor chat/SSE | Chưa có hợp đồng `conversationId`, hints, answer-reveal policy và persisted hint events | Khi bắt đầu tính năng Tutor |
+| Tutor chat/SSE | Đã có đề xuất hợp đồng TUTOR-01..03 ở mục 2.4; route/LLM adapter chưa triển khai và cần Hữu/Đạt duyệt | W7-TUTOR-SCHEMA đã có schema/test; W7-TUTOR-LLM implement route |
 | RAG upload/search | Chưa có bảng source/version/chunk, file access policy và citation format | Sau Adaptive Core |
 | BKT/PFA production | Chưa có dữ liệu và promotion gate | Sau offline evaluation |
 | Refresh Token DB | `ERD.md` hiện chỉ bao gồm 13 thực thể lõi | Trước khi code Auth |

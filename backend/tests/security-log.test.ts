@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
 import { errorHandler } from "../src/middlewares/error-handler.js";
 import { prisma } from "../src/lib/prisma.js";
+import { OpenAICompatibleGenerationAdapter } from "../src/services/generation-adapter.js";
 
 const registeredEmails = new Set<string>();
 
@@ -34,6 +35,38 @@ describe("an toàn log", () => {
         const logged = [errorSpy, logSpy, warnSpy].flatMap((spy) => spy.mock.calls).flat().join(" ");
         expect(logged).not.toContain(password);
         expect(logged).not.toContain(email);
+    });
+
+    it("không lộ LLM_API_KEY trong log hoặc lỗi provider", async () => {
+        const sentinel = "W7-LLM-KEY-SENTINEL-9f3";
+        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(
+            new Error(`Failed with Authorization Bearer ${sentinel} at /${sentinel}`),
+        ));
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const adapter = new OpenAICompatibleGenerationAdapter({
+            provider: "test-provider",
+            modelName: "test-model",
+            apiKey: sentinel,
+            baseUrl: `https://provider.test/${sentinel}`,
+        });
+
+        let thrown: unknown;
+        try {
+            await adapter.generate({
+                learningGoal: "Test",
+                targetLevel: "beginner",
+                lessonCount: 1,
+            });
+        } catch (error) {
+            thrown = error;
+        }
+
+        const logged = [errorSpy, logSpy, warnSpy].flatMap((spy) => spy.mock.calls).flat().join(" ");
+        expect(thrown).toBeInstanceOf(Error);
+        expect(String(thrown)).not.toContain(sentinel);
+        expect(logged).not.toContain(sentinel);
     });
 
     it("không log Authorization, cookie, mật khẩu hoặc DATABASE_URL khi 500", () => {

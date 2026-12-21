@@ -25,11 +25,31 @@ export const courseCreatedSchema = z.strictObject({
 });
 export const createCourseResponseSchema = dataResponseSchema(courseCreatedSchema);
 
+export const lessonBlocksSchema = z.strictObject({
+  sections: z.array(z.strictObject({
+    heading: z.string().trim().min(1).max(200),
+    body: z.string().trim().min(1).max(5000),
+  })).min(1).max(20),
+  takeaway: z.string().trim().min(1).max(2000),
+  terms: z.array(z.strictObject({
+    term: z.string().trim().min(1).max(200),
+    definition: z.string().trim().min(1).max(2000),
+  })).max(100),
+});
+
+export const progressSchema = z.strictObject({
+  completed: z.number().int().min(0),
+  total: z.number().int().min(0),
+  percent: z.number().int().min(0).max(100),
+});
+
 export const courseSummarySchema = z.strictObject({
   id: uuidSchema,
   title: z.string().min(1),
   status: courseStatusSchema,
   createdAt: utcTimestampSchema,
+  progress: progressSchema.optional(),
+  resumeLessonId: uuidSchema.nullable().optional(),
 });
 export const courseListResponseSchema = paginatedResponseSchema(courseSummarySchema);
 
@@ -48,6 +68,7 @@ export const lessonSummarySchema = z.strictObject({
 });
 export const lessonDetailSchema = lessonSummarySchema.extend({
   content: z.string(),
+  blocks: lessonBlocksSchema.nullable().optional(),
 });
 export const lessonListResponseSchema = dataResponseSchema(z.array(lessonSummarySchema));
 export const lessonDetailResponseSchema = dataResponseSchema(lessonDetailSchema);

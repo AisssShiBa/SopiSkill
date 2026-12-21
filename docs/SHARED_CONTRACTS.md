@@ -197,7 +197,34 @@ export type CourseDetailDTO = z.infer<typeof courseDetailSchema>;
 
 **Không nhận từ client:** `ownerId`, `id`, `createdAt`, `status=ready`, `lessonCount`. Các giá trị này do backend kiểm soát.
 
-## 6. Knowledge Components (KC) DTO
+## 6. W7 Tutor, displayName, Lesson blocks và tiến độ
+
+### 6.1. Đề xuất cần duyệt
+
+W7-TUTOR-SCHEMA thêm hợp đồng Tutor và field DTO mới, không cài route/LLM. Đây là đề xuất cần Hữu và Đạt phê duyệt.
+
+- `tutorSessionPublicSchema`: `id`, `courseId`, `title`, `createdAt`, `updatedAt`; strict.
+- `tutorMessagePublicSchema`: `role = user|assistant`, `kind = chat|hint`, `content 1..2000`, `createdAt`; không có `system`, `answerKey`, `correctOptionId`, `isCorrect`, `explanation`.
+- `createTutorSessionRequestSchema`: `{ lessonId?: UUID }`, strict.
+- `sendTutorMessageRequestSchema`: `{ content: 1..2000 sau trim, lessonId?: UUID, questionVersionId?: UUID }`, strict.
+- Idempotency-Key nằm ở header, bắt buộc UUID v4; replay cùng payload trả kết quả cũ, cùng key khác payload trả 409.
+
+### 6.2. Trường tương thích ngược
+
+`displayName` trong `userPublicSchema` là `string | null | undefined`, 1–80 ký tự. Khi null/thiếu, backend hoặc client fallback phần trước `@` của email.
+
+`lessonBlocksSchema` là strict:
+
+- `sections`: 1–20 phần, heading 1–200 ký tự, body 1–5000 ký tự.
+- `takeaway`: 1–2000 ký tự.
+- `terms`: 0–100 phần tử, term 1–200 ký tự, definition 1–2000 ký tự.
+- `blocks`: nullable và optional.
+
+`progressSchema` là `{ completed, total, percent }` với completed/total là số nguyên không âm, percent 0–100. `progress` và `resumeLessonId` optional để backend trước W7-TUTOR-LLM vẫn có thể trả response cũ.
+
+Khi W7-TUTOR-LLM đã merge, task tiếp theo có thể siết `displayName`, `progress`, `resumeLessonId` thành bắt buộc nếu nhóm vẫn giữ quyết định này.
+
+## 7. Knowledge Components (KC) DTO
 
 **Tham chiếu:** KC-01, `Skill`, `SkillPrerequisite`, `SkillMappingVersion` và `QuestionSkill` trong ERD.
 
@@ -238,7 +265,7 @@ Zod chỉ xác thực **hình dạng dữ liệu**. Những quy tắc sau thuộ
 
 Frontend chỉ nhận Graph đã công bố; không tự duyệt Graph bằng dữ liệu từ client.
 
-## 7. Quiz & Learning Evidence DTO
+## 8. Quiz & Learning Evidence DTO
 
 **Tham chiếu:** QUIZ-01, QUIZ-02, `QuestionVersion`, `QuizAttempt`, `LearningEvent` trong ERD.
 
@@ -303,7 +330,7 @@ export type SubmitAttemptResult = z.infer<typeof submitAttemptResultSchema>;
 
 **Điểm ERD cần hiệu chỉnh:** `API_CONTRACTS.md` công bố `Question.type = "single_choice"` trong danh sách câu hỏi, nhưng ERD hiện tại chưa có trường `type` trong `QuestionVersion`. Đề xuất bổ sung `type: QuestionType` vào `QuestionVersion` trước khi viết Prisma.
 
-## 8. Learner State, Adaptive & Generation DTO
+## 9. Learner State, Adaptive & Generation DTO
 
 **Tham chiếu:** LEARN-01, ADAPT-01, GEN-01 → GEN-03.
 
@@ -367,7 +394,7 @@ export type GenerationRequest = z.infer<typeof generationRequestSchema>;
 - `modelType = "rule_based"` trong MVP; không trả xác suất BKT như thể hệ thống đã huấn luyện và dùng BKT production.
 - `targetLevel` chưa được định nghĩa thành enum nghiệp vụ trong ERD/API; ví dụ ở đây chỉ chấp nhận `beginner`, **phải chốt các giá trị hợp lệ** trước khi code GEN-01.
 
-## 9. Bảng ánh xạ 18 endpoint sang DTO/Zod
+## 10. Bảng ánh xạ 18 endpoint sang DTO/Zod
 
 | Contract ID | Endpoint | Request/Query cần schema | Response cần schema | Ghi chú |
 |---|---|---|---|---|
@@ -392,7 +419,7 @@ export type GenerationRequest = z.infer<typeof generationRequestSchema>;
 
 **Ghi chú:** Một số schema response trong bảng là **tên hợp đồng cần tạo khi thực hiện**, không phải tất cả đã được viết trong các đoạn minh họa trên. API JSON thực tế luôn bọc trường `data` và có thể có `meta` đúng quy tắc `API_CONTRACTS.md`.
 
-## 10. Điểm còn phải đồng bộ trước Prisma / lập trình
+## 11. Điểm còn phải đồng bộ trước Prisma / lập trình
 
 Dựa trên đối chiếu **tài liệu ERD/API hiện có**, đây là các điểm phải được giải quyết minh bạch, không nên tự sửa ngầm:
 
@@ -407,7 +434,7 @@ Dựa trên đối chiếu **tài liệu ERD/API hiện có**, đây là các đ
 9. **Policy decision trigger:** Chốt policy được ghi sau chấm đồng bộ hay qua job; `GET /next-action` chỉ đọc theo hợp đồng hiện có.
 10. **UUID examples:** Các ví dụ JSON trong tài liệu có UUID phù hợp; khi tạo mock/test cần dùng UUID v4 đúng dạng, không sử dụng `course-001` trong DTO đã validate.
 
-## 11. Kế hoạch kiểm thử hợp đồng (chưa viết test)
+## 12. Kế hoạch kiểm thử hợp đồng
 
 | Test | Kỳ vọng |
 |---|---|
@@ -426,7 +453,7 @@ Dựa trên đối chiếu **tài liệu ERD/API hiện có**, đây là các đ
 
 **Chú ý:** Schema `z.strictObject()` là công cụ runtime để kiểm soát shape, không thay thế authorization, DB unique constraints, transaction, validation graph hay kiểm chứng nội dung do LLM tạo.
 
-## 12. Vai trò của 3 thành viên khi review
+## 13. Vai trò của 3 thành viên khi review
 
 | Vai trò | Nội dung kiểm tra |
 |---|---|
@@ -445,7 +472,7 @@ Dựa trên đối chiếu **tài liệu ERD/API hiện có**, đây là các đ
 - [ ] Có kế hoạch test shape, quyền sở hữu và tính toàn vẹn qua đúng lớp phụ trách.
 - [ ] Cả 3 thành viên đã review; Leader ghi `APPROVED` khi thống nhất.
 
-## 13. Các bước tiếp theo sau khi duyệt tài liệu
+## 14. Các bước tiếp theo sau khi duyệt tài liệu
 
 1. Lưu tài liệu này vào `D:\SopiSkill\docs\SHARED_CONTRACTS.md`.
 2. Review 10 điểm phải đồng bộ ở mục 10; cập nhật `ERD.md` / `API_CONTRACTS.md` cùng một lần.

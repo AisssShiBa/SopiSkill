@@ -103,6 +103,7 @@ enum TutorMessageKind {
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   email        String   @unique @db.VarChar(320)
+  displayName  String?  @map("display_name") @db.VarChar(80)
   passwordHash String   @map("password_hash") @db.Text
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -167,6 +168,7 @@ model Lesson {
   title     String   @db.VarChar(200)
   position  Int
   content   String   @db.Text
+  blocks    Json?    @db.JsonB
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -437,17 +439,23 @@ model TutorSession {
 }
 
 model TutorMessage {
-  id        String           @id @default(uuid()) @db.Uuid
-  sessionId String           @map("session_id") @db.Uuid
-  role      TutorRole
-  kind      TutorMessageKind @default(chat)
-  content   String           @db.Text
-  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  id             String           @id @default(uuid()) @db.Uuid
+  sessionId      String           @map("session_id") @db.Uuid
+  role           TutorRole
+  kind           TutorMessageKind @default(chat)
+  content        String           @db.Text
+  idempotencyKey String?          @map("idempotency_key") @db.Uuid
+  requestHash    String?          @map("request_hash") @db.VarChar(128)
+  replyMessageId String?          @unique @map("reply_message_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  session   TutorSession    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  hintEvent TutorHintEvent?
+  session      TutorSession    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  replyMessage TutorMessage?   @relation("TutorReply", fields: [replyMessageId], references: [id], onDelete: Restrict)
+  repliedFrom  TutorMessage?   @relation("TutorReply")
+  hintEvent    TutorHintEvent?
 
   @@index([sessionId, createdAt])
+  @@unique([sessionId, idempotencyKey])
   @@map("tutor_messages")
 }
 
