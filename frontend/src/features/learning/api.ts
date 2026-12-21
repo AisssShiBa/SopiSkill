@@ -5,14 +5,39 @@ import {
   questionListResponseSchema,
   submitAttemptRequestSchema,
   submitAttemptResponseSchema,
-  optionPublicSchema,
   type CourseSkillGraphDTO,
   type LearnerStateDTO,
   type PolicyDecisionDTO,
   type QuestionPublicDTO,
   type SubmitAttemptRequest,
+  type SubmitAttemptResult,
 } from '@sopiskill/shared'
+import { listCourses, listLessons } from '../courses/api'
 import { ApiError, request } from '../../shared/api/client'
+import { buildSkillDisplayList, findLessonForSkill } from './adaptiveDisplay'
+
+export type ReviewSkillStatus = 'needs_review' | 'learning' | 'insufficient_data'
+
+export type ReviewSkillItem = {
+  courseId: string
+  courseTitle: string
+  skillId: string
+  skillKey: string
+  skillName: string
+  status: ReviewSkillStatus
+  updatedAt: string
+  targetLessonId: string | null
+  targetLessonTitle: string | null
+  targetLessonPosition: number | null
+  recommendedAction: PolicyDecisionDTO | null
+}
+
+export type ReviewOverview = {
+  totalCourses: number
+  totalSkills: number
+  proficientCount: number
+  items: ReviewSkillItem[]
+}
 
 export type CourseAdaptiveOverview = {
   skillGraph: CourseSkillGraphDTO | null
@@ -52,26 +77,15 @@ export async function loadLessonQuestions(lessonId: string): Promise<QuestionPub
   return data
 }
 
-// QUIZ-02 trên main vẫn trả kết quả cũ trong lúc triển khai W6-AUTH-SYNC.
-const gradedResult = submitAttemptResponseSchema.shape.data
-const gradedResponse = submitAttemptResponseSchema.extend({
-  data: gradedResult.extend({
-    correctOptionId: optionPublicSchema.shape.id.optional(),
-    explanation: gradedResult.shape.feedback.nullish(),
-  }),
-})
-
-export type GradedAttempt = ReturnType<typeof gradedResponse.parse>['data']
-
 export async function submitQuestionAttempt(
   questionId: string,
   input: SubmitAttemptRequest,
   idempotencyKey: string,
-) {
+): Promise<SubmitAttemptResult> {
   const parsedBody = submitAttemptRequestSchema.parse(input)
   const { data } = await request(
     `/questions/${encodeURIComponent(questionId)}/attempts`,
-    gradedResponse,
+    submitAttemptResponseSchema,
     {
       method: 'POST',
       auth: true,
@@ -119,6 +133,88 @@ export async function loadCourseAdaptiveOverview(courseId: string): Promise<Cour
     mappingNotice: graphResult.mappingNotice,
     learnerState,
     nextAction,
+  }
+}
+
+const REVIEW_STATUS_ORDER: Record<ReviewSkillStatus, number> = {
+  needs_review: 0,
+  learning: 1,
+  insufficient_data: 2,
+}
+
+export async function loadReviewOverview(): Promise<ReviewOverview> {
+  const { data: courses } = await listCourses(1)
+  const eligibleCourses = courses.filter(
+    course => course.status !== 'generating' && course.status !== 'failed' && course.status !== 'archived',
+  )
+
+  const courseResults = await Promise.allSettled(
+    eligibleCourses.map(async course => {
+      const [learnerState, nextAction, lessons] = await Promise.all([
+        loadLearnerState(course.id),
+        loadNextAction(course.id),
+        listLessons(course.id),
+      ])
+      return { course, learnerState, nextAction, lessons }
+    }),
+  )
+
+  let totalSkills = 0
+  let proficientCount = 0
+  const items: ReviewSkillItem[] = []
+
+  for (const settled of courseResults) {
+    if (settled.status !== 'fulfilled') continue
+    const { course, learnerState, nextAction, lessons } = settled.value
+    const skillNodes = buildSkillDisplayList(null, learnerState)
+    const resumeLesson = course.resumeLessonId
+      ? lessons.find(lesson => lesson.id === course.resumeLessonId) ?? null
+      : null
+
+    for (const skill of learnerState.skills) {
+      totalSkills += 1
+      if (skill.status === 'proficient') {
+        proficientCount += 1
+        continue
+      }
+
+      const matchedNode = skillNodes.find(node => node.skillId === skill.skillId) ?? null
+      const targetLesson =
+        findLessonForSkill(matchedNode, skillNodes, lessons) ??
+        resumeLesson ??
+        lessons[0] ??
+        null
+
+      items.push({
+        courseId: course.id,
+        courseTitle: course.title,
+        skillId: skill.skillId,
+        skillKey: skill.skillKey,
+        skillName: skill.name,
+        status: skill.status,
+        updatedAt: skill.updatedAt,
+        targetLessonId: targetLesson?.id ?? null,
+        targetLessonTitle: targetLesson?.title ?? null,
+        targetLessonPosition: targetLesson?.position ?? null,
+        recommendedAction: nextAction?.targetSkillId === skill.skillId ? nextAction : null,
+      })
+    }
+  }
+
+  items.sort((a, b) => {
+    const statusDiff = REVIEW_STATUS_ORDER[a.status] - REVIEW_STATUS_ORDER[b.status]
+    if (statusDiff !== 0) return statusDiff
+    const aRec = a.recommendedAction ? 0 : 1
+    const bRec = b.recommendedAction ? 0 : 1
+    if (aRec !== bRec) return aRec - bRec
+    return a.courseTitle.localeCompare(b.courseTitle, 'vi') || a.skillKey.localeCompare(b.skillKey)
+  })
+
+  return {
+    totalCourses: courses.length,
+    totalSkills,
+    proficientCount,
+    items,
   }
 }
 

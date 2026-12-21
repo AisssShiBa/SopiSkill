@@ -3,7 +3,7 @@ import demo from '../handoff/demo.json'
 import Icon, { type IconName } from '../handoff/Icon'
 import { Brand } from '../shared/ui/primitives'
 import type { UserPublicDTO } from '@sopiskill/shared'
-import { readPreviewAvatar, readPreviewName } from '../shared/demo/previewProfile'
+import { resolveUserAvatar, resolveUserDisplayName } from '../shared/auth/displayName'
 
 export type Overlay = 'tutor' | 'globalTutor' | 'glossary' | 'notifications' | 'avatar'
 
@@ -28,17 +28,17 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open,
   const navLinks = (compact = false) => navigation.map(item =>
     <a key={item.href} className={(compact ? 'tab-cell' : 'nav-row') + (active(item.href) ? ' is-active' : '')} href={item.href} aria-current={active(item.href) ? 'page' : undefined}><span className={compact ? 'tab-glyph' : 'nav-glyph'}><Icon name={item.icon} /></span>{compact ? item.compact : item.label}</a>,
   )
-  const previewName = user ? readPreviewName(user.id) : null
-  const previewAvatar = user ? readPreviewAvatar(user.id) : null
+  const displayName = resolveUserDisplayName(user)
+  const avatar = resolveUserAvatar(user)
   return <div className={'app-shell' + (focused ? ' is-focus' : '')}>
     {!focused && <aside className="side-nav">
       <Brand />
       <nav className="side-nav-group" aria-label="Điều hướng chính">{navLinks()}
-        <button className="nav-row" onClick={() => open('globalTutor')}><span className="nav-glyph"><Icon name="chat" /></span>Hỏi Sopi · Xem thử</button>
+        <button className="nav-row" onClick={() => open('globalTutor')}><span className="nav-glyph"><Icon name="chat" /></span>Hỏi Sopi</button>
         <button className="nav-row" onClick={() => open('notifications')}><span className="nav-glyph"><Icon name="bell" /></span>Thông báo<span className="preview-unread">{demo.notificationInbox.unreadCount}</span></button>
       </nav>
       <div className="nav-spacer" />
-      <div className="side-nav-footer"><div className="card preview-side-user"><a href="/profile" className="preview-user-name"><span>{previewAvatar ?? 'M'}</span>{previewName ?? user?.email ?? ''}</a><span className="caption muted">Hoạt động xem thử</span><div className="preview-chips"><span className="pill"><Icon name="flame" size={15} /> {demo.meStats.streakDays} ngày</span><span className="pill"><Icon name="bolt" size={15} /> {demo.meStats.xp} XP</span></div></div>
+      <div className="side-nav-footer"><div className="card preview-side-user"><a href="/profile" className="preview-user-name"><span>{avatar}</span>{displayName}</a><span className="caption muted">Hoạt động xem thử</span><div className="preview-chips"><span className="pill"><Icon name="flame" size={15} /> {demo.meStats.streakDays} ngày</span><span className="pill"><Icon name="bolt" size={15} /> {demo.meStats.xp} XP</span></div></div>
         <button className="nav-row" onClick={toggleTheme}><span className="nav-glyph"><Icon name={dark ? 'sun' : 'moon'} /></span>{dark ? 'Chế độ sáng' : 'Chế độ tối'}</button><a className="nav-row" href="/settings"><span className="nav-glyph"><Icon name="settings" /></span>Cài đặt</a>
       </div>
     </aside>}

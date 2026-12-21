@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import type { QuestionPublicDTO } from '@sopiskill/shared'
+import type { QuestionPublicDTO, SubmitAttemptResult } from '@sopiskill/shared'
 import { ApiError } from '../../shared/api/client'
-import { generateIdempotencyKey, submitQuestionAttempt, type GradedAttempt } from './api'
+import { generateIdempotencyKey, submitQuestionAttempt } from './api'
 
 type QuestionSubmissionState = {
   selectedOptionId: string
   idempotencyKey: string
   submitting: boolean
-  result: GradedAttempt | null
+  result: SubmitAttemptResult | null
   lastReplayStatus: 'created' | 'replayed' | null
   errorMessage: string | null
   outdatedVersion: boolean

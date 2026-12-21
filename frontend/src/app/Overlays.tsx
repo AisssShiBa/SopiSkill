@@ -1,42 +1,384 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import type { CourseSummaryDTO, UserPublicDTO } from '@sopiskill/shared'
 import demo from '../handoff/demo.json'
-import { DemoNote, Dialog } from '../shared/ui/primitives'
+import { listCourses } from '../features/courses/api'
+import { generateIdempotencyKey } from '../features/learning/api'
+import type { TutorContext } from '../features/learning/CourseLesson'
+import {
+  createOrResumeTutorSession,
+  formatTutorError,
+  loadTutorSession,
+  sendTutorMessage,
+  type TutorMessageDTO,
+  type TutorSessionDTO,
+} from '../features/tutor/api'
+import { Dialog } from '../shared/ui/primitives'
 import { MathText } from '../shared/ui/MathText'
 import type { Overlay } from './AppFrame'
-import type { UserPublicDTO } from '@sopiskill/shared'
 import { readPreviewAvatar, writePreviewAvatar } from '../shared/demo/previewProfile'
 
-const titles: Record<Overlay, string> = { tutor: 'Sopi', globalTutor: 'Hỏi Sopi', glossary: 'Từ vựng', notifications: 'Thông báo', avatar: 'Đổi ảnh đại diện' }
-
-function Tutor({ global }: { global: boolean }) {
-  const [message, setMessage] = useState('')
-  const [sent, setSent] = useState<string[]>([])
-  const [history, setHistory] = useState(false)
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!message.trim()) return
-    setSent([...sent, message.trim()])
-    setMessage('')
-  }
-  return <div className="preview-tutor preview-stack">
-    {global && <label className="field">Khóa học<select className="input" defaultValue={demo.courseDetail.id}>{demo.courses.items.map(course => <option key={course.id} value={course.id}>{course.topic}</option>)}</select></label>}
-    <label className="field"><span className="sr-only">Hội thoại</span><select className="input" value={history ? 'history' : 'new'} onChange={event => setHistory(event.target.value === 'history')}><option value="new">Hội thoại mới</option><option value="history">{demo.tutorThreads.items[0].title}</option></select></label>
-    <p className="muted">Hỏi Sopi về phần đang học. Sopi gợi mở từng bước trong bài.</p>
-    {history && demo.tutorThreadDetail.messages.map(item => <p key={item.id} className={item.role === 'user' ? 'preview-bubble' : 'card'}><MathText text={item.content} /></p>)}
-    {sent.map((item, index) => <div className="preview-stack" key={index}><p className="preview-bubble">{item}</p><p className="card">Đây là giao diện minh họa. Bạn có thể mở hội thoại mẫu để xem cách Sopi giải thích.</p></div>)}
-    <div className="preview-chips"><button className="btn btn-secondary btn-sm" onClick={() => setMessage('Vẽ sơ đồ minh họa')}>Vẽ đồ thị / sơ đồ minh họa</button><button className="btn btn-secondary btn-sm" onClick={() => setMessage('Giải thích trong 30 giây')}>Giải thích trong 30 giây</button></div>
-    <form className="preview-row" onSubmit={send}><input className="input" value={message} onChange={event => setMessage(event.target.value)} placeholder="Hỏi Sopi về phần này…" aria-label="Tin nhắn" /><button type="submit" className="btn btn-light" disabled={!message.trim()}>Gửi</button></form>
-    <DemoNote>Hội thoại minh họa</DemoNote>
-  </div>
+const titles: Record<Overlay, string> = {
+  tutor: 'Hỏi Sopi',
+  globalTutor: 'Hỏi Sopi',
+  glossary: 'Từ vựng',
+  notifications: 'Thông báo',
+  avatar: 'Đổi ảnh đại diện',
 }
 
-export function Overlays({ overlay, close, user }: { overlay: Overlay; close: () => void; user: UserPublicDTO }) {
+const QUICK_PROMPTS = [
+  'Gợi ý bước đầu cho phần đang học',
+  'Giải thích khái niệm chính trong 30 giây',
+]
+
+type CoursesState = {
+  loaded: boolean
+  items: CourseSummaryDTO[]
+  error: string | null
+}
+
+type SessionState = {
+  requestKey: string
+  session: TutorSessionDTO | null
+  messages: TutorMessageDTO[]
+  error: string | null
+}
+
+function Tutor({ global, context }: { global: boolean; context?: TutorContext }) {
+  const needCoursePicker = global || !context?.courseId
+  const [coursesState, setCoursesState] = useState<CoursesState>({
+    loaded: !needCoursePicker,
+    items: [],
+    error: null,
+  })
+  const [selectedCourseId, setSelectedCourseId] = useState(context?.courseId ?? '')
+  const [sessionRetry, setSessionRetry] = useState(0)
+  const [sessionState, setSessionState] = useState<SessionState>({
+    requestKey: '',
+    session: null,
+    messages: [],
+    error: null,
+  })
+
+  const [draft, setDraft] = useState('')
+  const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey())
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!needCoursePicker) return
+    let cancelled = false
+    listCourses(1)
+      .then(({ data }) => {
+        if (cancelled) return
+        setCoursesState({ loaded: true, items: data, error: null })
+        setSelectedCourseId(prev => {
+          if (prev && data.some(item => item.id === prev)) return prev
+          if (context?.courseId && data.some(item => item.id === context.courseId)) {
+            return context.courseId
+          }
+          return data[0]?.id ?? ''
+        })
+      })
+      .catch(error => {
+        if (!cancelled) {
+          setCoursesState({ loaded: true, items: [], error: formatTutorError(error) })
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [needCoursePicker, context?.courseId])
+
+  const activeCourseId = selectedCourseId || context?.courseId || ''
+  const activeLessonId =
+    context?.lessonId && activeCourseId === context.courseId ? context.lessonId : undefined
+  const activeQuestionVersionId =
+    context?.questionVersionId && activeCourseId === context.courseId
+      ? context.questionVersionId
+      : undefined
+  const requestKey = activeCourseId
+    ? `${activeCourseId}:${activeLessonId ?? ''}:${sessionRetry}`
+    : ''
+
+  useEffect(() => {
+    if (!activeCourseId || !requestKey) return
+    let cancelled = false
+
+    createOrResumeTutorSession(activeCourseId, activeLessonId)
+      .then(async activeSession => {
+        if (cancelled) return
+        const detail = await loadTutorSession(activeSession.id)
+        if (cancelled) return
+        setSessionState({
+          requestKey,
+          session: detail.session,
+          messages: detail.messages,
+          error: null,
+        })
+      })
+      .catch(error => {
+        if (!cancelled) {
+          setSessionState({
+            requestKey,
+            session: null,
+            messages: [],
+            error: formatTutorError(error),
+          })
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [activeCourseId, activeLessonId, requestKey])
+
+  const coursesLoading = needCoursePicker && !coursesState.loaded
+  const sessionLoading = Boolean(requestKey) && sessionState.requestKey !== requestKey
+  const activeSession = sessionState.requestKey === requestKey ? sessionState.session : null
+  const activeMessages = sessionState.requestKey === requestKey ? sessionState.messages : []
+  const sessionError = sessionState.requestKey === requestKey ? sessionState.error : null
+
+  function handleDraftChange(nextValue: string) {
+    setDraft(nextValue)
+    if (sendError) {
+      setSendError(null)
+      setIdempotencyKey(generateIdempotencyKey())
+    }
+  }
+
+  function applyQuickPrompt(prompt: string) {
+    setDraft(prompt)
+    setSendError(null)
+    setIdempotencyKey(generateIdempotencyKey())
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmed = draft.trim()
+    if (!trimmed || !activeSession || sending) return
+
+    setSending(true)
+    setSendError(null)
+    try {
+      const turn = await sendTutorMessage(
+        activeSession.id,
+        {
+          content: trimmed,
+          lessonId: activeLessonId,
+          questionVersionId: activeQuestionVersionId,
+        },
+        idempotencyKey,
+      )
+      setSessionState(prev =>
+        prev.requestKey === requestKey
+          ? { ...prev, messages: [...prev.messages, turn.userMessage, turn.assistantMessage] }
+          : prev,
+      )
+      setDraft('')
+      setIdempotencyKey(generateIdempotencyKey())
+    } catch (error) {
+      setSendError(formatTutorError(error))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <div className="preview-tutor preview-stack">
+      {needCoursePicker && (
+        coursesLoading ? (
+          <p className="muted" role="status">Đang tải danh sách khóa học…</p>
+        ) : coursesState.error ? (
+          <p className="card card-wrong" role="alert">{coursesState.error}</p>
+        ) : coursesState.items.length > 0 ? (
+          <label className="field">
+            Khóa học
+            <select
+              className="input"
+              value={activeCourseId}
+              onChange={event => {
+                setSelectedCourseId(event.target.value)
+                setSendError(null)
+                setIdempotencyKey(generateIdempotencyKey())
+              }}
+            >
+              {coursesState.items.map(course => (
+                <option key={course.id} value={course.id}>{course.title}</option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div className="card preview-stack">
+            <p className="muted">Bạn chưa có khóa học nào để bắt đầu hỏi Sopi.</p>
+            <div>
+              <a className="btn btn-light btn-sm" href="/new">Tạo khóa học mới</a>
+            </div>
+          </div>
+        )
+      )}
+
+      {activeCourseId && (
+        <>
+          <p className="muted">
+            Hỏi Sopi về phần đang học. Sopi gợi mở từng bước thay vì đưa thẳng đáp án.
+          </p>
+
+          {sessionLoading && (
+            <p className="muted" role="status">Đang mở phiên hội thoại với Sopi…</p>
+          )}
+
+          {sessionError && (
+            <div className="card card-wrong preview-stack" role="alert">
+              <p>{sessionError}</p>
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setSessionRetry(value => value + 1)}
+                >
+                  Thử lại
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!sessionLoading && !sessionError && activeSession && (
+            <div className="preview-stack" aria-live="polite">
+              {activeMessages.length === 0 ? (
+                <p className="caption muted">
+                  Chưa có tin nhắn nào trong phiên này. Hãy đặt câu hỏi bên dưới để Sopi gợi mở.
+                </p>
+              ) : (
+                activeMessages.map((item, index) => (
+                  <div
+                    key={`${item.createdAt}-${item.role}-${index}`}
+                    className={item.role === 'user' ? 'preview-bubble' : 'card preview-stack'}
+                  >
+                    {item.role === 'assistant' && item.kind === 'hint' && (
+                      <div><span className="pill">Gợi ý</span></div>
+                    )}
+                    <p><MathText text={item.content} /></p>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {sendError && (
+            <p className="card card-wrong" role="alert">{sendError}</p>
+          )}
+
+          <div className="preview-chips">
+            {QUICK_PROMPTS.map(prompt => (
+              <button
+                key={prompt}
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={!activeSession || sending}
+                onClick={() => applyQuickPrompt(prompt)}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          <form className="preview-row" onSubmit={event => { void handleSubmit(event) }}>
+            <input
+              className="input"
+              value={draft}
+              maxLength={2000}
+              disabled={!activeSession || sending}
+              onChange={event => handleDraftChange(event.target.value)}
+              placeholder="Hỏi Sopi về phần này…"
+              aria-label="Tin nhắn"
+            />
+            <button
+              type="submit"
+              className="btn btn-light"
+              disabled={!activeSession || sending || !draft.trim()}
+            >
+              {sending ? 'Đang gửi…' : 'Gửi'}
+            </button>
+          </form>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function Overlays({
+  overlay,
+  close,
+  user,
+  tutorContext,
+}: {
+  overlay: Overlay
+  close: () => void
+  user: UserPublicDTO
+  tutorContext?: TutorContext
+}) {
   const [readAll, setReadAll] = useState(false)
   const [avatar, setAvatar] = useState(() => readPreviewAvatar(user.id) || '★')
-  return <Dialog title={titles[overlay]} onClose={close} dock={overlay === 'tutor'}>
-    {overlay === 'glossary' && <ul className="preview-list">{demo.courseGlossary.items.map(term => <li className="card preview-stack" key={term.id}><h3>{term.term}</h3><p>{term.definition}</p><p className="caption muted">{term.example}</p><a href={'/lesson/' + demo.lesson.id}>{term.lessonTitle}</a></li>)}</ul>}
-    {(overlay === 'tutor' || overlay === 'globalTutor') && <Tutor global={overlay === 'globalTutor'} />}
-    {overlay === 'notifications' && <section className="preview-stack"><button className="btn btn-secondary" onClick={() => setReadAll(true)} disabled={readAll}>{readAll ? 'Đã đánh dấu tất cả' : 'Đánh dấu tất cả đã đọc'}</button>{demo.notificationInbox.items.map(item => <a className="card preview-stack" key={item.id} href={item.actionUrl}><strong>{!readAll && !item.read ? '• ' : ''}{item.title}</strong><p className="muted">{item.body}</p></a>)}</section>}
-    {overlay === 'avatar' && <div className="preview-stack"><div className="preview-chips">{['★', '☺', '✦', '✿', '♥'].map(symbol => <button className={'btn ' + (symbol === avatar ? 'btn-light' : 'btn-secondary')} type="button" key={symbol} aria-pressed={symbol === avatar} onClick={() => setAvatar(symbol)}>{symbol}</button>)}</div><button className="btn btn-light" onClick={() => { writePreviewAvatar(user.id, avatar); close() }}>Lưu ảnh đại diện</button></div>}
-  </Dialog>
+  return (
+    <Dialog title={titles[overlay]} onClose={close} dock={overlay === 'tutor'}>
+      {overlay === 'glossary' && (
+        <ul className="preview-list">
+          {demo.courseGlossary.items.map(term => (
+            <li className="card preview-stack" key={term.id}>
+              <h3>{term.term}</h3>
+              <p>{term.definition}</p>
+              <p className="caption muted">{term.example}</p>
+              <a href={'/lesson/' + demo.lesson.id}>{term.lessonTitle}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(overlay === 'tutor' || overlay === 'globalTutor') && (
+        <Tutor global={overlay === 'globalTutor'} context={tutorContext} />
+      )}
+      {overlay === 'notifications' && (
+        <section className="preview-stack">
+          <button
+            className="btn btn-secondary"
+            onClick={() => setReadAll(true)}
+            disabled={readAll}
+          >
+            {readAll ? 'Đã đánh dấu tất cả' : 'Đánh dấu tất cả đã đọc'}
+          </button>
+          {demo.notificationInbox.items.map(item => (
+            <a className="card preview-stack" key={item.id} href={item.actionUrl}>
+              <strong>{!readAll && !item.read ? '• ' : ''}{item.title}</strong>
+              <p className="muted">{item.body}</p>
+            </a>
+          ))}
+        </section>
+      )}
+      {overlay === 'avatar' && (
+        <div className="preview-stack">
+          <div className="preview-chips">
+            {['★', '☺', '✦', '✿', '♥'].map(symbol => (
+              <button
+                className={'btn ' + (symbol === avatar ? 'btn-light' : 'btn-secondary')}
+                type="button"
+                key={symbol}
+                aria-pressed={symbol === avatar}
+                onClick={() => setAvatar(symbol)}
+              >
+                {symbol}
+              </button>
+            ))}
+          </div>
+          <button
+            className="btn btn-light"
+            onClick={() => {
+              writePreviewAvatar(user.id, avatar)
+              close()
+            }}
+          >
+            Lưu ảnh đại diện
+          </button>
+        </div>
+      )}
+    </Dialog>
+  )
 }

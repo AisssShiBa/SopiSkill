@@ -6,11 +6,12 @@ import { useAuth } from './features/auth/auth-context'
 import { CoursePath, Home } from './features/courses/CoursePages'
 import { GenerationForm, GenerationJob } from './features/courses/GenerationPages'
 import { DraftCourse } from './features/courses/DraftCourse'
-import { CourseLesson } from './features/learning/CourseLesson'
+import { CourseLesson, type TutorContext } from './features/learning/CourseLesson'
+import { ReviewPage } from './features/learning/ReviewPage'
 import { PreviewCoursePath } from './features/courses/PreviewCoursePath'
 import { CreateCourse, Generating, Interview, Proposal } from './features/courses/CreateCoursePages'
 import { League, Profile, Settings } from './features/profile/ProfilePages'
-import { Review, Sources } from './features/resources/ResourcePages'
+import { Sources } from './features/resources/ResourcePages'
 import demo from './handoff/demo.json'
 import { applyTheme, readTheme } from './shared/demo/session'
 
@@ -22,6 +23,7 @@ export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname.replace(/\/$/, '') || '/')
   const [theme, setTheme] = useState(readTheme)
   const [overlay, setOverlay] = useState<Overlay | null>(null)
+  const [tutorContext, setTutorContext] = useState<TutorContext | undefined>(undefined)
   const auth = useAuth()
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   const dark = theme === 'dark'
@@ -92,13 +94,15 @@ export default function App() {
     '/new/proposal': <Proposal />,
     '/new/generating': <Generating />,
     '/sources': <Sources />,
-    '/review': <Review />,
+    '/review': <ReviewPage />,
     '/league': <League />,
     '/profile': <Profile user={auth.user} />,
     '/settings': <Settings dark={dark} toggleTheme={toggleTheme} openAvatar={() => setOverlay('avatar')} />,
-    [demoLessonPath]: <Lesson openGlossary={() => setOverlay('glossary')} openTutor={() => setOverlay('tutor')} />,
+    [demoLessonPath]: <Lesson openGlossary={() => setOverlay('glossary')} openTutor={() => { setTutorContext(undefined); setOverlay('tutor') }} />,
     [demoLessonPath + '/complete']: <LessonComplete />,
   }
+
+  const routeCourseId = courseId && !demo.courses.items.some(item => item.id === courseId) ? courseId : undefined
 
   let screen = screens[pathname]
   if (jobId) {
@@ -108,17 +112,44 @@ export default function App() {
       ? <PreviewCoursePath courseId={courseId} openGlossary={() => setOverlay('glossary')} />
       : <CoursePath courseId={courseId} />
   } else if (lessonId && pathname !== demoLessonPath) {
-    screen = <CourseLesson lessonId={lessonId} openTutor={() => setOverlay('tutor')} />
+    screen = (
+      <CourseLesson
+        lessonId={lessonId}
+        openTutor={context => {
+          setTutorContext(context)
+          setOverlay('tutor')
+        }}
+      />
+    )
   }
 
   return <>
-    <AppFrame pathname={pathname} focused={focused} dark={dark} toggleTheme={toggleTheme} open={setOverlay} user={auth.user}>
+    <AppFrame
+      pathname={pathname}
+      focused={focused}
+      dark={dark}
+      toggleTheme={toggleTheme}
+      open={nextOverlay => {
+        if (nextOverlay === 'globalTutor') {
+          setTutorContext(routeCourseId ? { courseId: routeCourseId } : undefined)
+        }
+        setOverlay(nextOverlay)
+      }}
+      user={auth.user}
+    >
       <Suspense fallback={<p role="status">Đang tải…</p>}>
         {screen ?? <section className="preview-stack"><h1>Trang này chưa có trong bản demo</h1><a href="/">Về trang chủ</a></section>}
       </Suspense>
     </AppFrame>
     <Suspense fallback={null}>
-      {overlay && auth.user && <Overlays overlay={overlay} close={() => setOverlay(null)} user={auth.user} />}
+      {overlay && auth.user && (
+        <Overlays
+          overlay={overlay}
+          close={() => setOverlay(null)}
+          user={auth.user}
+          tutorContext={tutorContext}
+        />
+      )}
     </Suspense>
   </>
 }
