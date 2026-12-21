@@ -212,11 +212,12 @@ export async function revokeRefreshSession(refreshToken: string): Promise<void> 
 export async function getCurrentUser(userId: string): Promise<{
     id: string;
     email: string;
+    displayName: string;
     createdAt: string;
 }> {
     const user = await prisma.user.findUnique({
         where: { id: userId },
-        select: { id: true, email: true, createdAt: true },
+        select: { id: true, email: true, displayName: true, createdAt: true },
     });
     if (!user) {
         throw new AppError(401, "UNAUTHORIZED", "Người dùng không còn tồn tại");
@@ -224,6 +225,7 @@ export async function getCurrentUser(userId: string): Promise<{
     return {
         id: user.id,
         email: user.email,
+        displayName: user.displayName ?? user.email.split("@")[0],
         createdAt: user.createdAt.toISOString(),
     };
 }

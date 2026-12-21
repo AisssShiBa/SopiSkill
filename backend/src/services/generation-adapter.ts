@@ -1,4 +1,5 @@
 import {
+    lessonBlocksSchema,
     optionPublicSchema,
     questionTypeSchema,
     type GenerationRequest,
@@ -39,6 +40,7 @@ const generatedLessonSchema = z.strictObject({
     position: z.number().int().min(1),
     title: z.string().trim().min(1).max(200),
     content: z.string().trim().min(1),
+    blocks: lessonBlocksSchema.nullable().optional(),
     questions: z.array(generatedQuestionSchema).min(1),
 });
 
@@ -197,6 +199,25 @@ export class MockCourseGenerationAdapter implements CourseGenerationAdapter {
                     "",
                     `Tóm tắt thực hành: Nắm rõ khái niệm, nhận diện lỗi sai phổ biến ở mức ${levelLabel} và hoàn thành câu hỏi kiểm tra để hệ thống cập nhật mức độ thành thạo.`,
                 ].join("\n"),
+                blocks: {
+                    sections: [
+                        {
+                            heading: `Trọng tâm ${skill.skillKey}`,
+                            body: `${skill.name}. ${prevNote}`,
+                        },
+                        {
+                            heading: "Thực hành & kiểm tra",
+                            body: `Áp dụng kiến thức ở mức ${levelLabel} cho mục tiêu "${goal.slice(0, 120)}" và hoàn thành câu hỏi kiểm tra.`,
+                        },
+                    ],
+                    takeaway: `Nắm vững ${skill.name} (${skill.skillKey}) trước khi chuyển sang bước tiếp theo.`,
+                    terms: [
+                        {
+                            term: skill.skillKey,
+                            definition: skill.name,
+                        },
+                    ],
+                },
                 questions: [
                     {
                         type: "single_choice" as const,
@@ -272,7 +293,7 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
             `Goal: ${input.learningGoal}`,
             `Level: ${input.targetLevel}`,
             `Lesson count: ${input.lessonCount}`,
-            "Constraints: single_choice questions only; each lesson must have sequential position 1..N; prerequisites must form an acyclic DAG; each question must map to one primarySkillKey in skills and answerKey in options.",
+            "Constraints: single_choice questions only; each lesson must have sequential position 1..N and optional blocks {sections, takeaway, terms}; prerequisites must form an acyclic DAG; each question must map to one primarySkillKey in skills and answerKey in options.",
         ].join("\n");
 
         let response: Response;
@@ -286,6 +307,7 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
                 body: JSON.stringify({
                     model: this.modelName,
                     temperature: 0.2,
+                    max_tokens: 4000,
                     response_format: { type: "json_object" },
                     messages: [
                         { role: "system", content: "Return strictly valid JSON only." },

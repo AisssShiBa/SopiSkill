@@ -89,6 +89,10 @@ export async function listCoursesByOwner(
                 title: true,
                 status: true,
                 createdAt: true,
+                lessons: {
+                    orderBy: { position: "asc" },
+                    select: { id: true },
+                },
             },
         }),
         prisma.course.count({
@@ -96,15 +100,57 @@ export async function listCoursesByOwner(
         }),
     ]);
 
+    const courseIds = courses.map((c) => c.id);
+    const attemptedLessons = courseIds.length > 0
+        ? await prisma.quizAttempt.findMany({
+            where: {
+                userId: ownerId,
+                questionVersion: {
+                    question: {
+                        lesson: {
+                            courseId: { in: courseIds },
+                        },
+                    },
+                },
+            },
+            select: {
+                questionVersion: {
+                    select: {
+                        question: {
+                            select: { lessonId: true },
+                        },
+                    },
+                },
+            },
+        })
+        : [];
+    const attemptedLessonIds = new Set(
+        attemptedLessons.map((a) => a.questionVersion.question.lessonId),
+    );
+
     const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
 
     return {
-        data: courses.map((course) => ({
-            id: course.id,
-            title: course.title,
-            status: course.status,
-            createdAt: course.createdAt.toISOString(),
-        })),
+        data: courses.map((course) => {
+            const totalLessons = course.lessons.length;
+            const completed = course.lessons.filter((l) =>
+                attemptedLessonIds.has(l.id),
+            ).length;
+            const percent = totalLessons === 0
+                ? 0
+                : Math.round((completed / totalLessons) * 100);
+            const nextLesson = course.lessons.find((l) => !attemptedLessonIds.has(l.id))
+                ?? course.lessons[course.lessons.length - 1];
+
+            return {
+                id: course.id,
+                title: course.title,
+                status: course.status,
+                createdAt: course.createdAt.toISOString(),
+                progress: { completed, total: totalLessons, percent },
+                resumeLessonId: nextLesson?.id ?? null,
+            };
+        }),
         meta: {
             page,
             limit,
@@ -130,6 +176,10 @@ export async function getCourseDetailByOwner(
             status: true,
             createdAt: true,
             updatedAt: true,
+            lessons: {
+                orderBy: { position: "asc" },
+                select: { id: true },
+            },
             _count: {
                 select: {
                     lessons: true,
@@ -146,6 +196,40 @@ export async function getCourseDetailByOwner(
         );
     }
 
+    const attemptedLessons = course.lessons.length > 0
+        ? await prisma.quizAttempt.findMany({
+            where: {
+                userId: ownerId,
+                questionVersion: {
+                    question: {
+                        lesson: { courseId: course.id },
+                    },
+                },
+            },
+            select: {
+                questionVersion: {
+                    select: {
+                        question: {
+                            select: { lessonId: true },
+                        },
+                    },
+                },
+            },
+        })
+        : [];
+    const attemptedLessonIds = new Set(
+        attemptedLessons.map((a) => a.questionVersion.question.lessonId),
+    );
+    const totalLessons = course.lessons.length;
+    const completed = course.lessons.filter((l) =>
+        attemptedLessonIds.has(l.id),
+    ).length;
+    const percent = totalLessons === 0
+        ? 0
+        : Math.round((completed / totalLessons) * 100);
+    const nextLesson = course.lessons.find((l) => !attemptedLessonIds.has(l.id))
+        ?? course.lessons[course.lessons.length - 1];
+
     return {
         id: course.id,
         title: course.title,
@@ -154,5 +238,7 @@ export async function getCourseDetailByOwner(
         lessonCount: course._count.lessons,
         createdAt: course.createdAt.toISOString(),
         updatedAt: course.updatedAt.toISOString(),
+        progress: { completed, total: totalLessons, percent },
+        resumeLessonId: nextLesson?.id ?? null,
     };
 }
