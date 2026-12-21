@@ -143,6 +143,10 @@ describe("QUIZ-02 qua Express và PostgreSQL", () => {
         const shown = await request(app).get(`/api/v1/lessons/${fixture.lesson.id}/questions`)
             .auth(token, { type: "bearer" }).expect(200);
         const [question] = questionListResponseSchema.parse(shown.body).data;
+        const publicJson = JSON.stringify(shown.body);
+        for (const forbidden of ["answerKey", "correctOptionId", "isCorrect", "explanation"]) {
+            expect(publicJson).not.toContain(forbidden);
+        }
 
         const key = randomUUID();
         const response = await submit(key, {
@@ -156,6 +160,8 @@ describe("QUIZ-02 qua Express và PostgreSQL", () => {
             questionId: fixture.question.id,
             questionVersionId: fixture.firstVersion.id,
             isCorrect: false,
+            correctOptionId: "a",
+            explanation: "Lời giải chỉ lưu nội bộ",
             masteryStatus: "insufficient_data",
             skill: { id: fixture.skill.id },
         });
@@ -179,7 +185,10 @@ describe("QUIZ-02 qua Express và PostgreSQL", () => {
     it("retry trả kết quả cũ và đổi đáp án cùng key trả 409", async () => {
         const key = randomUUID();
         const first = await submit(key).expect(201);
-        expect(submitAttemptResponseSchema.parse(first.body).data.isCorrect).toBe(true);
+        const firstResult = submitAttemptResponseSchema.parse(first.body).data;
+        expect(firstResult.isCorrect).toBe(true);
+        expect(firstResult.correctOptionId).toBe("a");
+        expect(firstResult.explanation).toBe("Lời giải chỉ lưu nội bộ");
         const retry = await submit(key).expect(200);
         expect(retry.body).toEqual(first.body);
         const uppercaseRetry = await submit(key.toUpperCase(), {

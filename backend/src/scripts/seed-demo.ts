@@ -500,7 +500,7 @@ export async function seedDemoData() {
 async function main() {
     const data = await seedDemoData();
     console.log("=== SopiSkill Demo Seed hoàn tất (idempotent) ===");
-    console.log("Tài khoản demo (mật khẩu chung:", data.password, "):");
+    console.log("Tài khoản demo: mật khẩu fixture không được in ra console");
     console.log("  - Student A:", data.users.student.email, "| id:", data.users.student.id);
     console.log("  - Other   B:", data.users.other.email, "| id:", data.users.other.id);
     console.log("Khóa học demo:");
@@ -521,7 +521,7 @@ const isDirectExecution =
 if (isDirectExecution) {
     main()
         .catch((error) => {
-            console.error("Seed demo thất bại:", error);
+            console.error("Seed demo thất bại");
             process.exitCode = 1;
         })
         .finally(async () => {

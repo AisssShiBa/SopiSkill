@@ -33,7 +33,7 @@ async function main() {
 
 // BẮT BUỘC gọi hàm main()
 main().catch(async (error) => {
-    console.error("Backend startup failed:", error);
+    console.error("Backend startup failed");
     await prisma.$disconnect();
     process.exitCode = 1;
 });

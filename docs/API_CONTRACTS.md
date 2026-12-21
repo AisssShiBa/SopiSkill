@@ -321,6 +321,8 @@ Rotation: thu hồi phiên cũ, lưu thông tin phiên mới; ngăn sử dụng 
 }
 ```
 
+`description` trả `null` khi Course không có mô tả. Đây là giá trị hợp đồng công khai, không dùng chuỗi rỗng.
+
 **Errors:** `401 UNAUTHORIZED`, `404 COURSE_NOT_FOUND`.
 
 ### COURSE-04: `GET /api/v1/courses/:courseId/lessons`
@@ -463,6 +465,8 @@ Chỉ trả câu hỏi `active` thuộc Lesson được yêu cầu. Dùng `Quest
     "questionId": "550e8400-e29b-41d4-a716-446655440501",
     "questionVersionId": "550e8400-e29b-41d4-a716-446655440502",
     "isCorrect": false,
+    "correctOptionId": "option-a",
+    "explanation": "Mỗi Node lưu dữ liệu và con trỏ next.",
     "feedback": "Hãy xem lại cấu trúc Node.",
     "skill": {
       "id": "550e8400-e29b-41d4-a716-446655440401",
@@ -487,6 +491,8 @@ Chỉ trả câu hỏi `active` thuộc Lesson được yêu cầu. Dùng `Quest
 Khi nộp mới, backend dùng cùng quy tắc chọn mapping hiện hành với QUIZ-01. Nếu `QuestionVersion` thuộc đúng câu hỏi nhưng đã rời mapping hiện hành, backend trả `409 QUESTION_VERSION_OUTDATED` để client tải lại đề. Nếu bản nội dung vẫn được dùng trong mapping hiện hành, ghi đúng mapping đã chọn khi chấm. Thử lại một lượt đã lưu vẫn đọc kết quả của lượt đó sau khi mapping thay đổi.
 
 QUIZ-02 giữ `masteryStatus: "insufficient_data"` trong phản hồi lượt nộp để giữ kết quả replay của hợp đồng hiện tại. Mức thành thạo đang có được đọc qua LEARN-01. Backend ghi `hintsUsed: 0` khi luồng hint theo lượt nộp chưa được triển khai.
+
+Sau khi chấm, response cũng có `correctOptionId` và `explanation: string | null`, lấy trực tiếp từ `QuestionVersion.answerKey` và `QuestionVersion.explanation`. Hai trường này không xuất hiện trong QUIZ-01.
 
 ---
 
@@ -688,7 +694,7 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 | T-COURSE-02 | `POST /courses` | Gửi `ownerId` giả hoặc field ngoài schema | `400 INVALID_INPUT`; owner lấy từ token | Đã có test |
 | T-KC-01 | `GET /courses/:id/skills` | Course của mình/mapping khác owner/mapping chưa approved | `200` đúng graph hoặc `404/409` đúng contract | Đã có test |
 | T-QUIZ-01 | `GET /lessons/:id/questions` | Lấy câu hỏi | Không có `answerKey` và `explanation` | Đã có test |
-| T-QUIZ-02 | `POST /questions/:id/attempts` | Cùng Idempotency-Key + cùng payload hai lần | Tối đa một QuizAttempt/LearningEvent | Đã có test |
+| T-QUIZ-02 | `POST /questions/:id/attempts` | Cùng Idempotency-Key + cùng payload hai lần | Tối đa một QuizAttempt/LearningEvent; replay trả `correctOptionId`/`explanation` | Đã có test |
 | T-QUIZ-03 | `POST /questions/:id/attempts` | Cùng key nhưng payload khác | `409 IDEMPOTENCY_CONFLICT` | Đã có test |
 | T-QUIZ-04 | `POST /questions/:id/attempts` | QuestionVersion không thuộc Question/mapping không còn hiện hành | `400 INVALID_INPUT`, `404 QUESTION_NOT_FOUND` hoặc `409 QUESTION_VERSION_OUTDATED` theo contract | Đã có test |
 | T-LEARN-01 | `GET /learner-state` | Chưa có lượt làm | Tất cả skill `insufficient_data` | Đã có test |
