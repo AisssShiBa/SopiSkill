@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   RefreshSession: 'RefreshSession',
+  IdempotencyKey: 'IdempotencyKey',
   Course: 'Course',
   Lesson: 'Lesson',
   Question: 'Question',
@@ -112,6 +113,21 @@ export const RefreshSessionScalarFieldEnum = {
 export type RefreshSessionScalarFieldEnum = (typeof RefreshSessionScalarFieldEnum)[keyof typeof RefreshSessionScalarFieldEnum]
 
 
+export const IdempotencyKeyScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  scope: 'scope',
+  key: 'key',
+  requestHash: 'requestHash',
+  statusCode: 'statusCode',
+  responseBody: 'responseBody',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt'
+} as const
+
+export type IdempotencyKeyScalarFieldEnum = (typeof IdempotencyKeyScalarFieldEnum)[keyof typeof IdempotencyKeyScalarFieldEnum]
+
+
 export const CourseScalarFieldEnum = {
   id: 'id',
   ownerId: 'ownerId',
@@ -157,6 +173,8 @@ export const QuestionVersionScalarFieldEnum = {
   prompt: 'prompt',
   options: 'options',
   answerKey: 'answerKey',
+  promptPayload: 'promptPayload',
+  answerPayload: 'answerPayload',
   explanation: 'explanation',
   createdAt: 'createdAt'
 } as const

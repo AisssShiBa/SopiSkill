@@ -199,6 +199,7 @@ export type UserWhereInput = {
   generationJobs?: Prisma.GenerationJobListRelationFilter
   tutorSessions?: Prisma.TutorSessionListRelationFilter
   tutorHintEvents?: Prisma.TutorHintEventListRelationFilter
+  idempotencyKeys?: Prisma.IdempotencyKeyListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -217,6 +218,7 @@ export type UserOrderByWithRelationInput = {
   generationJobs?: Prisma.GenerationJobOrderByRelationAggregateInput
   tutorSessions?: Prisma.TutorSessionOrderByRelationAggregateInput
   tutorHintEvents?: Prisma.TutorHintEventOrderByRelationAggregateInput
+  idempotencyKeys?: Prisma.IdempotencyKeyOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -238,6 +240,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   generationJobs?: Prisma.GenerationJobListRelationFilter
   tutorSessions?: Prisma.TutorSessionListRelationFilter
   tutorHintEvents?: Prisma.TutorHintEventListRelationFilter
+  idempotencyKeys?: Prisma.IdempotencyKeyListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -280,6 +283,7 @@ export type UserCreateInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -298,6 +302,7 @@ export type UserUncheckedCreateInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -316,6 +321,7 @@ export type UserUpdateInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -334,6 +340,7 @@ export type UserUncheckedUpdateInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -419,6 +426,20 @@ export type UserUpdateOneRequiredWithoutRefreshSessionsNestedInput = {
   upsert?: Prisma.UserUpsertWithoutRefreshSessionsInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRefreshSessionsInput, Prisma.UserUpdateWithoutRefreshSessionsInput>, Prisma.UserUncheckedUpdateWithoutRefreshSessionsInput>
+}
+
+export type UserCreateNestedOneWithoutIdempotencyKeysInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIdempotencyKeysInput, Prisma.UserUncheckedCreateWithoutIdempotencyKeysInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIdempotencyKeysInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutIdempotencyKeysNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIdempotencyKeysInput, Prisma.UserUncheckedCreateWithoutIdempotencyKeysInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIdempotencyKeysInput
+  upsert?: Prisma.UserUpsertWithoutIdempotencyKeysInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutIdempotencyKeysInput, Prisma.UserUpdateWithoutIdempotencyKeysInput>, Prisma.UserUncheckedUpdateWithoutIdempotencyKeysInput>
 }
 
 export type UserCreateNestedOneWithoutCoursesInput = {
@@ -548,6 +569,7 @@ export type UserCreateWithoutRefreshSessionsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRefreshSessionsInput = {
@@ -565,6 +587,7 @@ export type UserUncheckedCreateWithoutRefreshSessionsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRefreshSessionsInput = {
@@ -598,6 +621,7 @@ export type UserUpdateWithoutRefreshSessionsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshSessionsInput = {
@@ -612,6 +636,95 @@ export type UserUncheckedUpdateWithoutRefreshSessionsInput = {
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutUserNestedInput
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutUserNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
+  tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutIdempotencyKeysInput = {
+  id?: string
+  email: string
+  displayName?: string | null
+  passwordHash: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  courses?: Prisma.CourseCreateNestedManyWithoutOwnerInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  learningEvents?: Prisma.LearningEventCreateNestedManyWithoutUserInput
+  learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutUserInput
+  policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
+  tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
+  tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutIdempotencyKeysInput = {
+  id?: string
+  email: string
+  displayName?: string | null
+  passwordHash: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  courses?: Prisma.CourseUncheckedCreateNestedManyWithoutOwnerInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutUserInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutUserInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
+  tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutIdempotencyKeysInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutIdempotencyKeysInput, Prisma.UserUncheckedCreateWithoutIdempotencyKeysInput>
+}
+
+export type UserUpsertWithoutIdempotencyKeysInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutIdempotencyKeysInput, Prisma.UserUncheckedUpdateWithoutIdempotencyKeysInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutIdempotencyKeysInput, Prisma.UserUncheckedCreateWithoutIdempotencyKeysInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutIdempotencyKeysInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutIdempotencyKeysInput, Prisma.UserUncheckedUpdateWithoutIdempotencyKeysInput>
+}
+
+export type UserUpdateWithoutIdempotencyKeysInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  courses?: Prisma.CourseUpdateManyWithoutOwnerNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  learningEvents?: Prisma.LearningEventUpdateManyWithoutUserNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutUserNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
+  tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutIdempotencyKeysInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  courses?: Prisma.CourseUncheckedUpdateManyWithoutOwnerNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutUserNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutUserNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
@@ -632,6 +745,7 @@ export type UserCreateWithoutCoursesInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCoursesInput = {
@@ -649,6 +763,7 @@ export type UserUncheckedCreateWithoutCoursesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCoursesInput = {
@@ -682,6 +797,7 @@ export type UserUpdateWithoutCoursesInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCoursesInput = {
@@ -699,6 +815,7 @@ export type UserUncheckedUpdateWithoutCoursesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutQuizAttemptsInput = {
@@ -716,6 +833,7 @@ export type UserCreateWithoutQuizAttemptsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutQuizAttemptsInput = {
@@ -733,6 +851,7 @@ export type UserUncheckedCreateWithoutQuizAttemptsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutQuizAttemptsInput = {
@@ -766,6 +885,7 @@ export type UserUpdateWithoutQuizAttemptsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
@@ -783,6 +903,7 @@ export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutLearningEventsInput = {
@@ -800,6 +921,7 @@ export type UserCreateWithoutLearningEventsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutLearningEventsInput = {
@@ -817,6 +939,7 @@ export type UserUncheckedCreateWithoutLearningEventsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutLearningEventsInput = {
@@ -850,6 +973,7 @@ export type UserUpdateWithoutLearningEventsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLearningEventsInput = {
@@ -867,6 +991,7 @@ export type UserUncheckedUpdateWithoutLearningEventsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutLearnerSkillStatesInput = {
@@ -884,6 +1009,7 @@ export type UserCreateWithoutLearnerSkillStatesInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutLearnerSkillStatesInput = {
@@ -901,6 +1027,7 @@ export type UserUncheckedCreateWithoutLearnerSkillStatesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutLearnerSkillStatesInput = {
@@ -934,6 +1061,7 @@ export type UserUpdateWithoutLearnerSkillStatesInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLearnerSkillStatesInput = {
@@ -951,6 +1079,7 @@ export type UserUncheckedUpdateWithoutLearnerSkillStatesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPolicyDecisionsInput = {
@@ -968,6 +1097,7 @@ export type UserCreateWithoutPolicyDecisionsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPolicyDecisionsInput = {
@@ -985,6 +1115,7 @@ export type UserUncheckedCreateWithoutPolicyDecisionsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPolicyDecisionsInput = {
@@ -1018,6 +1149,7 @@ export type UserUpdateWithoutPolicyDecisionsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPolicyDecisionsInput = {
@@ -1035,6 +1167,7 @@ export type UserUncheckedUpdateWithoutPolicyDecisionsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutGenerationJobsInput = {
@@ -1052,6 +1185,7 @@ export type UserCreateWithoutGenerationJobsInput = {
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutGenerationJobsInput = {
@@ -1069,6 +1203,7 @@ export type UserUncheckedCreateWithoutGenerationJobsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutGenerationJobsInput = {
@@ -1102,6 +1237,7 @@ export type UserUpdateWithoutGenerationJobsInput = {
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGenerationJobsInput = {
@@ -1119,6 +1255,7 @@ export type UserUncheckedUpdateWithoutGenerationJobsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTutorSessionsInput = {
@@ -1136,6 +1273,7 @@ export type UserCreateWithoutTutorSessionsInput = {
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTutorSessionsInput = {
@@ -1153,6 +1291,7 @@ export type UserUncheckedCreateWithoutTutorSessionsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTutorSessionsInput = {
@@ -1186,6 +1325,7 @@ export type UserUpdateWithoutTutorSessionsInput = {
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTutorSessionsInput = {
@@ -1203,6 +1343,7 @@ export type UserUncheckedUpdateWithoutTutorSessionsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTutorHintEventsInput = {
@@ -1220,6 +1361,7 @@ export type UserCreateWithoutTutorHintEventsInput = {
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTutorHintEventsInput = {
@@ -1237,6 +1379,7 @@ export type UserUncheckedCreateWithoutTutorHintEventsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTutorHintEventsInput = {
@@ -1270,6 +1413,7 @@ export type UserUpdateWithoutTutorHintEventsInput = {
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTutorHintEventsInput = {
@@ -1287,6 +1431,7 @@ export type UserUncheckedUpdateWithoutTutorHintEventsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1304,6 +1449,7 @@ export type UserCountOutputType = {
   generationJobs: number
   tutorSessions: number
   tutorHintEvents: number
+  idempotencyKeys: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1316,6 +1462,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   generationJobs?: boolean | UserCountOutputTypeCountGenerationJobsArgs
   tutorSessions?: boolean | UserCountOutputTypeCountTutorSessionsArgs
   tutorHintEvents?: boolean | UserCountOutputTypeCountTutorHintEventsArgs
+  idempotencyKeys?: boolean | UserCountOutputTypeCountIdempotencyKeysArgs
 }
 
 /**
@@ -1391,6 +1538,13 @@ export type UserCountOutputTypeCountTutorHintEventsArgs<ExtArgs extends runtime.
   where?: Prisma.TutorHintEventWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountIdempotencyKeysArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IdempotencyKeyWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1408,6 +1562,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   generationJobs?: boolean | Prisma.User$generationJobsArgs<ExtArgs>
   tutorSessions?: boolean | Prisma.User$tutorSessionsArgs<ExtArgs>
   tutorHintEvents?: boolean | Prisma.User$tutorHintEventsArgs<ExtArgs>
+  idempotencyKeys?: boolean | Prisma.User$idempotencyKeysArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1449,6 +1604,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   generationJobs?: boolean | Prisma.User$generationJobsArgs<ExtArgs>
   tutorSessions?: boolean | Prisma.User$tutorSessionsArgs<ExtArgs>
   tutorHintEvents?: boolean | Prisma.User$tutorHintEventsArgs<ExtArgs>
+  idempotencyKeys?: boolean | Prisma.User$idempotencyKeysArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1466,6 +1622,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     generationJobs: Prisma.$GenerationJobPayload<ExtArgs>[]
     tutorSessions: Prisma.$TutorSessionPayload<ExtArgs>[]
     tutorHintEvents: Prisma.$TutorHintEventPayload<ExtArgs>[]
+    idempotencyKeys: Prisma.$IdempotencyKeyPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1877,6 +2034,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   generationJobs<T extends Prisma.User$generationJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$generationJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GenerationJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tutorSessions<T extends Prisma.User$tutorSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$tutorSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TutorSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tutorHintEvents<T extends Prisma.User$tutorHintEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$tutorHintEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TutorHintEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  idempotencyKeys<T extends Prisma.User$idempotencyKeysArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$idempotencyKeysArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IdempotencyKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2518,6 +2676,30 @@ export type User$tutorHintEventsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.TutorHintEventScalarFieldEnum | Prisma.TutorHintEventScalarFieldEnum[]
+}
+
+/**
+ * User.idempotencyKeys
+ */
+export type User$idempotencyKeysArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IdempotencyKey
+   */
+  select?: Prisma.IdempotencyKeySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IdempotencyKey
+   */
+  omit?: Prisma.IdempotencyKeyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IdempotencyKeyInclude<ExtArgs> | null
+  where?: Prisma.IdempotencyKeyWhereInput
+  orderBy?: Prisma.IdempotencyKeyOrderByWithRelationInput | Prisma.IdempotencyKeyOrderByWithRelationInput[]
+  cursor?: Prisma.IdempotencyKeyWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IdempotencyKeyScalarFieldEnum | Prisma.IdempotencyKeyScalarFieldEnum[]
 }
 
 /**

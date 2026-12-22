@@ -32,6 +32,9 @@ enum QuestionStatus {
 
 enum QuestionType {
   single_choice
+  blank
+  short
+  match
 
   @@map("question_type")
 }
@@ -117,6 +120,7 @@ model User {
   generationJobs     GenerationJob[]
   tutorSessions      TutorSession[]
   tutorHintEvents    TutorHintEvent[]
+  idempotencyKeys    IdempotencyKey[]
 
   @@map("users")
 }
@@ -135,6 +139,24 @@ model RefreshSession {
 
   @@index([userId, expiresAt])
   @@map("refresh_sessions")
+}
+
+model IdempotencyKey {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  scope        String   @db.VarChar(64)
+  key          String   @db.Uuid
+  requestHash  String   @map("request_hash") @db.VarChar(128)
+  statusCode   Int?     @map("status_code")
+  responseBody Json?    @map("response_body") @db.JsonB
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, scope, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
 }
 
 // ============================================================
@@ -197,15 +219,17 @@ model Question {
 // options JSONB: [{"id":"option-a","text":"..."}, ...]
 // answerKey is PRIVATE; only backend grading may read it.
 model QuestionVersion {
-  id            String       @id @default(uuid()) @db.Uuid
-  questionId    String       @map("question_id") @db.Uuid
-  versionNumber Int          @map("version_number")
-  type          QuestionType @default(single_choice)
-  prompt        String       @db.Text
-  options       Json         @db.JsonB
-  answerKey     String       @map("answer_key") @db.VarChar(128)
-  explanation   String?      @db.Text
-  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  id             String       @id @default(uuid()) @db.Uuid
+  questionId     String       @map("question_id") @db.Uuid
+  versionNumber  Int          @map("version_number")
+  type           QuestionType @default(single_choice)
+  prompt         String       @db.Text
+  options        Json         @db.JsonB
+  answerKey      String       @map("answer_key") @db.VarChar(128)
+  promptPayload  Json?        @map("prompt_payload") @db.JsonB
+  answerPayload  Json?        @map("answer_payload") @db.JsonB
+  explanation    String?      @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   question        Question         @relation(fields: [questionId], references: [id], onDelete: Restrict)
   skillMappings   QuestionSkill[]

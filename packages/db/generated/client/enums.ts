@@ -31,7 +31,10 @@ export type QuestionStatus = (typeof QuestionStatus)[keyof typeof QuestionStatus
 
 
 export const QuestionType = {
-  single_choice: 'single_choice'
+  single_choice: 'single_choice',
+  blank: 'blank',
+  short: 'short',
+  match: 'match'
 } as const
 
 export type QuestionType = (typeof QuestionType)[keyof typeof QuestionType]

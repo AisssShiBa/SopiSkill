@@ -28,6 +28,11 @@ export type User = Prisma.UserModel
  */
 export type RefreshSession = Prisma.RefreshSessionModel
 /**
+ * Model IdempotencyKey
+ * 
+ */
+export type IdempotencyKey = Prisma.IdempotencyKeyModel
+/**
  * Model Course
  * 
  */
