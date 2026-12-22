@@ -121,8 +121,53 @@ model User {
   tutorSessions      TutorSession[]
   tutorHintEvents    TutorHintEvent[]
   idempotencyKeys    IdempotencyKey[]
+  stats              UserStats?
+  milestones         UserMilestone[]
+  notifications      Notification[]
 
   @@map("users")
+}
+
+model UserStats {
+  userId         String    @id @map("user_id") @db.Uuid
+  totalXp        Int       @default(0) @map("total_xp")
+  streakDays     Int       @default(0) @map("streak_days")
+  lastActiveDate DateTime? @map("last_active_date") @db.Date
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("user_stats")
+}
+
+model UserMilestone {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  milestoneCode String   @map("milestone_code") @db.VarChar(64)
+  earnedAt      DateTime @default(now()) @map("earned_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, milestoneCode])
+  @@index([userId])
+  @@map("user_milestones")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  kind      String    @db.VarChar(32)
+  title     String    @db.VarChar(200)
+  body      String    @db.Text
+  actionUrl String?   @map("action_url") @db.VarChar(500)
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@map("notifications")
 }
 
 // Refresh token is stored only as a server-side hash, never plaintext.

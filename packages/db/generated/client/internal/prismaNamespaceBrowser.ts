@@ -52,6 +52,9 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  UserStats: 'UserStats',
+  UserMilestone: 'UserMilestone',
+  Notification: 'Notification',
   RefreshSession: 'RefreshSession',
   IdempotencyKey: 'IdempotencyKey',
   Course: 'Course',
@@ -98,6 +101,41 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const UserStatsScalarFieldEnum = {
+  userId: 'userId',
+  totalXp: 'totalXp',
+  streakDays: 'streakDays',
+  lastActiveDate: 'lastActiveDate',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserStatsScalarFieldEnum = (typeof UserStatsScalarFieldEnum)[keyof typeof UserStatsScalarFieldEnum]
+
+
+export const UserMilestoneScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  milestoneCode: 'milestoneCode',
+  earnedAt: 'earnedAt'
+} as const
+
+export type UserMilestoneScalarFieldEnum = (typeof UserMilestoneScalarFieldEnum)[keyof typeof UserMilestoneScalarFieldEnum]
+
+
+export const NotificationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  kind: 'kind',
+  title: 'title',
+  body: 'body',
+  actionUrl: 'actionUrl',
+  readAt: 'readAt',
+  createdAt: 'createdAt'
+} as const
+
+export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
 
 
 export const RefreshSessionScalarFieldEnum = {

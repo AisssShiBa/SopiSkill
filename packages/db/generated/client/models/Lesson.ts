@@ -481,14 +481,6 @@ export type LessonUncheckedUpdateManyWithoutCourseNestedInput = {
   deleteMany?: Prisma.LessonScalarWhereInput | Prisma.LessonScalarWhereInput[]
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type LessonCreateNestedOneWithoutQuestionsInput = {
   create?: Prisma.XOR<Prisma.LessonCreateWithoutQuestionsInput, Prisma.LessonUncheckedCreateWithoutQuestionsInput>
   connectOrCreate?: Prisma.LessonCreateOrConnectWithoutQuestionsInput
