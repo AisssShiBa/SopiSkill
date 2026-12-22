@@ -67,6 +67,7 @@ async function cleanupGeneratedData(): Promise<void> {
 
     if (userIds.length > 0) {
         await prisma.$transaction([
+            prisma.idempotencyKey.deleteMany({ where: { userId: { in: userIds } } }),
             prisma.refreshSession.deleteMany({ where: { userId: { in: userIds } } }),
             prisma.user.deleteMany({ where: { id: { in: userIds } } }),
         ]);

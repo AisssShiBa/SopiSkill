@@ -7,6 +7,7 @@ import {
 } from "@sopiskill/shared";
 
 import { AppError, formatZodIssues } from "../lib/errors.js";
+import { runIdempotentOperation } from "../services/idempotency.service.js";
 import { submitQuizAttempt } from "../services/quiz-attempt.service.js";
 
 export async function submitQuizAttemptHandler(req: Request, res: Response): Promise<void> {
@@ -34,20 +35,33 @@ export async function submitQuizAttemptHandler(req: Request, res: Response): Pro
         );
     }
 
-    if (!("selectedOptionId" in body.data)) {
-        throw new AppError(
-            422,
-            "MULTI_TYPE_QUIZ_NOT_IMPLEMENTED",
-            "Chấm câu hỏi blank, short và match thuộc task W8-BE-MULTI-GEN",
-        );
-    }
-
-    const { status, result } = await submitQuizAttempt({
-        questionVersionId: body.data.questionVersionId.toLowerCase(),
-        selectedOptionId: body.data.selectedOptionId,
+    const { statusCode, body: responseBody } = await runIdempotentOperation({
         userId: req.auth.userId,
-        questionId: questionId.data.toLowerCase(),
-        idempotencyKey: idempotencyKey.data.toLowerCase(),
+        scope: "QUIZ_ATTEMPT",
+        key: idempotencyKey.data.toLowerCase(),
+        replayStatusCode: 200,
+        payload: {
+            questionId: questionId.data.toLowerCase(),
+            questionVersionId: body.data.questionVersionId.toLowerCase(),
+            ...("selectedOptionId" in body.data
+                ? { selectedOptionId: body.data.selectedOptionId }
+                : { answer: body.data.answer }),
+        },
+        execute: async () => {
+            const { status, result } = await submitQuizAttempt({
+                questionVersionId: body.data.questionVersionId.toLowerCase(),
+                ...("selectedOptionId" in body.data
+                    ? { selectedOptionId: body.data.selectedOptionId }
+                    : { answer: body.data.answer }),
+                userId: req.auth!.userId,
+                questionId: questionId.data.toLowerCase(),
+                idempotencyKey: idempotencyKey.data.toLowerCase(),
+            });
+            return {
+                statusCode: status,
+                body: submitAttemptResponseSchema.parse({ data: result }),
+            };
+        },
     });
-    res.status(status).json(submitAttemptResponseSchema.parse({ data: result }));
+    res.status(statusCode).json(responseBody);
 }

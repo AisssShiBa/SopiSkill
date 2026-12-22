@@ -19,6 +19,9 @@ describe("W7-TUTOR-LLM: Tutor, Progress, DisplayName & Blocks", () => {
 
     afterAll(async () => {
         if (createdUserIds.length > 0) {
+            await prisma.idempotencyKey.deleteMany({
+                where: { userId: { in: createdUserIds } },
+            });
             await prisma.tutorHintEvent.deleteMany({
                 where: { userId: { in: createdUserIds } },
             });

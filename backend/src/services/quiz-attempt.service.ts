@@ -1,4 +1,9 @@
-import { optionPublicSchema, type SubmitAttemptResult } from "@sopiskill/shared";
+import { createHash } from "node:crypto";
+import {
+    correctAnswerSchema,
+    optionPublicSchema,
+    type SubmitAttemptResult,
+} from "@sopiskill/shared";
 
 import { AppError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
@@ -6,12 +11,74 @@ import { updateLearnerSkillState } from "./learner-state.service.js";
 import { saveNextAction } from "./next-action.service.js";
 import { getCurrentApprovedMapping } from "./skill-mapping.service.js";
 
+type StructuredAnswer =
+    | { type: "blank"; values: string[] }
+    | { type: "short"; text: string }
+    | { type: "match"; pairs: Array<{ leftId: string; rightId: string }> };
+
 interface QuizSubmission {
     questionVersionId: string;
-    selectedOptionId: string;
+    selectedOptionId?: string;
+    answer?: StructuredAnswer;
     userId: string;
     questionId: string;
     idempotencyKey: string;
+}
+
+function encodeSubmissionKey(input: QuizSubmission): string {
+    if (input.selectedOptionId !== undefined) {
+        return input.selectedOptionId;
+    }
+    const digest = createHash("sha256")
+        .update(JSON.stringify(input.answer ?? null))
+        .digest("hex")
+        .slice(0, 32);
+    return `${input.answer?.type ?? "multi"}:${digest}`;
+}
+
+function gradeStructuredAnswer(
+    questionType: string,
+    answerPayloadRaw: unknown,
+    answer: StructuredAnswer,
+): boolean {
+    if (questionType !== answer.type) {
+        throw new AppError(422, "QUESTION_TYPE_MISMATCH", "Loại câu trả lời không khớp với câu hỏi");
+    }
+    const parsed = correctAnswerSchema.safeParse(answerPayloadRaw);
+    if (!parsed.success || parsed.data.type !== answer.type) {
+        throw new Error(`Invalid answerPayload for ${questionType} question`);
+    }
+
+    if (answer.type === "blank" && parsed.data.type === "blank") {
+        if (answer.values.length !== parsed.data.answers.length) {
+            return false;
+        }
+        return parsed.data.answers.every((acceptedList, idx) => {
+            const userVal = answer.values[idx]?.trim().toLowerCase() ?? "";
+            return acceptedList.some((acc) => acc.trim().toLowerCase() === userVal);
+        });
+    }
+
+    if (answer.type === "short" && parsed.data.type === "short") {
+        return (
+            answer.text.trim().toLowerCase() ===
+            parsed.data.text.trim().toLowerCase()
+        );
+    }
+
+    if (answer.type === "match" && parsed.data.type === "match") {
+        if (answer.pairs.length !== parsed.data.pairs.length) {
+            return false;
+        }
+        const expectedMap = new Map(
+            parsed.data.pairs.map((p) => [p.leftId, p.rightId]),
+        );
+        return answer.pairs.every(
+            (p) => expectedMap.get(p.leftId) === p.rightId,
+        );
+    }
+
+    return false;
 }
 
 interface QuizSubmissionResult {
@@ -66,10 +133,11 @@ function toSubmissionResult(attempt: StoredAttempt): SubmitAttemptResult {
 }
 
 function replayAttempt(input: QuizSubmission, attempt: StoredAttempt): QuizSubmissionResult {
+    const submissionKey = encodeSubmissionKey(input);
     if (
         attempt.questionVersion.questionId !== input.questionId ||
         attempt.questionVersionId !== input.questionVersionId ||
-        attempt.selectedOptionId !== input.selectedOptionId
+        attempt.selectedOptionId !== submissionKey
     ) {
         throw new AppError(409, "IDEMPOTENCY_CONFLICT", "Mã lần nộp đã được dùng cho nội dung khác");
     }
@@ -78,7 +146,8 @@ function replayAttempt(input: QuizSubmission, attempt: StoredAttempt): QuizSubmi
 }
 
 function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResult> {
-    const { userId, questionId, questionVersionId, idempotencyKey, selectedOptionId } = input;
+    const submissionKey = encodeSubmissionKey(input);
+    const { userId, questionId, questionVersionId, idempotencyKey } = input;
 
     return prisma.$transaction(async (tx) => {
         // Retry đọc lượt nộp cũ kể cả khi mapping hiện hành đã đổi.
@@ -126,19 +195,34 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
             throw new Error(`Invalid skill links for question version ${questionVersionId} in mapping ${mapping.id}`);
         }
 
-        const optionIds = new Set(optionsSchema.parse(version.options).map(({ id }) => id));
-        if (!optionIds.has(version.answerKey)) {
-            throw new Error(`Answer key is missing from the options of question version ${questionVersionId}`);
-        }
-        if (!optionIds.has(selectedOptionId)) {
-            throw new AppError(422, "OPTION_NOT_IN_QUESTION", "Lựa chọn không thuộc câu hỏi");
+        let isCorrect: boolean;
+        if (input.selectedOptionId !== undefined) {
+            const optionIds = new Set(optionsSchema.parse(version.options).map(({ id }) => id));
+            if (!optionIds.has(version.answerKey)) {
+                throw new Error(`Answer key is missing from the options of question version ${questionVersionId}`);
+            }
+            if (!optionIds.has(input.selectedOptionId)) {
+                throw new AppError(422, "OPTION_NOT_IN_QUESTION", "Lựa chọn không thuộc câu hỏi");
+            }
+            isCorrect = input.selectedOptionId === version.answerKey;
+        } else if (input.answer !== undefined) {
+            const qvFull = await tx.questionVersion.findUnique({
+                where: { id: questionVersionId },
+                select: { type: true, answerPayload: true },
+            });
+            if (!qvFull) {
+                throw new AppError(404, "QUESTION_VERSION_NOT_FOUND", "Không tìm thấy phiên bản câu hỏi");
+            }
+            isCorrect = gradeStructuredAnswer(qvFull.type, qvFull.answerPayload, input.answer);
+        } else {
+            throw new AppError(400, "INVALID_INPUT", "Thiếu đáp án nộp bài");
         }
 
         const evidence = {
             userId,
             questionVersionId,
             mappingVersionId: mapping.id,
-            isCorrect: selectedOptionId === version.answerKey,
+            isCorrect,
             // Tutor chưa phát hành hint cho từng lượt nộp trong giai đoạn này.
             hintsUsed: 0,
         };
@@ -147,7 +231,7 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
             data: {
                 ...evidence,
                 idempotencyKey,
-                selectedOptionId,
+                selectedOptionId: submissionKey,
                 learningEvent: { create: { ...evidence, skillId } },
             },
             select: attemptSelect,

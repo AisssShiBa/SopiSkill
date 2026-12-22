@@ -11,6 +11,7 @@ import {
     getTutorSessionDetail,
     sendTutorMessage,
 } from "../services/tutor.service.js";
+import { runIdempotentOperation } from "../services/idempotency.service.js";
 
 export const tutorRouter = Router();
 
@@ -86,16 +87,30 @@ tutorRouter.post(
                 throw new AppError(400, "INVALID_INPUT", "Invalid message payload");
             }
 
-            const result = await sendTutorMessage({
+            const { statusCode, body } = await runIdempotentOperation({
                 userId: req.auth!.userId,
-                sessionId: sessionIdParsed.data,
-                idempotencyKey: idempotencyKeyParsed.data,
-                content: bodyParsed.data.content,
-                lessonId: bodyParsed.data.lessonId,
-                questionVersionId: bodyParsed.data.questionVersionId,
+                scope: "TUTOR_MESSAGE",
+                key: idempotencyKeyParsed.data,
+                payload: {
+                    sessionId: sessionIdParsed.data,
+                    content: bodyParsed.data.content,
+                    lessonId: bodyParsed.data.lessonId ?? null,
+                    questionVersionId: bodyParsed.data.questionVersionId ?? null,
+                },
+                execute: async () => {
+                    const result = await sendTutorMessage({
+                        userId: req.auth!.userId,
+                        sessionId: sessionIdParsed.data,
+                        idempotencyKey: idempotencyKeyParsed.data,
+                        content: bodyParsed.data.content,
+                        lessonId: bodyParsed.data.lessonId,
+                        questionVersionId: bodyParsed.data.questionVersionId,
+                    });
+                    return { statusCode: 200, body: { data: result } };
+                },
             });
 
-            res.status(200).json({ data: result });
+            res.status(statusCode).json(body);
         } catch (err) {
             next(err);
         }
