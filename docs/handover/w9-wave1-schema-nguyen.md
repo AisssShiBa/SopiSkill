@@ -121,6 +121,7 @@ ON DELETE RESTRICT ON UPDATE CASCADE;
 | `npm run lint -w frontend` | PASS |
 | `npm test -w backend -- --no-file-parallelism` trên `sopiskill_test` | PASS, 33 file, 182 test; 4 file skipped, 30 todo |
 | Test Prisma W9 isolation | PASS, 1 file, 4 test |
+| Nhật ký full regression | [regression-log.md](../evidence/w9-wave1-schema/regression-log.md) |
 
 ## Thử nghiệm đỏ
 
