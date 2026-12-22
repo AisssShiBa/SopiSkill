@@ -9,6 +9,7 @@ export type AuthContextValue = {
   login: (credentials: AuthCredentials) => Promise<void>
   register: (credentials: AuthCredentials) => Promise<void>
   logout: () => Promise<void>
+  updateDisplayName: (displayName: string) => Promise<UserPublicDTO>
   rememberRequestedPath: (path: string) => void
   consumeRequestedPath: () => string
 }

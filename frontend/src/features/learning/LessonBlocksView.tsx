@@ -1,9 +1,20 @@
 import { useState } from 'react'
 import type { LessonDetailDTO } from '@sopiskill/shared'
+import { FunctionPlotSvg, type FunctionPlotSpec } from '../../shared/ui/FunctionPlotSvg'
 import { MathText } from '../../shared/ui/MathText'
 import { Progress } from '../../shared/ui/primitives'
 
-type LessonBlocks = NonNullable<LessonDetailDTO['blocks']>
+export type CodeExampleBlock = {
+  title: string
+  language: string
+  code: string
+  caption?: string
+}
+
+export type ExtendedLessonBlocks = NonNullable<LessonDetailDTO['blocks']> & {
+  codeExamples?: CodeExampleBlock[]
+  plots?: FunctionPlotSpec[]
+}
 
 function renderParagraphs(body: string) {
   const paragraphs = body
@@ -22,7 +33,66 @@ function renderParagraphs(body: string) {
   ))
 }
 
-function TakeawayAndTerms({ blocks }: { blocks: LessonBlocks }) {
+function CodeExampleCard({ example }: { example: CodeExampleBlock }) {
+  const [copied, setCopied] = useState(false)
+
+  async function handleCopy() {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return
+    try {
+      await navigator.clipboard.writeText(example.code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Ignore clipboard permission failures.
+    }
+  }
+
+  return (
+    <section className="card preview-stack">
+      <div className="preview-row">
+        <div className="preview-chips">
+          <strong>{example.title}</strong>
+          <span className="pill">{example.language}</span>
+        </div>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { void handleCopy() }}>
+          {copied ? 'Đã sao chép' : 'Sao chép'}
+        </button>
+      </div>
+      <pre className="code-block">
+        <code>{example.code}</code>
+      </pre>
+      {example.caption && <p className="caption muted">{example.caption}</p>}
+    </section>
+  )
+}
+
+function InteractiveMediaSection({ blocks }: { blocks: ExtendedLessonBlocks }) {
+  const codeExamples = blocks.codeExamples ?? []
+  const plots = blocks.plots ?? []
+
+  return (
+    <div className="preview-stack">
+      {codeExamples.length > 0 && (
+        <section className="preview-stack" aria-label="Ví dụ mã nguồn">
+          <h3>Ví dụ mã nguồn ({codeExamples.length})</h3>
+          {codeExamples.map((example, index) => (
+            <CodeExampleCard key={`${example.title}-${index}`} example={example} />
+          ))}
+        </section>
+      )}
+      {plots.length > 0 && (
+        <section className="preview-stack" aria-label="Đồ thị minh họa">
+          <h3>Đồ thị tương tác ({plots.length})</h3>
+          {plots.map((plot, index) => (
+            <FunctionPlotSvg key={`${plot.title}-${index}`} plot={plot} />
+          ))}
+        </section>
+      )}
+    </div>
+  )
+}
+
+function TakeawayAndTerms({ blocks }: { blocks: ExtendedLessonBlocks }) {
   return (
     <div className="preview-stack">
       <section className="preview-takeaway" aria-label="Ghi nhớ nhanh">
@@ -47,15 +117,28 @@ function TakeawayAndTerms({ blocks }: { blocks: LessonBlocks }) {
   )
 }
 
-export function LessonBlocksView({ blocks }: { blocks: LessonBlocks }) {
+export function LessonBlocksView({ blocks }: { blocks: ExtendedLessonBlocks }) {
   const [step, setStep] = useState(0)
   const [showAll, setShowAll] = useState(false)
 
-  const totalSteps = blocks.sections.length + 1
+  const hasInteractiveMedia =
+    (blocks.codeExamples?.length ?? 0) > 0 || (blocks.plots?.length ?? 0) > 0
+  const mediaStepIndex = hasInteractiveMedia ? blocks.sections.length : -1
+  const summaryStepIndex = blocks.sections.length + (hasInteractiveMedia ? 1 : 0)
+  const totalSteps = summaryStepIndex + 1
+
   const currentStep = Math.min(step, totalSteps - 1)
-  const isSummaryStep = currentStep === blocks.sections.length
-  const currentSection = !isSummaryStep ? blocks.sections[currentStep] : null
+  const isMediaStep = hasInteractiveMedia && currentStep === mediaStepIndex
+  const isSummaryStep = currentStep === summaryStepIndex
+  const currentSection = !isMediaStep && !isSummaryStep ? blocks.sections[currentStep] : null
   const percent = Math.round(((currentStep + 1) / totalSteps) * 100)
+
+  const nextLabel =
+    currentStep === summaryStepIndex - 1
+      ? 'Xem ghi nhớ & thuật ngữ'
+      : hasInteractiveMedia && currentStep === mediaStepIndex - 1
+        ? 'Xem mã nguồn & đồ thị'
+        : 'Bước tiếp theo'
 
   return (
     <section className="preview-stack" aria-label="Nội dung bài học theo từng bước">
@@ -84,6 +167,7 @@ export function LessonBlocksView({ blocks }: { blocks: LessonBlocks }) {
                 {renderParagraphs(section.body)}
               </section>
             ))}
+            {hasInteractiveMedia && <InteractiveMediaSection blocks={blocks} />}
             <TakeawayAndTerms blocks={blocks} />
           </div>
         ) : (
@@ -93,6 +177,8 @@ export function LessonBlocksView({ blocks }: { blocks: LessonBlocks }) {
                 <h2>{currentSection.heading}</h2>
                 {renderParagraphs(currentSection.body)}
               </section>
+            ) : isMediaStep ? (
+              <InteractiveMediaSection blocks={blocks} />
             ) : (
               <TakeawayAndTerms blocks={blocks} />
             )}
@@ -112,7 +198,7 @@ export function LessonBlocksView({ blocks }: { blocks: LessonBlocks }) {
                 disabled={currentStep >= totalSteps - 1}
                 onClick={() => setStep(prev => Math.min(totalSteps - 1, prev + 1))}
               >
-                {currentStep === blocks.sections.length - 1 ? 'Xem ghi nhớ & thuật ngữ' : 'Bước tiếp theo'}
+                {nextLabel}
               </button>
             </nav>
           </div>

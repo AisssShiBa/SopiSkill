@@ -1,16 +1,17 @@
+import * as z from 'zod'
 import {
   courseSkillGraphResponseSchema,
+  dataResponseSchema,
   learnerStateResponseSchema,
   nextActionResponseSchema,
   questionListResponseSchema,
   submitAttemptRequestSchema,
-  submitAttemptResponseSchema,
+  submitAttemptResultSchema,
   type CourseSkillGraphDTO,
   type LearnerStateDTO,
   type PolicyDecisionDTO,
   type QuestionPublicDTO,
   type SubmitAttemptRequest,
-  type SubmitAttemptResult,
 } from '@sopiskill/shared'
 import { listCourses, listLessons } from '../courses/api'
 import { ApiError, request } from '../../shared/api/client'
@@ -77,15 +78,31 @@ export async function loadLessonQuestions(lessonId: string): Promise<QuestionPub
   return data
 }
 
+const keyPointCheckSchema = z.strictObject({
+  label: z.string().min(1),
+  matched: z.boolean(),
+})
+
+const wave1SubmitAttemptResultSchema = submitAttemptResultSchema.safeExtend({
+  attemptNumber: z.number().int().min(1).optional(),
+  solutionRevealed: z.boolean().optional(),
+  misconceptionCode: z.string().min(1).nullable().optional(),
+  keyPointChecks: z.array(keyPointCheckSchema).optional(),
+})
+
+const wave1SubmitAttemptResponseSchema = dataResponseSchema(wave1SubmitAttemptResultSchema)
+
+export type Wave1SubmitAttemptResult = z.infer<typeof wave1SubmitAttemptResultSchema>
+
 export async function submitQuestionAttempt(
   questionId: string,
   input: SubmitAttemptRequest,
   idempotencyKey: string,
-): Promise<SubmitAttemptResult> {
+): Promise<Wave1SubmitAttemptResult> {
   const parsedBody = submitAttemptRequestSchema.parse(input)
   const { data } = await request(
     `/questions/${encodeURIComponent(questionId)}/attempts`,
-    submitAttemptResponseSchema,
+    wave1SubmitAttemptResponseSchema,
     {
       method: 'POST',
       auth: true,

@@ -1,9 +1,14 @@
-import type { ReactNode } from 'react'
-import demo from '../handoff/demo.json'
-import Icon, { type IconName } from '../handoff/Icon'
-import { Brand } from '../shared/ui/primitives'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { UserPublicDTO } from '@sopiskill/shared'
+import Icon, { type IconName } from '../handoff/Icon'
+import {
+  loadMeStats,
+  loadNotifications,
+  NOTIFICATIONS_UPDATED_EVENT,
+  type MeStatsDTO,
+} from '../features/profile/api'
 import { resolveUserAvatar, resolveUserDisplayName } from '../shared/auth/displayName'
+import { Brand } from '../shared/ui/primitives'
 
 export type Overlay = 'tutor' | 'globalTutor' | 'glossary' | 'notifications' | 'avatar'
 
@@ -24,6 +29,30 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open,
   open: (overlay: Overlay) => void
   user: UserPublicDTO | null
 }) {
+  const [stats, setStats] = useState<MeStatsDTO | null>(null)
+  const [unreadCount, setUnreadCount] = useState(0)
+
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+
+    const refreshSidebarData = () => {
+      loadMeStats()
+        .then(data => { if (!cancelled) setStats(data) })
+        .catch(() => { /* Graceful fallback when /me/stats is unavailable. */ })
+      loadNotifications(1)
+        .then(inbox => { if (!cancelled) setUnreadCount(inbox.unreadCount) })
+        .catch(() => { /* Graceful fallback when /notifications is unavailable. */ })
+    }
+
+    refreshSidebarData()
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, refreshSidebarData)
+    return () => {
+      cancelled = true
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, refreshSidebarData)
+    }
+  }, [user, pathname])
+
   const active = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
   const navLinks = (compact = false) => navigation.map(item =>
     <a key={item.href} className={(compact ? 'tab-cell' : 'nav-row') + (active(item.href) ? ' is-active' : '')} href={item.href} aria-current={active(item.href) ? 'page' : undefined}><span className={compact ? 'tab-glyph' : 'nav-glyph'}><Icon name={item.icon} /></span>{compact ? item.compact : item.label}</a>,
@@ -35,10 +64,25 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open,
       <Brand />
       <nav className="side-nav-group" aria-label="Điều hướng chính">{navLinks()}
         <button className="nav-row" onClick={() => open('globalTutor')}><span className="nav-glyph"><Icon name="chat" /></span>Hỏi Sopi</button>
-        <button className="nav-row" onClick={() => open('notifications')}><span className="nav-glyph"><Icon name="bell" /></span>Thông báo<span className="preview-unread">{demo.notificationInbox.unreadCount}</span></button>
+        <button className="nav-row" onClick={() => open('notifications')}>
+          <span className="nav-glyph"><Icon name="bell" /></span>
+          Thông báo
+          {unreadCount > 0 && <span className="preview-unread">{unreadCount}</span>}
+        </button>
       </nav>
       <div className="nav-spacer" />
-      <div className="side-nav-footer"><div className="card preview-side-user"><a href="/profile" className="preview-user-name"><span>{avatar}</span>{displayName}</a><span className="caption muted">Hoạt động xem thử</span><div className="preview-chips"><span className="pill"><Icon name="flame" size={15} /> {demo.meStats.streakDays} ngày</span><span className="pill"><Icon name="bolt" size={15} /> {demo.meStats.xp} XP</span></div></div>
+      <div className="side-nav-footer">
+        <div className="card preview-side-user">
+          <a href="/profile" className="preview-user-name"><span>{avatar}</span>{displayName}</a>
+          {stats ? (
+            <div className="preview-chips">
+              <span className="pill"><Icon name="flame" size={15} /> {stats.streakDays} ngày</span>
+              <span className="pill"><Icon name="bolt" size={15} /> {stats.totalXp} XP</span>
+            </div>
+          ) : (
+            <span className="caption muted">Hồ sơ học tập</span>
+          )}
+        </div>
         <button className="nav-row" onClick={toggleTheme}><span className="nav-glyph"><Icon name={dark ? 'sun' : 'moon'} /></span>{dark ? 'Chế độ sáng' : 'Chế độ tối'}</button><a className="nav-row" href="/settings"><span className="nav-glyph"><Icon name="settings" /></span>Cài đặt</a>
       </div>
     </aside>}

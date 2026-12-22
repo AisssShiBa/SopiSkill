@@ -5,6 +5,12 @@ import { listCourses } from '../features/courses/api'
 import { generateIdempotencyKey } from '../features/learning/api'
 import type { TutorContext } from '../features/learning/CourseLesson'
 import {
+  isNotificationRead,
+  loadNotifications,
+  markAllNotificationsRead,
+  type NotificationItemDTO,
+} from '../features/profile/api'
+import {
   createOrResumeTutorSession,
   formatTutorError,
   loadTutorSession,
@@ -12,6 +18,7 @@ import {
   type TutorMessageDTO,
   type TutorSessionDTO,
 } from '../features/tutor/api'
+import { ApiError } from '../shared/api/client'
 import { Dialog } from '../shared/ui/primitives'
 import { MathText } from '../shared/ui/MathText'
 import type { Overlay } from './AppFrame'
@@ -306,6 +313,98 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
   )
 }
 
+function NotificationInbox({ onNavigate }: { onNavigate: () => void }) {
+  const [state, setState] = useState<{
+    loaded: boolean
+    items: NotificationItemDTO[]
+    error: string | null
+  }>({ loaded: false, items: [], error: null })
+  const [marking, setMarking] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    loadNotifications(1)
+      .then(inbox => {
+        if (!cancelled) setState({ loaded: true, items: inbox.items, error: null })
+      })
+      .catch(error => {
+        if (!cancelled) {
+          setState({
+            loaded: true,
+            items: [],
+            error: error instanceof ApiError ? error.message : 'Chưa tải được hộp thư thông báo.',
+          })
+        }
+      })
+    return () => { cancelled = true }
+  }, [])
+
+  const unreadCount = state.items.filter(item => !isNotificationRead(item)).length
+
+  async function handleReadAll() {
+    if (marking || unreadCount === 0) return
+    setMarking(true)
+    setActionError(null)
+    try {
+      await markAllNotificationsRead()
+      const now = new Date().toISOString()
+      setState(prev => ({
+        ...prev,
+        items: prev.items.map(item => ({ ...item, read: true, readAt: item.readAt ?? now })),
+      }))
+    } catch (error) {
+      setActionError(error instanceof ApiError ? error.message : 'Chưa đánh dấu đã đọc được.')
+    } finally {
+      setMarking(false)
+    }
+  }
+
+  if (!state.loaded) {
+    return <p className="muted" role="status">Đang tải thông báo…</p>
+  }
+
+  if (state.error) {
+    return <p className="card card-wrong" role="alert">{state.error}</p>
+  }
+
+  return (
+    <section className="preview-stack">
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => { void handleReadAll() }}
+        disabled={marking || unreadCount === 0}
+      >
+        {marking ? 'Đang cập nhật…' : unreadCount === 0 ? 'Đã đánh dấu tất cả' : 'Đánh dấu tất cả đã đọc'}
+      </button>
+      {actionError && <p className="card card-wrong" role="alert">{actionError}</p>}
+      {state.items.length === 0 ? (
+        <p className="card muted">Bạn chưa có thông báo nào.</p>
+      ) : (
+        state.items.map(item => {
+          const unread = !isNotificationRead(item)
+          const content = (
+            <>
+              <strong>{unread ? '• ' : ''}{item.title}</strong>
+              <p className="muted">{item.body}</p>
+            </>
+          )
+          return item.actionUrl ? (
+            <a className="card preview-stack" key={item.id} href={item.actionUrl} onClick={onNavigate}>
+              {content}
+            </a>
+          ) : (
+            <article className="card preview-stack" key={item.id}>
+              {content}
+            </article>
+          )
+        })
+      )}
+    </section>
+  )
+}
+
 export function Overlays({
   overlay,
   close,
@@ -317,7 +416,6 @@ export function Overlays({
   user: UserPublicDTO
   tutorContext?: TutorContext
 }) {
-  const [readAll, setReadAll] = useState(false)
   const [avatar, setAvatar] = useState(() => readPreviewAvatar(user.id) || '★')
   return (
     <Dialog title={titles[overlay]} onClose={close} dock={overlay === 'tutor'}>
@@ -336,23 +434,7 @@ export function Overlays({
       {(overlay === 'tutor' || overlay === 'globalTutor') && (
         <Tutor global={overlay === 'globalTutor'} context={tutorContext} />
       )}
-      {overlay === 'notifications' && (
-        <section className="preview-stack">
-          <button
-            className="btn btn-secondary"
-            onClick={() => setReadAll(true)}
-            disabled={readAll}
-          >
-            {readAll ? 'Đã đánh dấu tất cả' : 'Đánh dấu tất cả đã đọc'}
-          </button>
-          {demo.notificationInbox.items.map(item => (
-            <a className="card preview-stack" key={item.id} href={item.actionUrl}>
-              <strong>{!readAll && !item.read ? '• ' : ''}{item.title}</strong>
-              <p className="muted">{item.body}</p>
-            </a>
-          ))}
-        </section>
-      )}
+      {overlay === 'notifications' && <NotificationInbox onNavigate={close} />}
       {overlay === 'avatar' && (
         <div className="preview-stack">
           <div className="preview-chips">

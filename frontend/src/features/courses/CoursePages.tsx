@@ -7,12 +7,12 @@ import type {
   LearnerStateDTO,
   LessonSummaryDTO,
 } from '@sopiskill/shared'
-import demo from '../../handoff/demo.json'
 import Icon from '../../handoff/Icon'
 import { useAuth } from '../auth/auth-context'
 import { resolveUserDisplayName } from '../../shared/auth/displayName'
 import { AdaptiveRecommendationPanel } from '../learning/AdaptiveOverview'
 import { loadCourseAdaptiveOverview } from '../learning/api'
+import { loadMeStats, type WeekActivityDayDTO } from '../profile/api'
 import { listCourses, loadCourse } from './api'
 import { Progress } from '../../shared/ui/primitives'
 import { CourseReview } from './CourseReview'
@@ -24,7 +24,10 @@ const statusLabels: Record<CourseStatus, string> = {
   ready: 'Sẵn sàng', failed: 'Tạo thất bại', archived: 'Đã lưu trữ',
 }
 
-export function WeekChart({ days }: { days: typeof demo.home.weekRecap.days }) {
+export function WeekChart({ days }: { days: readonly WeekActivityDayDTO[] }) {
+  if (days.length === 0) {
+    return <p className="caption muted">Chưa có hoạt động học tập trong 7 ngày qua.</p>
+  }
   const max = Math.max(1, ...days.map(day => day.xpEarned))
   return <div className="week-chart-bars" aria-label="Hoạt động 7 ngày">
     {days.map(day => <div className={'week-chart-col' + (day.isToday ? ' is-today' : '') + (day.xpEarned ? ' is-active' : '')} key={day.date}>
@@ -81,9 +84,20 @@ export function Home() {
         <button className="btn btn-secondary" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>Trang sau</button>
       </nav>}
     </>}</CourseData>
-    <details className="course-disclosure"><summary>Hoạt động tuần này · Xem thử</summary>
-      <WeekChart days={demo.home.weekRecap.days} />
-      <p className="caption muted">{demo.home.weekRecap.xpThisWeek} XP mẫu</p>
+    <details className="course-disclosure" open><summary>Hoạt động tuần này</summary>
+      <CourseData id={auth.user?.id ?? 'home-stats'} load={loadMeStats}>
+        {stats => {
+          const xpThisWeek = stats.weekActivity.reduce((sum, day) => sum + day.xpEarned, 0)
+          return (
+            <div className="preview-stack">
+              <WeekChart days={stats.weekActivity} />
+              <p className="caption muted">
+                {xpThisWeek.toLocaleString('vi-VN')} XP trong 7 ngày qua · Chuỗi {stats.streakDays} ngày
+              </p>
+            </div>
+          )
+        }}
+      </CourseData>
     </details>
   </section>
 }

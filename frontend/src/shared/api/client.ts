@@ -1,4 +1,5 @@
 // Dùng chung cho các luồng; xin Đạt review.
+import * as z from 'zod'
 import {
   authCredentialsSchema,
   authLoginResponseSchema,
@@ -10,6 +11,7 @@ import {
   type AuthLoginResponse,
   type AuthRefreshResponse,
   type AuthRegisterResponse,
+  type UserPublicDTO,
 } from '@sopiskill/shared'
 import { clearAccessToken, getAccessToken, setAccessToken } from '../auth/tokenStore'
 import { navigateTo } from '../navigation'
@@ -39,7 +41,7 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PATCH'
   auth?: boolean
   csrf?: boolean
   body?: unknown
@@ -172,6 +174,24 @@ export async function refreshSession(): Promise<AuthRefreshResponse['data']> {
 
 export async function getMe(): Promise<ReturnType<typeof authMeResponseSchema.parse>['data']> {
   const response = await request('/auth/me', authMeResponseSchema, { auth: true })
+  return response.data
+}
+
+const updateMeRequestSchema = z.strictObject({
+  displayName: z.string().trim().min(1, 'Tên hiển thị không được để trống').max(80, 'Tên hiển thị tối đa 80 ký tự'),
+})
+
+export async function updateMe(input: { displayName: string }): Promise<UserPublicDTO> {
+  const parsed = updateMeRequestSchema.safeParse(input)
+  if (!parsed.success) {
+    const message = parsed.error.issues.map(issue => issue.message).join('. ')
+    throw new ApiError(400, 'INVALID_INPUT', '', message)
+  }
+  const response = await request('/auth/me', authMeResponseSchema, {
+    method: 'PATCH',
+    auth: true,
+    body: parsed.data,
+  })
   return response.data
 }
 

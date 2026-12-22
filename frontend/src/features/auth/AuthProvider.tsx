@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { csrfToken, getMe, login as apiLogin, logout as apiLogout, refreshSession, register as apiRegister } from '../../shared/api/client'
+import {
+  csrfToken,
+  getMe,
+  login as apiLogin,
+  logout as apiLogout,
+  refreshSession,
+  register as apiRegister,
+  updateMe as apiUpdateMe,
+} from '../../shared/api/client'
 import { clearAccessToken, getAccessToken } from '../../shared/auth/tokenStore'
 import type { UserPublicDTO } from '@sopiskill/shared'
 import { navigateTo } from '../../shared/navigation'
@@ -67,6 +75,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         requestedPath.current = '/'
         navigateTo('/login')
       }
+    },
+    async updateDisplayName(displayName) {
+      const updated = await apiUpdateMe({ displayName })
+      setUser(updated)
+      return updated
     },
     rememberRequestedPath(path) {
       requestedPath.current = path
