@@ -64,6 +64,8 @@ export type QuestionVersionCountAggregateOutputType = {
   prompt: number
   options: number
   answerKey: number
+  promptPayload: number
+  answerPayload: number
   explanation: number
   createdAt: number
   _all: number
@@ -108,6 +110,8 @@ export type QuestionVersionCountAggregateInputType = {
   prompt?: true
   options?: true
   answerKey?: true
+  promptPayload?: true
+  answerPayload?: true
   explanation?: true
   createdAt?: true
   _all?: true
@@ -207,6 +211,8 @@ export type QuestionVersionGroupByOutputType = {
   prompt: string
   options: runtime.JsonValue
   answerKey: string
+  promptPayload: runtime.JsonValue | null
+  answerPayload: runtime.JsonValue | null
   explanation: string | null
   createdAt: Date
   _count: QuestionVersionCountAggregateOutputType | null
@@ -242,6 +248,8 @@ export type QuestionVersionWhereInput = {
   prompt?: Prisma.StringFilter<"QuestionVersion"> | string
   options?: Prisma.JsonFilter<"QuestionVersion">
   answerKey?: Prisma.StringFilter<"QuestionVersion"> | string
+  promptPayload?: Prisma.JsonNullableFilter<"QuestionVersion">
+  answerPayload?: Prisma.JsonNullableFilter<"QuestionVersion">
   explanation?: Prisma.StringNullableFilter<"QuestionVersion"> | string | null
   createdAt?: Prisma.DateTimeFilter<"QuestionVersion"> | Date | string
   question?: Prisma.XOR<Prisma.QuestionScalarRelationFilter, Prisma.QuestionWhereInput>
@@ -259,6 +267,8 @@ export type QuestionVersionOrderByWithRelationInput = {
   prompt?: Prisma.SortOrder
   options?: Prisma.SortOrder
   answerKey?: Prisma.SortOrder
+  promptPayload?: Prisma.SortOrderInput | Prisma.SortOrder
+  answerPayload?: Prisma.SortOrderInput | Prisma.SortOrder
   explanation?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   question?: Prisma.QuestionOrderByWithRelationInput
@@ -280,6 +290,8 @@ export type QuestionVersionWhereUniqueInput = Prisma.AtLeast<{
   prompt?: Prisma.StringFilter<"QuestionVersion"> | string
   options?: Prisma.JsonFilter<"QuestionVersion">
   answerKey?: Prisma.StringFilter<"QuestionVersion"> | string
+  promptPayload?: Prisma.JsonNullableFilter<"QuestionVersion">
+  answerPayload?: Prisma.JsonNullableFilter<"QuestionVersion">
   explanation?: Prisma.StringNullableFilter<"QuestionVersion"> | string | null
   createdAt?: Prisma.DateTimeFilter<"QuestionVersion"> | Date | string
   question?: Prisma.XOR<Prisma.QuestionScalarRelationFilter, Prisma.QuestionWhereInput>
@@ -297,6 +309,8 @@ export type QuestionVersionOrderByWithAggregationInput = {
   prompt?: Prisma.SortOrder
   options?: Prisma.SortOrder
   answerKey?: Prisma.SortOrder
+  promptPayload?: Prisma.SortOrderInput | Prisma.SortOrder
+  answerPayload?: Prisma.SortOrderInput | Prisma.SortOrder
   explanation?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.QuestionVersionCountOrderByAggregateInput
@@ -317,6 +331,8 @@ export type QuestionVersionScalarWhereWithAggregatesInput = {
   prompt?: Prisma.StringWithAggregatesFilter<"QuestionVersion"> | string
   options?: Prisma.JsonWithAggregatesFilter<"QuestionVersion">
   answerKey?: Prisma.StringWithAggregatesFilter<"QuestionVersion"> | string
+  promptPayload?: Prisma.JsonNullableWithAggregatesFilter<"QuestionVersion">
+  answerPayload?: Prisma.JsonNullableWithAggregatesFilter<"QuestionVersion">
   explanation?: Prisma.StringNullableWithAggregatesFilter<"QuestionVersion"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"QuestionVersion"> | Date | string
 }
@@ -328,6 +344,8 @@ export type QuestionVersionCreateInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   question: Prisma.QuestionCreateNestedOneWithoutVersionsInput
@@ -345,6 +363,8 @@ export type QuestionVersionUncheckedCreateInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
@@ -360,6 +380,8 @@ export type QuestionVersionUpdateInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   question?: Prisma.QuestionUpdateOneRequiredWithoutVersionsNestedInput
@@ -377,6 +399,8 @@ export type QuestionVersionUncheckedUpdateInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
@@ -393,6 +417,8 @@ export type QuestionVersionCreateManyInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
 }
@@ -404,6 +430,8 @@ export type QuestionVersionUpdateManyMutationInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -416,6 +444,8 @@ export type QuestionVersionUncheckedUpdateManyInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -443,6 +473,8 @@ export type QuestionVersionCountOrderByAggregateInput = {
   prompt?: Prisma.SortOrder
   options?: Prisma.SortOrder
   answerKey?: Prisma.SortOrder
+  promptPayload?: Prisma.SortOrder
+  answerPayload?: Prisma.SortOrder
   explanation?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -598,6 +630,8 @@ export type QuestionVersionCreateWithoutQuestionInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   skillMappings?: Prisma.QuestionSkillCreateNestedManyWithoutQuestionVersionInput
@@ -613,6 +647,8 @@ export type QuestionVersionUncheckedCreateWithoutQuestionInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
@@ -658,6 +694,8 @@ export type QuestionVersionScalarWhereInput = {
   prompt?: Prisma.StringFilter<"QuestionVersion"> | string
   options?: Prisma.JsonFilter<"QuestionVersion">
   answerKey?: Prisma.StringFilter<"QuestionVersion"> | string
+  promptPayload?: Prisma.JsonNullableFilter<"QuestionVersion">
+  answerPayload?: Prisma.JsonNullableFilter<"QuestionVersion">
   explanation?: Prisma.StringNullableFilter<"QuestionVersion"> | string | null
   createdAt?: Prisma.DateTimeFilter<"QuestionVersion"> | Date | string
 }
@@ -669,6 +707,8 @@ export type QuestionVersionCreateWithoutSkillMappingsInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   question: Prisma.QuestionCreateNestedOneWithoutVersionsInput
@@ -685,6 +725,8 @@ export type QuestionVersionUncheckedCreateWithoutSkillMappingsInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutQuestionVersionInput
@@ -715,6 +757,8 @@ export type QuestionVersionUpdateWithoutSkillMappingsInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   question?: Prisma.QuestionUpdateOneRequiredWithoutVersionsNestedInput
@@ -731,6 +775,8 @@ export type QuestionVersionUncheckedUpdateWithoutSkillMappingsInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutQuestionVersionNestedInput
@@ -745,6 +791,8 @@ export type QuestionVersionCreateWithoutQuizAttemptsInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   question: Prisma.QuestionCreateNestedOneWithoutVersionsInput
@@ -761,6 +809,8 @@ export type QuestionVersionUncheckedCreateWithoutQuizAttemptsInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
@@ -791,6 +841,8 @@ export type QuestionVersionUpdateWithoutQuizAttemptsInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   question?: Prisma.QuestionUpdateOneRequiredWithoutVersionsNestedInput
@@ -807,6 +859,8 @@ export type QuestionVersionUncheckedUpdateWithoutQuizAttemptsInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
@@ -821,6 +875,8 @@ export type QuestionVersionCreateWithoutLearningEventsInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   question: Prisma.QuestionCreateNestedOneWithoutVersionsInput
@@ -837,6 +893,8 @@ export type QuestionVersionUncheckedCreateWithoutLearningEventsInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
@@ -867,6 +925,8 @@ export type QuestionVersionUpdateWithoutLearningEventsInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   question?: Prisma.QuestionUpdateOneRequiredWithoutVersionsNestedInput
@@ -883,6 +943,8 @@ export type QuestionVersionUncheckedUpdateWithoutLearningEventsInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
@@ -897,6 +959,8 @@ export type QuestionVersionCreateWithoutTutorHintEventsInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   question: Prisma.QuestionCreateNestedOneWithoutVersionsInput
@@ -913,6 +977,8 @@ export type QuestionVersionUncheckedCreateWithoutTutorHintEventsInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
@@ -943,6 +1009,8 @@ export type QuestionVersionUpdateWithoutTutorHintEventsInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   question?: Prisma.QuestionUpdateOneRequiredWithoutVersionsNestedInput
@@ -959,6 +1027,8 @@ export type QuestionVersionUncheckedUpdateWithoutTutorHintEventsInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
@@ -973,6 +1043,8 @@ export type QuestionVersionCreateManyQuestionInput = {
   prompt: string
   options: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: string | null
   createdAt?: Date | string
 }
@@ -984,6 +1056,8 @@ export type QuestionVersionUpdateWithoutQuestionInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   skillMappings?: Prisma.QuestionSkillUpdateManyWithoutQuestionVersionNestedInput
@@ -999,6 +1073,8 @@ export type QuestionVersionUncheckedUpdateWithoutQuestionInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
@@ -1014,6 +1090,8 @@ export type QuestionVersionUncheckedUpdateManyWithoutQuestionInput = {
   prompt?: Prisma.StringFieldUpdateOperationsInput | string
   options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1084,6 +1162,8 @@ export type QuestionVersionSelect<ExtArgs extends runtime.Types.Extensions.Inter
   prompt?: boolean
   options?: boolean
   answerKey?: boolean
+  promptPayload?: boolean
+  answerPayload?: boolean
   explanation?: boolean
   createdAt?: boolean
   question?: boolean | Prisma.QuestionDefaultArgs<ExtArgs>
@@ -1102,6 +1182,8 @@ export type QuestionVersionSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   prompt?: boolean
   options?: boolean
   answerKey?: boolean
+  promptPayload?: boolean
+  answerPayload?: boolean
   explanation?: boolean
   createdAt?: boolean
   question?: boolean | Prisma.QuestionDefaultArgs<ExtArgs>
@@ -1115,6 +1197,8 @@ export type QuestionVersionSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   prompt?: boolean
   options?: boolean
   answerKey?: boolean
+  promptPayload?: boolean
+  answerPayload?: boolean
   explanation?: boolean
   createdAt?: boolean
   question?: boolean | Prisma.QuestionDefaultArgs<ExtArgs>
@@ -1128,11 +1212,13 @@ export type QuestionVersionSelectScalar = {
   prompt?: boolean
   options?: boolean
   answerKey?: boolean
+  promptPayload?: boolean
+  answerPayload?: boolean
   explanation?: boolean
   createdAt?: boolean
 }
 
-export type QuestionVersionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "questionId" | "versionNumber" | "type" | "prompt" | "options" | "answerKey" | "explanation" | "createdAt", ExtArgs["result"]["questionVersion"]>
+export type QuestionVersionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "questionId" | "versionNumber" | "type" | "prompt" | "options" | "answerKey" | "promptPayload" | "answerPayload" | "explanation" | "createdAt", ExtArgs["result"]["questionVersion"]>
 export type QuestionVersionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   question?: boolean | Prisma.QuestionDefaultArgs<ExtArgs>
   skillMappings?: boolean | Prisma.QuestionVersion$skillMappingsArgs<ExtArgs>
@@ -1165,6 +1251,8 @@ export type $QuestionVersionPayload<ExtArgs extends runtime.Types.Extensions.Int
     prompt: string
     options: runtime.JsonValue
     answerKey: string
+    promptPayload: runtime.JsonValue | null
+    answerPayload: runtime.JsonValue | null
     explanation: string | null
     createdAt: Date
   }, ExtArgs["result"]["questionVersion"]>
@@ -1602,6 +1690,8 @@ export interface QuestionVersionFieldRefs {
   readonly prompt: Prisma.FieldRef<"QuestionVersion", 'String'>
   readonly options: Prisma.FieldRef<"QuestionVersion", 'Json'>
   readonly answerKey: Prisma.FieldRef<"QuestionVersion", 'String'>
+  readonly promptPayload: Prisma.FieldRef<"QuestionVersion", 'Json'>
+  readonly answerPayload: Prisma.FieldRef<"QuestionVersion", 'Json'>
   readonly explanation: Prisma.FieldRef<"QuestionVersion", 'String'>
   readonly createdAt: Prisma.FieldRef<"QuestionVersion", 'DateTime'>
 }
