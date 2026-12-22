@@ -219,17 +219,17 @@ model Question {
 // options JSONB: [{"id":"option-a","text":"..."}, ...]
 // answerKey is PRIVATE; only backend grading may read it.
 model QuestionVersion {
-  id             String       @id @default(uuid()) @db.Uuid
-  questionId     String       @map("question_id") @db.Uuid
-  versionNumber  Int          @map("version_number")
-  type           QuestionType @default(single_choice)
-  prompt         String       @db.Text
-  options        Json         @db.JsonB
-  answerKey      String       @map("answer_key") @db.VarChar(128)
-  promptPayload  Json?        @map("prompt_payload") @db.JsonB
-  answerPayload  Json?        @map("answer_payload") @db.JsonB
-  explanation    String?      @db.Text
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  id            String       @id @default(uuid()) @db.Uuid
+  questionId    String       @map("question_id") @db.Uuid
+  versionNumber Int          @map("version_number")
+  type          QuestionType @default(single_choice)
+  prompt        String       @db.Text
+  options       Json         @db.JsonB
+  answerKey     String       @map("answer_key") @db.VarChar(128)
+  promptPayload Json?        @map("prompt_payload") @db.JsonB
+  answerPayload Json?        @map("answer_payload") @db.JsonB
+  explanation   String?      @db.Text
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   question        Question         @relation(fields: [questionId], references: [id], onDelete: Restrict)
   skillMappings   QuestionSkill[]
@@ -334,6 +334,9 @@ model QuizAttempt {
   isCorrect         Boolean  @map("is_correct")
   hintsUsed         Int      @default(0) @map("hints_used")
   submittedAt       DateTime @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  durationMs        Int?     @map("duration_ms")
+  attemptNumber     Int      @default(1) @map("attempt_number")
+  solutionRevealed  Boolean  @default(false) @map("solution_revealed")
 
   user            User                @relation(fields: [userId], references: [id], onDelete: Restrict)
   questionVersion QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
@@ -415,22 +418,25 @@ model PolicyDecision {
 // ============================================================
 
 model GenerationJob {
-  id             String              @id @default(uuid()) @db.Uuid
-  courseId       String              @map("course_id") @db.Uuid
-  userId         String              @map("user_id") @db.Uuid
-  idempotencyKey String              @map("idempotency_key") @db.Uuid
-  learningGoal   String              @map("learning_goal") @db.Text
-  targetLevel    TargetLevel         @map("target_level")
-  lessonCount    Int                 @map("lesson_count")
-  status         GenerationJobStatus @default(queued)
-  progress       Int                 @default(0)
-  errorCode      String?             @map("error_code") @db.VarChar(100)
-  provider       String?             @db.VarChar(100)
-  modelName      String?             @map("model_name") @db.VarChar(100)
-  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
-  startedAt      DateTime?           @map("started_at") @db.Timestamptz(3)
-  finishedAt     DateTime?           @map("finished_at") @db.Timestamptz(3)
+  id               String              @id @default(uuid()) @db.Uuid
+  courseId         String              @map("course_id") @db.Uuid
+  userId           String              @map("user_id") @db.Uuid
+  idempotencyKey   String              @map("idempotency_key") @db.Uuid
+  learningGoal     String              @map("learning_goal") @db.Text
+  targetLevel      TargetLevel         @map("target_level")
+  lessonCount      Int                 @map("lesson_count")
+  status           GenerationJobStatus @default(queued)
+  progress         Int                 @default(0)
+  errorCode        String?             @map("error_code") @db.VarChar(100)
+  provider         String?             @db.VarChar(100)
+  modelName        String?             @map("model_name") @db.VarChar(100)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  startedAt        DateTime?           @map("started_at") @db.Timestamptz(3)
+  finishedAt       DateTime?           @map("finished_at") @db.Timestamptz(3)
+  proposal         Json?               @db.JsonB
+  phase            String              @default("proposal") @db.VarChar(24)
+  readyLessonCount Int                 @default(0) @map("ready_lesson_count")
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
   user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -478,8 +484,8 @@ model TutorMessage {
   repliedFrom  TutorMessage?   @relation("TutorReply")
   hintEvent    TutorHintEvent?
 
-  @@index([sessionId, createdAt])
   @@unique([sessionId, idempotencyKey])
+  @@index([sessionId, createdAt])
   @@map("tutor_messages")
 }
 

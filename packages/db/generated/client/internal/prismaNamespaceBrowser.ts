@@ -235,7 +235,10 @@ export const QuizAttemptScalarFieldEnum = {
   selectedOptionId: 'selectedOptionId',
   isCorrect: 'isCorrect',
   hintsUsed: 'hintsUsed',
-  submittedAt: 'submittedAt'
+  submittedAt: 'submittedAt',
+  durationMs: 'durationMs',
+  attemptNumber: 'attemptNumber',
+  solutionRevealed: 'solutionRevealed'
 } as const
 
 export type QuizAttemptScalarFieldEnum = (typeof QuizAttemptScalarFieldEnum)[keyof typeof QuizAttemptScalarFieldEnum]
@@ -300,7 +303,10 @@ export const GenerationJobScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   startedAt: 'startedAt',
-  finishedAt: 'finishedAt'
+  finishedAt: 'finishedAt',
+  proposal: 'proposal',
+  phase: 'phase',
+  readyLessonCount: 'readyLessonCount'
 } as const
 
 export type GenerationJobScalarFieldEnum = (typeof GenerationJobScalarFieldEnum)[keyof typeof GenerationJobScalarFieldEnum]

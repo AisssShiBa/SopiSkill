@@ -29,11 +29,13 @@ export type AggregateGenerationJob = {
 export type GenerationJobAvgAggregateOutputType = {
   lessonCount: number | null
   progress: number | null
+  readyLessonCount: number | null
 }
 
 export type GenerationJobSumAggregateOutputType = {
   lessonCount: number | null
   progress: number | null
+  readyLessonCount: number | null
 }
 
 export type GenerationJobMinAggregateOutputType = {
@@ -53,6 +55,8 @@ export type GenerationJobMinAggregateOutputType = {
   updatedAt: Date | null
   startedAt: Date | null
   finishedAt: Date | null
+  phase: string | null
+  readyLessonCount: number | null
 }
 
 export type GenerationJobMaxAggregateOutputType = {
@@ -72,6 +76,8 @@ export type GenerationJobMaxAggregateOutputType = {
   updatedAt: Date | null
   startedAt: Date | null
   finishedAt: Date | null
+  phase: string | null
+  readyLessonCount: number | null
 }
 
 export type GenerationJobCountAggregateOutputType = {
@@ -91,6 +97,9 @@ export type GenerationJobCountAggregateOutputType = {
   updatedAt: number
   startedAt: number
   finishedAt: number
+  proposal: number
+  phase: number
+  readyLessonCount: number
   _all: number
 }
 
@@ -98,11 +107,13 @@ export type GenerationJobCountAggregateOutputType = {
 export type GenerationJobAvgAggregateInputType = {
   lessonCount?: true
   progress?: true
+  readyLessonCount?: true
 }
 
 export type GenerationJobSumAggregateInputType = {
   lessonCount?: true
   progress?: true
+  readyLessonCount?: true
 }
 
 export type GenerationJobMinAggregateInputType = {
@@ -122,6 +133,8 @@ export type GenerationJobMinAggregateInputType = {
   updatedAt?: true
   startedAt?: true
   finishedAt?: true
+  phase?: true
+  readyLessonCount?: true
 }
 
 export type GenerationJobMaxAggregateInputType = {
@@ -141,6 +154,8 @@ export type GenerationJobMaxAggregateInputType = {
   updatedAt?: true
   startedAt?: true
   finishedAt?: true
+  phase?: true
+  readyLessonCount?: true
 }
 
 export type GenerationJobCountAggregateInputType = {
@@ -160,6 +175,9 @@ export type GenerationJobCountAggregateInputType = {
   updatedAt?: true
   startedAt?: true
   finishedAt?: true
+  proposal?: true
+  phase?: true
+  readyLessonCount?: true
   _all?: true
 }
 
@@ -266,6 +284,9 @@ export type GenerationJobGroupByOutputType = {
   updatedAt: Date
   startedAt: Date | null
   finishedAt: Date | null
+  proposal: runtime.JsonValue | null
+  phase: string
+  readyLessonCount: number
   _count: GenerationJobCountAggregateOutputType | null
   _avg: GenerationJobAvgAggregateOutputType | null
   _sum: GenerationJobSumAggregateOutputType | null
@@ -308,6 +329,9 @@ export type GenerationJobWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"GenerationJob"> | Date | string
   startedAt?: Prisma.DateTimeNullableFilter<"GenerationJob"> | Date | string | null
   finishedAt?: Prisma.DateTimeNullableFilter<"GenerationJob"> | Date | string | null
+  proposal?: Prisma.JsonNullableFilter<"GenerationJob">
+  phase?: Prisma.StringFilter<"GenerationJob"> | string
+  readyLessonCount?: Prisma.IntFilter<"GenerationJob"> | number
   course?: Prisma.XOR<Prisma.CourseScalarRelationFilter, Prisma.CourseWhereInput>
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }
@@ -329,6 +353,9 @@ export type GenerationJobOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   finishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  proposal?: Prisma.SortOrderInput | Prisma.SortOrder
+  phase?: Prisma.SortOrder
+  readyLessonCount?: Prisma.SortOrder
   course?: Prisma.CourseOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
 }
@@ -354,6 +381,9 @@ export type GenerationJobWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"GenerationJob"> | Date | string
   startedAt?: Prisma.DateTimeNullableFilter<"GenerationJob"> | Date | string | null
   finishedAt?: Prisma.DateTimeNullableFilter<"GenerationJob"> | Date | string | null
+  proposal?: Prisma.JsonNullableFilter<"GenerationJob">
+  phase?: Prisma.StringFilter<"GenerationJob"> | string
+  readyLessonCount?: Prisma.IntFilter<"GenerationJob"> | number
   course?: Prisma.XOR<Prisma.CourseScalarRelationFilter, Prisma.CourseWhereInput>
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }, "id" | "userId_idempotencyKey">
@@ -375,6 +405,9 @@ export type GenerationJobOrderByWithAggregationInput = {
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   finishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  proposal?: Prisma.SortOrderInput | Prisma.SortOrder
+  phase?: Prisma.SortOrder
+  readyLessonCount?: Prisma.SortOrder
   _count?: Prisma.GenerationJobCountOrderByAggregateInput
   _avg?: Prisma.GenerationJobAvgOrderByAggregateInput
   _max?: Prisma.GenerationJobMaxOrderByAggregateInput
@@ -402,6 +435,9 @@ export type GenerationJobScalarWhereWithAggregatesInput = {
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"GenerationJob"> | Date | string
   startedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GenerationJob"> | Date | string | null
   finishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GenerationJob"> | Date | string | null
+  proposal?: Prisma.JsonNullableWithAggregatesFilter<"GenerationJob">
+  phase?: Prisma.StringWithAggregatesFilter<"GenerationJob"> | string
+  readyLessonCount?: Prisma.IntWithAggregatesFilter<"GenerationJob"> | number
 }
 
 export type GenerationJobCreateInput = {
@@ -419,6 +455,9 @@ export type GenerationJobCreateInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
   course: Prisma.CourseCreateNestedOneWithoutGenerationJobsInput
   user: Prisma.UserCreateNestedOneWithoutGenerationJobsInput
 }
@@ -440,6 +479,9 @@ export type GenerationJobUncheckedCreateInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
 }
 
 export type GenerationJobUpdateInput = {
@@ -457,6 +499,9 @@ export type GenerationJobUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
   course?: Prisma.CourseUpdateOneRequiredWithoutGenerationJobsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutGenerationJobsNestedInput
 }
@@ -478,6 +523,9 @@ export type GenerationJobUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type GenerationJobCreateManyInput = {
@@ -497,6 +545,9 @@ export type GenerationJobCreateManyInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
 }
 
 export type GenerationJobUpdateManyMutationInput = {
@@ -514,6 +565,9 @@ export type GenerationJobUpdateManyMutationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type GenerationJobUncheckedUpdateManyInput = {
@@ -533,6 +587,9 @@ export type GenerationJobUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type GenerationJobListRelationFilter = {
@@ -567,11 +624,15 @@ export type GenerationJobCountOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrder
   finishedAt?: Prisma.SortOrder
+  proposal?: Prisma.SortOrder
+  phase?: Prisma.SortOrder
+  readyLessonCount?: Prisma.SortOrder
 }
 
 export type GenerationJobAvgOrderByAggregateInput = {
   lessonCount?: Prisma.SortOrder
   progress?: Prisma.SortOrder
+  readyLessonCount?: Prisma.SortOrder
 }
 
 export type GenerationJobMaxOrderByAggregateInput = {
@@ -591,6 +652,8 @@ export type GenerationJobMaxOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrder
   finishedAt?: Prisma.SortOrder
+  phase?: Prisma.SortOrder
+  readyLessonCount?: Prisma.SortOrder
 }
 
 export type GenerationJobMinOrderByAggregateInput = {
@@ -610,11 +673,14 @@ export type GenerationJobMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrder
   finishedAt?: Prisma.SortOrder
+  phase?: Prisma.SortOrder
+  readyLessonCount?: Prisma.SortOrder
 }
 
 export type GenerationJobSumOrderByAggregateInput = {
   lessonCount?: Prisma.SortOrder
   progress?: Prisma.SortOrder
+  readyLessonCount?: Prisma.SortOrder
 }
 
 export type GenerationJobCreateNestedManyWithoutUserInput = {
@@ -724,6 +790,9 @@ export type GenerationJobCreateWithoutUserInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
   course: Prisma.CourseCreateNestedOneWithoutGenerationJobsInput
 }
 
@@ -743,6 +812,9 @@ export type GenerationJobUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
 }
 
 export type GenerationJobCreateOrConnectWithoutUserInput = {
@@ -791,6 +863,9 @@ export type GenerationJobScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"GenerationJob"> | Date | string
   startedAt?: Prisma.DateTimeNullableFilter<"GenerationJob"> | Date | string | null
   finishedAt?: Prisma.DateTimeNullableFilter<"GenerationJob"> | Date | string | null
+  proposal?: Prisma.JsonNullableFilter<"GenerationJob">
+  phase?: Prisma.StringFilter<"GenerationJob"> | string
+  readyLessonCount?: Prisma.IntFilter<"GenerationJob"> | number
 }
 
 export type GenerationJobCreateWithoutCourseInput = {
@@ -808,6 +883,9 @@ export type GenerationJobCreateWithoutCourseInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
   user: Prisma.UserCreateNestedOneWithoutGenerationJobsInput
 }
 
@@ -827,6 +905,9 @@ export type GenerationJobUncheckedCreateWithoutCourseInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
 }
 
 export type GenerationJobCreateOrConnectWithoutCourseInput = {
@@ -871,6 +952,9 @@ export type GenerationJobCreateManyUserInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
 }
 
 export type GenerationJobUpdateWithoutUserInput = {
@@ -888,6 +972,9 @@ export type GenerationJobUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
   course?: Prisma.CourseUpdateOneRequiredWithoutGenerationJobsNestedInput
 }
 
@@ -907,6 +994,9 @@ export type GenerationJobUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type GenerationJobUncheckedUpdateManyWithoutUserInput = {
@@ -925,6 +1015,9 @@ export type GenerationJobUncheckedUpdateManyWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type GenerationJobCreateManyCourseInput = {
@@ -943,6 +1036,9 @@ export type GenerationJobCreateManyCourseInput = {
   updatedAt?: Date | string
   startedAt?: Date | string | null
   finishedAt?: Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: string
+  readyLessonCount?: number
 }
 
 export type GenerationJobUpdateWithoutCourseInput = {
@@ -960,6 +1056,9 @@ export type GenerationJobUpdateWithoutCourseInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
   user?: Prisma.UserUpdateOneRequiredWithoutGenerationJobsNestedInput
 }
 
@@ -979,6 +1078,9 @@ export type GenerationJobUncheckedUpdateWithoutCourseInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type GenerationJobUncheckedUpdateManyWithoutCourseInput = {
@@ -997,6 +1099,9 @@ export type GenerationJobUncheckedUpdateManyWithoutCourseInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proposal?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phase?: Prisma.StringFieldUpdateOperationsInput | string
+  readyLessonCount?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 
@@ -1018,6 +1123,9 @@ export type GenerationJobSelect<ExtArgs extends runtime.Types.Extensions.Interna
   updatedAt?: boolean
   startedAt?: boolean
   finishedAt?: boolean
+  proposal?: boolean
+  phase?: boolean
+  readyLessonCount?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["generationJob"]>
@@ -1039,6 +1147,9 @@ export type GenerationJobSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   updatedAt?: boolean
   startedAt?: boolean
   finishedAt?: boolean
+  proposal?: boolean
+  phase?: boolean
+  readyLessonCount?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["generationJob"]>
@@ -1060,6 +1171,9 @@ export type GenerationJobSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   updatedAt?: boolean
   startedAt?: boolean
   finishedAt?: boolean
+  proposal?: boolean
+  phase?: boolean
+  readyLessonCount?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["generationJob"]>
@@ -1081,9 +1195,12 @@ export type GenerationJobSelectScalar = {
   updatedAt?: boolean
   startedAt?: boolean
   finishedAt?: boolean
+  proposal?: boolean
+  phase?: boolean
+  readyLessonCount?: boolean
 }
 
-export type GenerationJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "courseId" | "userId" | "idempotencyKey" | "learningGoal" | "targetLevel" | "lessonCount" | "status" | "progress" | "errorCode" | "provider" | "modelName" | "createdAt" | "updatedAt" | "startedAt" | "finishedAt", ExtArgs["result"]["generationJob"]>
+export type GenerationJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "courseId" | "userId" | "idempotencyKey" | "learningGoal" | "targetLevel" | "lessonCount" | "status" | "progress" | "errorCode" | "provider" | "modelName" | "createdAt" | "updatedAt" | "startedAt" | "finishedAt" | "proposal" | "phase" | "readyLessonCount", ExtArgs["result"]["generationJob"]>
 export type GenerationJobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1120,6 +1237,9 @@ export type $GenerationJobPayload<ExtArgs extends runtime.Types.Extensions.Inter
     updatedAt: Date
     startedAt: Date | null
     finishedAt: Date | null
+    proposal: runtime.JsonValue | null
+    phase: string
+    readyLessonCount: number
   }, ExtArgs["result"]["generationJob"]>
   composites: {}
 }
@@ -1561,6 +1681,9 @@ export interface GenerationJobFieldRefs {
   readonly updatedAt: Prisma.FieldRef<"GenerationJob", 'DateTime'>
   readonly startedAt: Prisma.FieldRef<"GenerationJob", 'DateTime'>
   readonly finishedAt: Prisma.FieldRef<"GenerationJob", 'DateTime'>
+  readonly proposal: Prisma.FieldRef<"GenerationJob", 'Json'>
+  readonly phase: Prisma.FieldRef<"GenerationJob", 'String'>
+  readonly readyLessonCount: Prisma.FieldRef<"GenerationJob", 'Int'>
 }
     
 
