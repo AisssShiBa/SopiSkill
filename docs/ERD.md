@@ -8,7 +8,7 @@
 | Phạm vi | MVP Backend-first: Auth, Course/Lesson, KC/DAG, Quiz, LearningEvent, Adaptive rule-based, Generation và Tutor |
 | Nguồn chuẩn | `packages/db/prisma/schema.prisma` |
 
-ERD logic dưới đây có **18 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
+ERD logic dưới đây có **19 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
 
 ## 1. Sơ đồ ERD
 
@@ -23,6 +23,7 @@ erDiagram
     User ||--o{ GenerationJob : requests
     User ||--o{ TutorSession : starts
     User ||--o{ TutorHintEvent : creates
+    User ||--o{ IdempotencyKey : owns
 
     Course ||--o{ Lesson : contains
     Course ||--o{ Skill : defines
@@ -56,11 +57,11 @@ erDiagram
     TutorMessage o|--o| TutorHintEvent : source
 ```
 
-## 2. Danh sach 18 model
+## 2. Danh sach 19 model
 
 ### 2.1 User -> `users`
 
-`id UUID PK`, `email VARCHAR(320) UNIQUE`, `displayName VARCHAR(80)?`, `passwordHash TEXT`, `createdAt/updatedAt TIMESTAMPTZ(3)`. Quan he: Course, RefreshSession, QuizAttempt, LearningEvent, LearnerSkillState, PolicyDecision, GenerationJob, TutorSession, TutorHintEvent.
+`id UUID PK`, `email VARCHAR(320) UNIQUE`, `displayName VARCHAR(80)?`, `passwordHash TEXT`, `createdAt/updatedAt TIMESTAMPTZ(3)`. Quan he: Course, RefreshSession, QuizAttempt, LearningEvent, LearnerSkillState, PolicyDecision, GenerationJob, TutorSession, TutorHintEvent, IdempotencyKey.
 
 ### 2.2 RefreshSession -> `refresh_sessions`
 
@@ -80,7 +81,7 @@ erDiagram
 
 ### 2.6 QuestionVersion -> `question_versions`
 
-`id UUID PK`, `questionId UUID FK -> questions.id RESTRICT`, `versionNumber Int`, `type QuestionType`, `prompt TEXT`, `options JSONB`, `answerKey VARCHAR(128) PRIVATE`, `explanation TEXT?`, `createdAt`. Unique `(questionId, versionNumber)`. options theo `{id, text}`. `answerKey` va `explanation` sau cham chi duoc truy xuat server.
+`id UUID PK`, `questionId UUID FK -> questions.id RESTRICT`, `versionNumber Int`, `type QuestionType`, `prompt TEXT`, `options JSONB`, `answerKey VARCHAR(128) PRIVATE`, `promptPayload JSONB?`, `answerPayload JSONB? PRIVATE`, `explanation TEXT?`, `createdAt`. Unique `(questionId, versionNumber)`. Cho non-single-choice, `options=[]`, `answerKey=""` va noi dung cong khai nam trong `promptPayload`; `answerPayload` chi backend duoc doc va khong ra QUIZ-01.
 
 ### 2.7 Skill -> `skills`
 
@@ -130,6 +131,10 @@ erDiagram
 
 `id UUID PK`, `sessionId`, `userId`, `messageId UUID UNIQUE?`, `questionVersionId?`, `skillId?`, `createdAt`. Index `(userId, questionVersionId, createdAt)`.
 
+### 2.19 IdempotencyKey -> `idempotency_keys`
+
+`id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `scope VARCHAR(64)`, `key UUID`, `requestHash VARCHAR(128)`, `statusCode Int?`, `responseBody JSONB?`, `createdAt`, `expiresAt`. Unique `(userId, scope, key)`; index `(expiresAt)`. Bang chung nay ton tai cung cac cot idempotency rieng cua QuizAttempt, GenerationJob va TutorMessage; migration/backend se chuyen dan sang bang chung o task W8-BE-MULTI-GEN.
+
 ## 3. Ràng buộc quan trọng
 
 - User-owned private Course: mọi truy cap Course/Job/Approve phai kiem tra owner tren server.
@@ -144,7 +149,7 @@ erDiagram
 
 - CourseStatus: draft, awaiting_approval, generating, ready, failed, archived.
 - QuestionStatus: draft, active, archived.
-- QuestionType: single_choice.
+- QuestionType: single_choice, blank, short, match.
 - MappingStatus: draft, approved, retired.
 - MasteryStatus: insufficient_data, learning, proficient, needs_review.
 - PolicyAction: review_skill, practice_skill, next_lesson, mini_pretest, continue_learning.

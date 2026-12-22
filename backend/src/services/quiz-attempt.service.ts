@@ -1,4 +1,4 @@
-import { optionPublicSchema, type SubmitAttemptRequest, type SubmitAttemptResult } from "@sopiskill/shared";
+import { optionPublicSchema, type SubmitAttemptResult } from "@sopiskill/shared";
 
 import { AppError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
@@ -6,7 +6,9 @@ import { updateLearnerSkillState } from "./learner-state.service.js";
 import { saveNextAction } from "./next-action.service.js";
 import { getCurrentApprovedMapping } from "./skill-mapping.service.js";
 
-interface QuizSubmission extends SubmitAttemptRequest {
+interface QuizSubmission {
+    questionVersionId: string;
+    selectedOptionId: string;
     userId: string;
     questionId: string;
     idempotencyKey: string;

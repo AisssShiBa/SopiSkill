@@ -38,6 +38,16 @@
 | HttpOnly Refresh Cookie | `POST /auth/refresh`, `/auth/logout` | Browser gửi cookie; token không đọc qua JS |
 | `X-Request-ID` | Tùy chọn khi gửi | Backend tạo/chuẩn hóa request ID để đối chiếu log |
 
+**Scope idempotency chung (đề xuất chờ Hữu/Đạt duyệt):**
+
+| scope | Nguồn request | Mục đích |
+|---|---|---|
+| `quiz_submit` | QUIZ-02 | Cùng user/key/payload replay |
+| `generation_create` | GEN-01 | Cùng user/key/payload replay Job Proposal |
+| `tutor_message` | TUTOR-03 | Cùng session/key/payload replay cặp tin nhắn |
+
+Bảng `idempotency_keys` không có API công khai. `requestHash` là SHA-256 hex cua JSON chuan hoa request; service sau nay so sanh va tra `409 IDEMPOTENCY_CONFLICT` neu cung user/scope/key ma hash khac. TTL mac dinh 24 gio; responseBody tối đa 64 KB là giới hạn đề xuất, service kiểm sau. Các cột idempotency riêng lẻ hiện có cùng tồn tại và di chuyển dần thuộc W8-BE-MULTI-GEN.
+
 **Auth policy được chọn:** `jsonwebtoken` + `bcryptjs`; Access Token trong memory; Refresh Token trong HttpOnly cookie. Session/rotation/revocation phải được thiết kế riêng trước khi triển khai Auth. Khi dùng cookie cần cấu hình `SameSite`, `Secure`, CORS, CSRF phù hợp môi trường thật; CORS không phải biện pháp chống CSRF.
 
 ### 1.3. Response thành công
@@ -478,6 +488,16 @@ Trả graph của **mapping hiện hành**, tức phiên bản có `versionNumbe
 
 ## 6. Quiz & Learning Evidence Contracts
 
+### W8: Hop dong QUIZ-01/02 da dang
+
+`Question.type` mo rong thanh `single_choice | blank | short | match`.
+
+- `blank`: public `promptPayload { template, blankCount }`; request `{ answer: { type:"blank", values:string[] } }`; toi da 10 gia tri.
+- `short`: public `promptPayload { maxLength }`; request `{ answer:{ type:"short", text:string } }`; text toi da 500 ky tu.
+- `match`: public `promptPayload { left:[{id,text}], right:[{id,text}] }`; request `{ answer:{ type:"match", pairs:[{leftId,rightId}] } }`; 2-10 cap.
+
+Public DTO khong bao gio co `answerKey`, `answerPayload`, `correctOptionId`, `isCorrect`, `explanation`. `correctOptionId` van bat buoc cho ket qua single_choice; doi voi loai moi de xuat de `correctOptionId` nullable va `correctAnswer` optional theo tung loai sau khi cham. Single_choice request/response cu duoc giu nguyen.
+
 ### QUIZ-01: `GET /api/v1/lessons/:lessonId/questions`
 
 **Auth:** Bearer. **HTTP success:** `200 OK`.
@@ -658,7 +678,9 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 
 > **Chỉ triển khai phần này sau khi có thiết kế Job/GenerationRun và queue contract.** Các endpoint dưới đây được ghi để frontend/backend thống nhất trước, chưa yêu cầu cài SDK LLM. Provider sẽ chọn sau benchmark 2 model, ngân sách dưới 10 USD/tháng.
 
-**State machine dự kiến cho Course:** `draft → generating → awaiting_approval → ready`; có thể chuyển `generating → failed`; `ready → archived`. **Job status riêng:** `queued → running → succeeded / failed / cancelled`. Không được đồng nhất Job status với Course status.
+**State machine Proposal đa dạng W8 (đề xuất chờ Hữu/Đạt duyệt):** `draft → generating` cho Proposal, sau khi job `succeeded` thì Course `awaiting_approval` để xem Proposal. GEN-03 duyệt Proposal → `generating` và sinh Lesson-1-First; khi bài 1 sẵn sàng người học có thể bắt đầu, các bài sau tiếp tục sinh; đủ bài → `ready`. Cách runtime hiện tại vẫn trả `ready`/`generating` cho đến khi W8-BE-MULTI-GEN triển khai.
+
+**Job status riêng:** `queued → running → succeeded / failed / cancelled`. Không được đồng nhất Job status với Course status.
 
 ### GEN-01: `POST /api/v1/courses/:courseId/generations`
 
@@ -706,6 +728,15 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 ```
 
 `progress` từ 0–100 nếu worker có thể cung cấp; không giả lập tiến độ như kết quả chính xác. **Errors:** `404 JOB_NOT_FOUND`.
+
+GEN-02 cũ không có `proposal` vẫn hợp lệ. Khi job `succeeded` va Course dang `awaiting_approval`, response co the them `proposal`:
+
+```json
+{
+  "lessons": [{ "position": 1, "title": "Node", "summary": "Cau truc co ban" }],
+  "skills": [{ "skillKey": "KC-01", "name": "Node", "prerequisites": [] }]
+}
+```
 
 ### GEN-03: `POST /api/v1/courses/:courseId/approve`
 
@@ -770,6 +801,10 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 | T-LEARN-01 | `GET /learner-state` | Chưa có lượt làm | Tất cả skill `insufficient_data` | Đã có test |
 | T-ADAPT-01 | `GET /next-action` | Gọi liên tục | Không ghi thêm PolicyDecision | Đã có test |
 | T-GEN-01 | `POST /generations` | Retry cùng key | Chưa triển khai | NOT_IMPLEMENTED |
+| T-W8-SHARED-QUIZ | Shared Zod Quiz | Legacy single-choice + blank/short/match strict | Nhánh cu va moi parse; field nhay cam/field thua bi tu choi | Da co test |
+| T-W8-PROPOSAL | Shared Zod Generation | Proposal strict, course approval generating/ready | Proposal va lessonProgress parse dung; JOB cu khong co proposal van hop le | Da co test |
+| T-W8-QV-SCHEMA | Prisma QuestionVersion | Default va 3 loai moi | single_choice + payload NULL; blank/short/match tao duoc | Da co test |
+| T-W8-IDEMPOTENCY-SCHEMA | Prisma IdempotencyKey | Scope/key/user/hash/status/expiry | P2002 duplicate, cross-scope/user, pending-update, cleanup expiry | Da co test |
 
 Các cơ chế `/429` và rate limit: code hiện tại **chưa cài middleware hoặc store giới hạn số request**, vì vậy tài liệu không được mô tả như một cơ chế đã hoạt động. Body JSON được giới hạn `1mb` trong Express và đã có test kích thước vượt limit. Nếu tài nguyên DB không sẵn sàng, các test integration cần `NOT_RUN` thay vì báo PASS.
 

@@ -10,6 +10,7 @@
  */
 export type * from './models/User.js'
 export type * from './models/RefreshSession.js'
+export type * from './models/IdempotencyKey.js'
 export type * from './models/Course.js'
 export type * from './models/Lesson.js'
 export type * from './models/Question.js'

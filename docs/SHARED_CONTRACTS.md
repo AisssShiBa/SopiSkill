@@ -267,6 +267,18 @@ Frontend chỉ nhận Graph đã công bố; không tự duyệt Graph bằng d�
 
 ## 8. Quiz & Learning Evidence DTO
 
+### W8: Quiz da dang va Proposal
+
+De xuat can Huu/Dat duyet:
+
+- `questionTypeSchema` mo rong `single_choice | blank | short | match`.
+- Public discriminator strict: `blank.promptPayload`, `short.promptPayload`, `match.promptPayload`; khong co `answerKey`, `answerPayload`, `correctOptionId`, `isCorrect`, `explanation`.
+- `submitAttemptRequestSchema` chap nhan request cu hoac answer union cho blank/short/match.
+- `submitAttemptResultSchema` giu response cu, them `questionType` va `correctAnswer` optional; `correctOptionId` nullable/optional cho loai moi va bat buoc khi `questionType=single_choice`.
+- `proposalSchema` la Proposal strict cho lessons/skills. GEN-02 co `proposal?`; Course approval status mo rong `generating|ready` va lessonProgress optional.
+- Noi luu Proposal de xuat JSONB tren GenerationJob; chua them cot Prisma trong task nay.
+- Bang `idempotency_keys` dung chung: scope `quiz_submit`, `generation_create`, `tutor_message`, requestHash SHA-256 JSON chuan hoa, TTL 24 gio, responseBody toi da 64 KB de service sau kiem.
+
 **Tham chiếu:** QUIZ-01, QUIZ-02, `QuestionVersion`, `QuizAttempt`, `LearningEvent` trong ERD.
 
 ```ts

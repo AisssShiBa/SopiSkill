@@ -1,4 +1,5 @@
 import { optionPublicSchema, type QuestionPublicDTO } from "@sopiskill/shared";
+import { blankPromptPayloadSchema, shortPromptPayloadSchema, matchPromptPayloadSchema } from "@sopiskill/shared";
 
 import { AppError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
@@ -38,6 +39,7 @@ export async function listLessonQuestions(
             type: true,
             prompt: true,
             options: true,
+            promptPayload: true,
         },
     });
 
@@ -48,13 +50,28 @@ export async function listLessonQuestions(
         }
         seenQuestions.add(version.questionId);
 
-        return {
+        const base = {
             id: version.questionId,
             questionVersionId: version.id,
             versionNumber: version.versionNumber,
-            type: version.type,
             prompt: version.prompt,
-            options: publicOptionsSchema.parse(version.options),
         };
+        if (version.type === "single_choice") {
+            return {
+                ...base,
+                type: "single_choice",
+                options: publicOptionsSchema.parse(version.options),
+            };
+        }
+        if (version.type === "blank") {
+            if (!version.promptPayload) throw new Error(`Blank question ${version.id} is missing promptPayload`);
+            return { ...base, type: "blank", promptPayload: blankPromptPayloadSchema.parse(version.promptPayload) };
+        }
+        if (version.type === "short") {
+            if (!version.promptPayload) throw new Error(`Short question ${version.id} is missing promptPayload`);
+            return { ...base, type: "short", promptPayload: shortPromptPayloadSchema.parse(version.promptPayload) };
+        }
+        if (!version.promptPayload) throw new Error(`Match question ${version.id} is missing promptPayload`);
+        return { ...base, type: "match", promptPayload: matchPromptPayloadSchema.parse(version.promptPayload) };
     });
 }

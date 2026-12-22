@@ -2,34 +2,93 @@ import * as z from "zod";
 import { dataResponseSchema, utcTimestampSchema, uuidSchema } from "./common.js";
 import { skillPublicSchema } from "./knowledge.js";
 
-export const questionTypeSchema = z.literal("single_choice");
+export const questionTypeSchema = z.enum(["single_choice", "blank", "short", "match"]);
 
 export const optionPublicSchema = z.strictObject({
   id: z.string().min(1), // Ổn định trong một QuestionVersion, không bắt buộc UUID.
   text: z.string().min(1),
 });
 
-export const questionPublicSchema = z.strictObject({
+const questionPublicBaseSchema = z.strictObject({
   id: uuidSchema, // Question.id (định danh logic)
   questionVersionId: uuidSchema,
   versionNumber: z.number().int().min(1),
-  type: questionTypeSchema,
   prompt: z.string().min(1),
-  options: z.array(optionPublicSchema).min(2).refine(
-    (options) => new Set(options.map((option) => option.id)).size === options.length,
-    { message: "Option IDs must be unique within one question version" },
-  ),
 });
-export const questionListResponseSchema = dataResponseSchema(z.array(questionPublicSchema));
 
-/** QUIZ-02 body; Idempotency-Key được kiểm tra riêng ở header. */
-export const submitAttemptRequestSchema = z.strictObject({
+export const blankPromptPayloadSchema = z.strictObject({
+  template: z.string().min(1).refine((template) => template.includes("___")),
+  blankCount: z.number().int().min(1).max(10),
+});
+
+export const shortPromptPayloadSchema = z.strictObject({
+  maxLength: z.number().int().min(1).max(500),
+});
+
+export const matchPromptPayloadSchema = z.strictObject({
+  left: z.array(z.strictObject({ id: z.string().min(1), text: z.string().min(1) })).min(2).max(10),
+  right: z.array(z.strictObject({ id: z.string().min(1), text: z.string().min(1) })).min(2).max(10),
+});
+
+export const questionPublicSchema = z.discriminatedUnion("type", [
+  questionPublicBaseSchema.extend({
+    type: z.literal("single_choice"),
+    options: z.array(optionPublicSchema).min(2).refine(
+      (options) => new Set(options.map((option) => option.id)).size === options.length,
+      { message: "Option IDs must be unique within one question version" },
+    ),
+  }),
+  questionPublicBaseSchema.extend({
+    type: z.literal("blank"),
+    promptPayload: blankPromptPayloadSchema,
+  }),
+  questionPublicBaseSchema.extend({
+    type: z.literal("short"),
+    promptPayload: shortPromptPayloadSchema,
+  }),
+  questionPublicBaseSchema.extend({
+    type: z.literal("match"),
+    promptPayload: matchPromptPayloadSchema,
+  }),
+]);
+
+const legacySubmitAttemptSchema = z.strictObject({
   questionVersionId: uuidSchema,
   selectedOptionId: z.string().min(1),
 });
 
+export const submitAttemptRequestSchema = z.union([
+  legacySubmitAttemptSchema,
+  z.strictObject({
+    questionVersionId: uuidSchema,
+    answer: z.discriminatedUnion("type", [
+      z.strictObject({
+        type: z.literal("blank"),
+        values: z.array(z.string().min(1).max(500)).min(1).max(10),
+      }),
+      z.strictObject({
+        type: z.literal("short"),
+        text: z.string().trim().min(1).max(500),
+      }),
+      z.strictObject({
+        type: z.literal("match"),
+        pairs: z.array(z.strictObject({
+          leftId: z.string().min(1),
+          rightId: z.string().min(1),
+        })).min(2).max(10),
+      }),
+    ]),
+  }),
+]);
+
 export const masteryStatusSchema = z.enum([
   "insufficient_data", "learning", "proficient", "needs_review",
+]);
+
+export const correctAnswerSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("blank"), answers: z.array(z.array(z.string().min(1))).min(1).max(10) }),
+  z.strictObject({ type: z.literal("short"), text: z.string().min(1).max(500) }),
+  z.strictObject({ type: z.literal("match"), pairs: z.array(z.strictObject({ leftId: z.string().min(1), rightId: z.string().min(1) })).min(2).max(10) }),
 ]);
 
 export const submitAttemptResultSchema = z.strictObject({
@@ -37,13 +96,24 @@ export const submitAttemptResultSchema = z.strictObject({
   questionId: uuidSchema,
   questionVersionId: uuidSchema,
   isCorrect: z.boolean(),
-  correctOptionId: z.string().min(1),
+  correctOptionId: z.string().min(1).nullable().optional(),
   explanation: z.string().nullable(),
   feedback: z.string(),
   skill: skillPublicSchema,
   masteryStatus: masteryStatusSchema,
+  questionType: questionTypeSchema.optional(),
+  correctAnswer: correctAnswerSchema.optional(),
   submittedAt: utcTimestampSchema,
+}).superRefine((result, ctx) => {
+  if (result.questionType === "single_choice" && typeof result.correctOptionId !== "string") {
+    ctx.addIssue({
+      code: "custom",
+      message: "single_choice requires correctOptionId",
+      path: ["correctOptionId"],
+    });
+  }
 });
+export const questionListResponseSchema = dataResponseSchema(z.array(questionPublicSchema));
 export const submitAttemptResponseSchema = dataResponseSchema(submitAttemptResultSchema);
 
 // Không có answerKey, correctOptionId, isCorrect trong QuestionPublicDTO.

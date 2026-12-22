@@ -14,6 +14,19 @@ export const generationJobStatusSchema = z.enum([
   "queued", "running", "succeeded", "failed", "cancelled",
 ]);
 
+export const proposalSchema = z.strictObject({
+  lessons: z.array(z.strictObject({
+    position: z.number().int().min(1).max(20),
+    title: z.string().trim().min(1).max(200),
+    summary: z.string().trim().min(1).max(2000),
+  })).min(1).max(20),
+  skills: z.array(z.strictObject({
+    skillKey: z.string().trim().min(1).max(100),
+    name: z.string().trim().min(1).max(200),
+    prerequisites: z.array(z.string().trim().min(1).max(100)).max(100),
+  })).min(1).max(100),
+});
+
 /** GEN-01: HTTP 202, Job mới được queue, Course đang generating. */
 export const generationAcceptedSchema = z.strictObject({
   courseId: uuidSchema,
@@ -30,14 +43,19 @@ export const generationJobPublicSchema = z.strictObject({
   status: generationJobStatusSchema,
   progress: z.number().int().min(0).max(100).nullable().optional(),
   finishedAt: utcTimestampSchema.nullable().optional(),
+  proposal: proposalSchema.optional(),
 });
 export const generationJobResponseSchema = dataResponseSchema(generationJobPublicSchema);
 
 /** GEN-03: Chỉ backend có quyền chuyển Course sang ready. */
 export const courseApprovalResultSchema = z.strictObject({
   courseId: uuidSchema,
-  status: z.literal("ready"),
+  status: z.enum(["generating", "ready"]),
   approvedMappingVersionId: uuidSchema,
+  lessonProgress: z.strictObject({
+    ready: z.number().int().min(0),
+    total: z.number().int().min(0),
+  }).optional(),
 });
 export const courseApprovalResponseSchema = dataResponseSchema(courseApprovalResultSchema);
 
