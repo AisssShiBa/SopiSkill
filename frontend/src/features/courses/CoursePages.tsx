@@ -1,5 +1,12 @@
-import { useState } from 'react'
-import type { CourseStatus, CourseSummaryDTO, LearnerStateDTO } from '@sopiskill/shared'
+import { useEffect, useState } from 'react'
+import type {
+  CourseApprovalResultDTO,
+  CourseDetailDTO,
+  CourseStatus,
+  CourseSummaryDTO,
+  LearnerStateDTO,
+  LessonSummaryDTO,
+} from '@sopiskill/shared'
 import demo from '../../handoff/demo.json'
 import Icon from '../../handoff/Icon'
 import { useAuth } from '../auth/auth-context'
@@ -10,6 +17,7 @@ import { listCourses, loadCourse } from './api'
 import { Progress } from '../../shared/ui/primitives'
 import { CourseReview } from './CourseReview'
 import { CourseData } from './CourseData'
+import { clearProposalCache } from './proposalStorage'
 
 const statusLabels: Record<CourseStatus, string> = {
   draft: 'Bản nháp', awaiting_approval: 'Chờ duyệt', generating: 'Đang tạo',
@@ -80,46 +88,196 @@ export function Home() {
   </section>
 }
 
-export function CoursePath({ courseId }: { courseId: string }) {
-  const [revision, setRevision] = useState(0)
-  const jobId = sessionStorage.getItem('sopiskill.generation.job.' + courseId)
-  return <article className="course-page preview-stack">
-    <a href="/">‹ Khóa học của bạn</a>
-    <CourseData key={revision} id={courseId} load={loadCourse} missing="Không tìm thấy khóa học">{({ course, lessons }) => <>
-      <header className="preview-stack"><p className="eyebrow">{statusLabels[course.status]}</p>
+function CoursePathBody({
+  initialCourse,
+  initialLessons,
+  jobId,
+  approvalSnapshot,
+  onApproved,
+}: {
+  initialCourse: CourseDetailDTO
+  initialLessons: LessonSummaryDTO[]
+  jobId: string | null
+  approvalSnapshot: CourseApprovalResultDTO | null
+  onApproved: (result: CourseApprovalResultDTO) => void
+}) {
+  const [liveData, setLiveData] = useState<{
+    course: CourseDetailDTO
+    lessons: LessonSummaryDTO[]
+  } | null>(null)
+
+  const course = liveData?.course ?? initialCourse
+  const lessons = liveData?.lessons ?? initialLessons
+
+  useEffect(() => {
+    if (course.status !== 'generating') return
+    let active = true
+    let timer: ReturnType<typeof setTimeout>
+
+    async function pollCourse() {
+      try {
+        const next = await loadCourse(course.id)
+        if (!active) return
+        setLiveData(next)
+        if (next.course.status === 'ready') {
+          clearProposalCache(course.id)
+        } else if (next.course.status === 'generating') {
+          timer = setTimeout(pollCourse, 3000)
+        }
+      } catch {
+        if (active) {
+          timer = setTimeout(pollCourse, 4000)
+        }
+      }
+    }
+
+    timer = setTimeout(pollCourse, 3000)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [course.id, course.status])
+
+  const readyCount = Math.max(lessons.length, approvalSnapshot?.lessonProgress?.ready ?? 0)
+  const totalExpected = Math.max(
+    course.lessonCount,
+    lessons.length,
+    approvalSnapshot?.lessonProgress?.total ?? 0,
+  )
+  const rollingPercent = totalExpected > 0
+    ? Math.min(100, Math.round((readyCount / totalExpected) * 100))
+    : 0
+  const firstLesson = lessons[0] ?? null
+  const pendingSlots =
+    course.status === 'generating' && totalExpected > lessons.length
+      ? Array.from({ length: totalExpected - lessons.length }, (_, idx) => lessons.length + idx + 1)
+      : []
+
+  return (
+    <>
+      <header className="preview-stack">
+        <p className="eyebrow">{statusLabels[course.status]}</p>
         <h1 className="course-topic">{course.title}</h1>
         {course.description && <p className="course-copy">{course.description}</p>}
       </header>
-      {course.status === 'awaiting_approval'
-        ? <CourseReview courseId={course.id} lessons={lessons} onApproved={() => setRevision(value => value + 1)} />
-        : <>
-          {course.status === 'generating' && jobId && <a href={'/new/generating/' + jobId}>Theo dõi tiến độ tạo khóa học</a>}
-          {course.progress && <div className="card preview-stack">
-            <CourseApiProgress progress={course.progress} />
-            {course.resumeLessonId && (
-              <div>
-                <a className="btn btn-light btn-sm" href={'/lesson/' + course.resumeLessonId}>
-                  <Icon name="play" /> Tiếp tục học
-                </a>
+
+      {course.status === 'awaiting_approval' ? (
+        <CourseReview
+          courseId={course.id}
+          lessons={lessons}
+          jobId={jobId}
+          onApproved={onApproved}
+        />
+      ) : (
+        <>
+          {course.status === 'generating' && (
+            <section className="card preview-stack" role="status" aria-live="polite">
+              <div className="preview-row">
+                <strong>Đang sinh chi tiết bài học (Lesson-1-First)</strong>
+                {totalExpected > 0 && (
+                  <span className="pill">{readyCount}/{totalExpected} bài sẵn sàng</span>
+                )}
               </div>
-            )}
-          </div>}
+              {totalExpected > 0 && (
+                <Progress value={rollingPercent} label="Tiến độ sinh bài học" />
+              )}
+              <p className="muted">
+                {firstLesson
+                  ? 'Bài 1 đã sẵn sàng — bạn có thể bắt đầu học ngay trong lúc các bài sau tiếp tục được sinh.'
+                  : 'Hệ thống đang chuẩn bị Bài 1 và tự động cập nhật ngay khi sẵn sàng.'}
+              </p>
+              <div className="preview-chips">
+                {firstLesson && (
+                  <a className="btn btn-light btn-sm" href={'/lesson/' + firstLesson.id}>
+                    <Icon name="play" /> Học ngay Bài {firstLesson.position}
+                  </a>
+                )}
+                {jobId && (
+                  <a className="btn btn-secondary btn-sm" href={'/new/generating/' + jobId}>
+                    Xem tiến độ chi tiết
+                  </a>
+                )}
+              </div>
+            </section>
+          )}
+
+          {course.progress && (
+            <div className="card preview-stack">
+              <CourseApiProgress progress={course.progress} />
+              {course.resumeLessonId && (
+                <div>
+                  <a className="btn btn-light btn-sm" href={'/lesson/' + course.resumeLessonId}>
+                    <Icon name="play" /> Tiếp tục học
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
           <CourseData id={course.id} load={loadCourseAdaptiveOverview}>
-            {overview => <>
-              {!course.progress && <CourseProgress skills={overview.learnerState.skills} />}
-              <AdaptiveRecommendationPanel overview={overview} lessons={lessons} />
-            </>}
+            {overview => (
+              <>
+                {!course.progress && <CourseProgress skills={overview.learnerState.skills} />}
+                <AdaptiveRecommendationPanel overview={overview} lessons={lessons} />
+              </>
+            )}
           </CourseData>
-          <section className="preview-stack"><h2>Lộ trình bài học ({course.lessonCount})</h2>
-            {lessons.length ? <ol className="course-lessons">{lessons.map(lesson =>
-              <li className="course-lesson" key={lesson.id}>
-                <div className="course-rail" aria-hidden="true"><span className="course-rail-node">{lesson.position}</span></div>
-                <a className="course-lesson-row" href={'/lesson/' + lesson.id}>
-                  <span className="course-lesson-meta">Bài {lesson.position}</span><strong className="course-lesson-title">{lesson.title}</strong>
-                </a>
-              </li>)}</ol> : <p className="card">Khóa học này chưa có bài học.</p>}
+
+          <section className="preview-stack">
+            <h2>Lộ trình bài học ({Math.max(course.lessonCount, lessons.length)})</h2>
+            {lessons.length > 0 || pendingSlots.length > 0 ? (
+              <ol className="course-lessons">
+                {lessons.map(lesson => (
+                  <li className="course-lesson" key={lesson.id}>
+                    <div className="course-rail" aria-hidden="true">
+                      <span className="course-rail-node">{lesson.position}</span>
+                    </div>
+                    <a className="course-lesson-row" href={'/lesson/' + lesson.id}>
+                      <span className="course-lesson-meta">Bài {lesson.position}</span>
+                      <strong className="course-lesson-title">{lesson.title}</strong>
+                    </a>
+                  </li>
+                ))}
+                {pendingSlots.map(position => (
+                  <li className="course-lesson is-pending" key={'pending-' + position}>
+                    <div className="course-rail" aria-hidden="true">
+                      <span className="course-rail-node">{position}</span>
+                    </div>
+                    <div className="course-lesson-row" aria-disabled="true">
+                      <span className="course-lesson-meta">Bài {position} · Đang sinh nội dung…</span>
+                      <strong className="course-lesson-title muted">Tự động mở ngay khi hoàn tất</strong>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="card">Khóa học này chưa có bài học.</p>
+            )}
           </section>
-        </>}
-    </>}</CourseData>
+        </>
+      )}
+    </>
+  )
+}
+
+export function CoursePath({ courseId }: { courseId: string }) {
+  const [revision, setRevision] = useState(0)
+  const [approvalSnapshot, setApprovalSnapshot] = useState<CourseApprovalResultDTO | null>(null)
+  const jobId = sessionStorage.getItem('sopiskill.generation.job.' + courseId)
+  return <article className="course-page preview-stack">
+    <a href="/">‹ Khóa học của bạn</a>
+    <CourseData key={revision} id={courseId} load={loadCourse} missing="Không tìm thấy khóa học">{({ course, lessons }) => (
+      <CoursePathBody
+        key={`${course.id}-${revision}`}
+        initialCourse={course}
+        initialLessons={lessons}
+        jobId={jobId}
+        approvalSnapshot={approvalSnapshot}
+        onApproved={result => {
+          setApprovalSnapshot(result)
+          setRevision(value => value + 1)
+        }}
+      />
+    )}</CourseData>
   </article>
 }

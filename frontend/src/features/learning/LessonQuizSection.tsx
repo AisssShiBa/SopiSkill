@@ -2,9 +2,17 @@ import { useState } from 'react'
 import type { QuestionPublicDTO, SubmitAttemptResult } from '@sopiskill/shared'
 import { ApiError } from '../../shared/api/client'
 import { generateIdempotencyKey, submitQuestionAttempt } from './api'
+import {
+  buildQuizAttemptPayload,
+  createInitialAnswerDraft,
+  formatCorrectAnswerLines,
+  isQuizDraftReady,
+  QUESTION_TYPE_LABELS,
+  type QuizAnswerDraft,
+} from './quizSubmission'
 
 type QuestionSubmissionState = {
-  selectedOptionId: string
+  draft: QuizAnswerDraft
   idempotencyKey: string
   submitting: boolean
   result: SubmitAttemptResult | null
@@ -13,9 +21,9 @@ type QuestionSubmissionState = {
   outdatedVersion: boolean
 }
 
-function createInitialState(): QuestionSubmissionState {
+function createInitialState(question?: QuestionPublicDTO): QuestionSubmissionState {
   return {
-    selectedOptionId: '',
+    draft: createInitialAnswerDraft(question),
     idempotencyKey: generateIdempotencyKey(),
     submitting: false,
     result: null,
@@ -36,26 +44,32 @@ export function LessonQuizSection({
 }) {
   const [states, setStates] = useState<Record<string, QuestionSubmissionState>>({})
 
-  function getState(questionId: string): QuestionSubmissionState {
-    return states[questionId] ?? createInitialState()
+  function getState(question: QuestionPublicDTO): QuestionSubmissionState {
+    return states[question.id] ?? createInitialState(question)
   }
 
-  function updateState(questionId: string, updater: (prev: QuestionSubmissionState) => QuestionSubmissionState) {
+  function updateState(
+    question: QuestionPublicDTO,
+    updater: (prev: QuestionSubmissionState) => QuestionSubmissionState,
+  ) {
     setStates(prev => {
-      const current = prev[questionId] ?? createInitialState()
-      return { ...prev, [questionId]: updater(current) }
+      const current = prev[question.id] ?? createInitialState(question)
+      return { ...prev, [question.id]: updater(current) }
     })
   }
 
-  function handleSelectOption(questionId: string, optionId: string) {
-    updateState(questionId, current => {
+  function updateDraft(
+    question: QuestionPublicDTO,
+    draftUpdater: (draft: QuizAnswerDraft) => QuizAnswerDraft,
+  ) {
+    updateState(question, current => {
       const shouldRotateKey =
         current.result !== null ||
         current.outdatedVersion ||
         current.errorMessage !== null
       return {
         ...current,
-        selectedOptionId: optionId,
+        draft: draftUpdater(current.draft),
         idempotencyKey: shouldRotateKey ? generateIdempotencyKey() : current.idempotencyKey,
         result: null,
         lastReplayStatus: null,
@@ -65,16 +79,22 @@ export function LessonQuizSection({
     })
   }
 
-  function handleResetAttempt(questionId: string) {
-    setStates(prev => ({ ...prev, [questionId]: createInitialState() }))
+  function handleResetAttempt(question: QuestionPublicDTO) {
+    setStates(prev => ({ ...prev, [question.id]: createInitialState(question) }))
   }
 
   async function handleSubmit(question: QuestionPublicDTO, currentKey?: string) {
-    const current = getState(question.id)
-    if (!current.selectedOptionId || current.submitting) return
+    const current = getState(question)
+    if (current.submitting) return
+
+    const validated = buildQuizAttemptPayload(question, current.draft)
+    if (!validated.ok) {
+      updateState(question, state => ({ ...state, errorMessage: validated.error }))
+      return
+    }
 
     const idempotencyKey = currentKey ?? current.idempotencyKey
-    updateState(question.id, state => ({
+    updateState(question, state => ({
       ...state,
       idempotencyKey,
       submitting: true,
@@ -84,15 +104,8 @@ export function LessonQuizSection({
 
     try {
       const hadResultBefore = current.result !== null
-      const result = await submitQuestionAttempt(
-        question.id,
-        {
-          questionVersionId: question.questionVersionId,
-          selectedOptionId: current.selectedOptionId,
-        },
-        idempotencyKey,
-      )
-      updateState(question.id, state => ({
+      const result = await submitQuestionAttempt(question.id, validated.payload, idempotencyKey)
+      updateState(question, state => ({
         ...state,
         submitting: false,
         result,
@@ -102,7 +115,7 @@ export function LessonQuizSection({
       await onSubmitted()
     } catch (error) {
       if (error instanceof ApiError) {
-        updateState(question.id, state => ({
+        updateState(question, state => ({
           ...state,
           submitting: false,
           errorMessage: `${error.code}: ${error.message}`,
@@ -110,7 +123,7 @@ export function LessonQuizSection({
         }))
         return
       }
-      updateState(question.id, state => ({
+      updateState(question, state => ({
         ...state,
         submitting: false,
         errorMessage: 'Không thể gửi câu trả lời. Bạn có thể bấm Gửi lại với cùng khóa Idempotency-Key.',
@@ -135,49 +148,138 @@ export function LessonQuizSection({
       </div>
 
       {questions.map((question, index) => {
-        const state = getState(question.id)
-        const correctOption = question.type === 'single_choice'
-          ? question.options.find(option => option.id === state.result?.correctOptionId)
-          : undefined
+        const state = getState(question)
         const hasResult = state.result !== null
+        const readyToSubmit = isQuizDraftReady(question, state.draft)
+        const answerLines = state.result ? formatCorrectAnswerLines(question, state.result) : []
+
         return (
           <article key={question.id} className="card preview-stack">
             <div className="preview-row">
-              <span className="eyebrow">Câu {index + 1} · v{question.versionNumber}</span>
+              <div className="preview-chips">
+                <span className="eyebrow">Câu {index + 1} · v{question.versionNumber}</span>
+                <span className="pill">{QUESTION_TYPE_LABELS[question.type]}</span>
+              </div>
               <span className="caption muted">Key: {state.idempotencyKey.slice(0, 8)}…</span>
             </div>
             <h3>{question.prompt}</h3>
 
-            {question.type !== 'single_choice' ? (
-              <p className="muted">Loại câu hỏi mới sẽ được hỗ trợ sau W8-BE-MULTI-GEN.</p>
-            ) : (
-            <fieldset className="preview-options" disabled={state.submitting}>
-              <legend className="sr-only">Chọn đáp án cho câu {index + 1}</legend>
-              {question.options.map(option => {
-                const selected = state.selectedOptionId === option.id
-                return (
-                  <label
-                    key={option.id}
-                    className={'card preview-option' + (selected ? ' is-selected' : '')}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${question.id}`}
-                      checked={selected}
-                      onChange={() => handleSelectOption(question.id, option.id)}
-                    />
-                    <span>{option.text}</span>
-                  </label>
-                )
-              })}
-            </fieldset>
+            {question.type === 'single_choice' && (
+              <fieldset className="preview-options" disabled={state.submitting}>
+                <legend className="sr-only">Chọn đáp án cho câu {index + 1}</legend>
+                {question.options.map(option => {
+                  const selected = state.draft.selectedOptionId === option.id
+                  return (
+                    <label
+                      key={option.id}
+                      className={'card preview-option' + (selected ? ' is-selected' : '')}
+                    >
+                      <input
+                        type="radio"
+                        name={`question-${question.id}`}
+                        checked={selected}
+                        onChange={() =>
+                          updateDraft(question, draft => ({ ...draft, selectedOptionId: option.id }))
+                        }
+                      />
+                      <span>{option.text}</span>
+                    </label>
+                  )
+                })}
+              </fieldset>
+            )}
+
+            {question.type === 'blank' && (
+              <fieldset className="preview-stack" disabled={state.submitting}>
+                <legend className="sr-only">Điền chỗ trống cho câu {index + 1}</legend>
+                <p className="course-copy">{question.promptPayload.template}</p>
+                <div className="preview-stack">
+                  {Array.from({ length: question.promptPayload.blankCount }, (_, blankIndex) => (
+                    <label key={blankIndex} className="field">
+                      Chỗ trống {blankIndex + 1}
+                      <input
+                        className="input"
+                        type="text"
+                        maxLength={500}
+                        placeholder={`Nhập đáp án cho chỗ trống ${blankIndex + 1}…`}
+                        value={state.draft.blankValues[blankIndex] ?? ''}
+                        onChange={event => {
+                          const nextValue = event.target.value
+                          updateDraft(question, draft => {
+                            const nextValues = Array.from(
+                              { length: question.promptPayload.blankCount },
+                              (_, i) => (i === blankIndex ? nextValue : (draft.blankValues[i] ?? '')),
+                            )
+                            return { ...draft, blankValues: nextValues }
+                          })
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {question.type === 'short' && (
+              <fieldset className="preview-stack" disabled={state.submitting}>
+                <legend className="sr-only">Trả lời ngắn cho câu {index + 1}</legend>
+                <label className="field">
+                  Câu trả lời của bạn
+                  <textarea
+                    className="input"
+                    rows={3}
+                    maxLength={question.promptPayload.maxLength}
+                    placeholder="Nhập câu trả lời ngắn gọn…"
+                    value={state.draft.shortText}
+                    onChange={event => {
+                      const nextText = event.target.value
+                      updateDraft(question, draft => ({ ...draft, shortText: nextText }))
+                    }}
+                  />
+                </label>
+                <span className="caption muted">
+                  {state.draft.shortText.trim().length}/{question.promptPayload.maxLength} ký tự
+                </span>
+              </fieldset>
+            )}
+
+            {question.type === 'match' && (
+              <fieldset className="preview-stack" disabled={state.submitting}>
+                <legend className="sr-only">Ghép cặp cho câu {index + 1}</legend>
+                <div className="preview-list">
+                  {question.promptPayload.left.map(leftItem => (
+                    <label key={leftItem.id} className="card preview-row">
+                      <span><strong>{leftItem.text}</strong></span>
+                      <select
+                        className="input quiz-match-select"
+                        aria-label={`Ghép mục ${leftItem.text}`}
+                        value={state.draft.matchPairs[leftItem.id] ?? ''}
+                        onChange={event => {
+                          const rightId = event.target.value
+                          updateDraft(question, draft => ({
+                            ...draft,
+                            matchPairs: { ...draft.matchPairs, [leftItem.id]: rightId },
+                          }))
+                        }}
+                      >
+                        <option value="">-- Chọn mục tương ứng --</option>
+                        {question.promptPayload.right.map(rightItem => (
+                          <option key={rightItem.id} value={rightItem.id}>
+                            {rightItem.text}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             )}
 
             <div className="preview-chips">
               <button
                 type="button"
                 className="btn btn-light"
-                disabled={!state.selectedOptionId || state.submitting || hasResult}
+                disabled={!readyToSubmit || state.submitting || hasResult}
                 onClick={() => { void handleSubmit(question) }}
               >
                 {state.submitting ? 'Đang chấm…' : 'Nộp đáp án'}
@@ -197,7 +299,7 @@ export function LessonQuizSection({
                     type="button"
                     className="btn btn-secondary btn-sm"
                     disabled={state.submitting}
-                    onClick={() => handleResetAttempt(question.id)}
+                    onClick={() => handleResetAttempt(question)}
                   >
                     Làm lại (lượt mới)
                   </button>
@@ -231,11 +333,29 @@ export function LessonQuizSection({
                   </span>
                 </div>
                 <p>{state.result.feedback}</p>
-                {state.result.correctOptionId && <p><strong>Đáp án đúng</strong>{' · '}
-                  {state.result.correctOptionId}
-                  {correctOption && ' — ' + correctOption.text}
-                </p>}
-                {state.result.explanation && <div><strong>Giải thích</strong><p>{state.result.explanation}</p></div>}
+                {answerLines.length === 1 && (
+                  <p>
+                    <strong>{question.type === 'single_choice' ? 'Đáp án đúng' : 'Đáp án chuẩn'}</strong>
+                    {' · '}
+                    {answerLines[0]}
+                  </p>
+                )}
+                {answerLines.length > 1 && (
+                  <div className="preview-stack">
+                    <strong>Đáp án chuẩn</strong>
+                    <ul className="preview-list">
+                      {answerLines.map((line, lineIndex) => (
+                        <li key={lineIndex}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {state.result.explanation && (
+                  <div>
+                    <strong>Giải thích</strong>
+                    <p>{state.result.explanation}</p>
+                  </div>
+                )}
                 <p className="caption muted">
                   Mã lượt nộp: {state.result.attemptId}
                   {state.lastReplayStatus === 'replayed'
@@ -250,4 +370,3 @@ export function LessonQuizSection({
     </section>
   )
 }
-
