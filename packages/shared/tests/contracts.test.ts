@@ -42,6 +42,12 @@ import {
   progressSchema,
   utcTimestampSchema,
   uuidSchema,
+  submitAttemptResultSchema,
+  updateMeRequestSchema,
+  meStatsSchema,
+  meStatsResponseSchema,
+  notificationItemSchema,
+  notificationListResponseSchema,
 } from "../dist/index.js";
 
 const USER = "550e8400-e29b-41d4-a716-446655440010";
@@ -480,6 +486,159 @@ describe("W8 – multi-type quiz và Proposal contracts", () => {
         lessons: [{ position: 1, title: "Node", summary: "Tóm tắt" }],
         skills: [{ skillKey: "KC-01", name: "Node", prerequisites: [] }],
       },
+    } }).success).toBe(true);
+  });
+});
+
+describe("W9 Wave 1 – quiz, auth, GenUI và profile contracts", () => {
+  it("submit request giữ tương thích và kiểm tra duration/hint strict", () => {
+    const old = { questionVersionId: QUESTION_VERSION, selectedOptionId: "option-b" };
+    expect(submitAttemptRequestSchema.safeParse(old).success).toBe(true);
+    expect(submitAttemptRequestSchema.safeParse({ ...old, durationMs: 1500, hintMode: "two_try" }).success).toBe(true);
+    expect(submitAttemptRequestSchema.safeParse({ ...old, durationMs: -1 }).success).toBe(false);
+    expect(submitAttemptRequestSchema.safeParse({ ...old, durationMs: 3_600_001 }).success).toBe(false);
+    expect(submitAttemptRequestSchema.safeParse({ ...old, durationMs: 1.5 }).success).toBe(false);
+    expect(submitAttemptRequestSchema.safeParse({ ...old, hintMode: "three_try" }).success).toBe(false);
+  });
+
+  it("bất biến solutionRevealed=false không lộ đáp án", () => {
+    const hidden = {
+      attemptId: ATTEMPT,
+      questionId: QUESTION,
+      questionVersionId: QUESTION_VERSION,
+      isCorrect: false,
+      correctOptionId: null,
+      explanation: null,
+      feedback: "Gợi ý",
+      skill: { id: SKILL, skillKey: "KC-01", name: "Node" },
+      masteryStatus: "learning",
+      questionType: "single_choice",
+      attemptNumber: 1,
+      solutionRevealed: false,
+      submittedAt: TIME,
+    };
+    expect(submitAttemptResultSchema.safeParse(hidden).success).toBe(true);
+    expect(submitAttemptResultSchema.safeParse({ ...hidden, correctOptionId: "option-a" }).success).toBe(false);
+    expect(submitAttemptResultSchema.safeParse({ ...hidden, correctAnswer: { type: "short", text: "Node" } }).success).toBe(false);
+    expect(submitAttemptResultSchema.safeParse({ ...hidden, explanation: "Đáp án" }).success).toBe(false);
+
+    expect(submitAttemptResultSchema.safeParse({
+      ...hidden,
+      isCorrect: false,
+      correctOptionId: "option-a",
+      explanation: "Đáp án chuẩn",
+      solutionRevealed: true,
+    }).success).toBe(true);
+  });
+
+  it("thiếu solutionRevealed áp dụng quy tắc cũ cho single_choice", () => {
+    const legacy = {
+      attemptId: ATTEMPT, questionId: QUESTION, questionVersionId: QUESTION_VERSION,
+      isCorrect: false, correctOptionId: "option-a", explanation: "Đáp án",
+      feedback: "Ôn lại", skill: { id: SKILL, skillKey: "KC-01", name: "Node" },
+      masteryStatus: "learning", questionType: "single_choice", submittedAt: TIME,
+    };
+    expect(submitAttemptResultSchema.safeParse(legacy).success).toBe(true);
+    expect(submitAttemptResultSchema.safeParse({ ...legacy, correctOptionId: null }).success).toBe(false);
+  });
+
+  it("updateMe chỉ nhận displayName đã trim và đúng giới hạn", () => {
+    expect(updateMeRequestSchema.parse({ displayName: "  Nguyễn Hữu  " }).displayName).toBe("Nguyễn Hữu");
+    expect(updateMeRequestSchema.safeParse({ displayName: "N".repeat(80) }).success).toBe(true);
+    expect(updateMeRequestSchema.safeParse({ displayName: "" }).success).toBe(false);
+    expect(updateMeRequestSchema.safeParse({ displayName: "   " }).success).toBe(false);
+    expect(updateMeRequestSchema.safeParse({ displayName: "N".repeat(81) }).success).toBe(false);
+    expect(updateMeRequestSchema.safeParse({ displayName: "Nguyen", email: "other@example.com" }).success).toBe(false);
+  });
+
+  it("lesson blocks cũ và codeExamples/plots hợp lệ vẫn parse", () => {
+    const old = {
+      sections: [{ heading: "Node", body: "Nội dung" }],
+      takeaway: "Tóm tắt",
+      terms: [],
+    };
+    expect(lessonBlocksSchema.safeParse(old).success).toBe(true);
+    expect(lessonBlocksSchema.safeParse({
+      ...old,
+      codeExamples: [{ title: "Ví dụ", language: "ts", code: "const x = 1;" }],
+      plots: [{
+        title: "Parabol",
+        expression: "a*x^2",
+        xRange: [-4, 4],
+        params: [{ name: "a", min: -3, max: 3, step: 0.5, defaultValue: 1 }],
+      }],
+    }).success).toBe(true);
+  });
+
+  it("phòng thủ expression và giới hạn plots", () => {
+    const base = {
+      sections: [{ heading: "Node", body: "Nội dung" }],
+      takeaway: "Tóm tắt",
+      terms: [],
+    };
+    for (const expression of ["eval(1)", "constructor(1)", "1;alert(1)", "a[0]", "a`x`"]) {
+      expect(lessonBlocksSchema.safeParse({
+        ...base,
+        plots: [{ title: "Test", expression, xRange: [-1, 1] }],
+      }).success).toBe(false);
+    }
+    expect(lessonBlocksSchema.safeParse({
+      ...base,
+      plots: [{ title: "Sai", expression: "x", xRange: [2, -2] }],
+    }).success).toBe(false);
+    expect(lessonBlocksSchema.safeParse({
+      ...base,
+      plots: [{ title: "Sai", expression: "x", xRange: [-2, 2], params: [{ name: "a", min: 0, max: 2, defaultValue: 3 }] }],
+    }).success).toBe(false);
+    expect(lessonBlocksSchema.safeParse({
+      ...base,
+      plots: [{ title: "Sai", expression: "x", xRange: [-2, 2], params: [
+        { name: "a", min: 0, max: 2, defaultValue: 1 },
+        { name: "a", min: 0, max: 2, defaultValue: 1 },
+      ] }],
+    }).success).toBe(false);
+  });
+
+  it("meStats và notification strict parse dữ liệu hợp lệ", () => {
+    expect(meStatsSchema.safeParse({
+      streakDays: 5, totalXp: 420, accuracyPercent: 86, totalAttempts: 14,
+      milestonesEarned: 2, milestonesTotal: 4,
+      weekActivity: [{ date: "2026-12-22", dayOfWeek: 2, xpEarned: 90, isToday: true }],
+      milestones: [{ id: "m1", title: "Hoàn thành", earned: true }],
+    }).success).toBe(true);
+    expect(meStatsSchema.safeParse({
+      streakDays: 5, totalXp: 420, accuracyPercent: 101,
+      milestonesEarned: 2, milestonesTotal: 4, weekActivity: [], milestones: [],
+    }).success).toBe(false);
+
+    const notification = {
+      id: "99999999-9999-4999-8999-999999999901",
+      kind: "review_due",
+      title: "Cần ôn lại",
+      body: "Hãy ôn KC-01",
+      actionUrl: "/review",
+      readAt: null,
+      createdAt: TIME,
+    };
+    expect(notificationItemSchema.safeParse(notification).success).toBe(true);
+    expect(notificationItemSchema.safeParse({ ...notification, kind: "other" }).success).toBe(false);
+    expect(notificationItemSchema.safeParse({ ...notification, actionUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(notificationItemSchema.safeParse({ ...notification, actionUrl: "https://evil.example" }).success).toBe(false);
+    expect(notificationListResponseSchema.safeParse({
+      data: [notification],
+      meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    }).success).toBe(true);
+  });
+
+  it("GEN-02 cũ và mới đều parse", () => {
+    expect(generationJobResponseSchema.safeParse({ data: {
+      jobId: JOB, courseId: COURSE, status: "running",
+    } }).success).toBe(true);
+    expect(generationJobResponseSchema.safeParse({ data: {
+      jobId: JOB, courseId: COURSE, status: "running",
+      phase: "lessons_rolling", lessonProgress: { ready: 1, total: 3 },
+      proposal: { lessons: [{ position: 1, title: "Node", summary: "Tóm tắt" }],
+        skills: [{ skillKey: "KC-01", name: "Node", prerequisites: [] }] },
     } }).success).toBe(true);
   });
 });
