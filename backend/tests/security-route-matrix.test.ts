@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -127,6 +129,18 @@ function appRoutes(): AppRoute[] {
 function normalizeRoute(path: string): string {
     return path.replace(/:[A-Za-z][A-Za-z0-9_]*/g, "not-a-uuid");
 }
+
+describe("W8 shared idempotency key route inventory", () => {
+    it("khong route nao doc bang idempotency_keys", () => {
+        const routesDir = resolve(import.meta.dirname, "../src/routes");
+        const routeText = readdirSync(routesDir, { withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => readFileSync(resolve(routesDir, entry.name), "utf8"))
+            .join("\n");
+        expect(routeText).not.toContain("prisma.idempotencyKey");
+        expect(routeText).not.toContain("idempotency_keys");
+    });
+});
 
 async function sendRoute(route: ProtectedRoute, authHeader?: string) {
     let req = request(app)[route.method](route.path);
