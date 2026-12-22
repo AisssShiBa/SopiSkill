@@ -35,6 +35,47 @@ export const lessonBlocksSchema = z.strictObject({
     term: z.string().trim().min(1).max(200),
     definition: z.string().trim().min(1).max(2000),
   })).max(100),
+  codeExamples: z.array(z.strictObject({
+    title: z.string().trim().min(1).max(200),
+    language: z.string().trim().min(1).max(50),
+    code: z.string().max(10_000),
+    caption: z.string().trim().min(1).max(2000).optional(),
+  })).max(10).optional(),
+  plots: z.array(z.strictObject({
+    title: z.string().trim().min(1).max(200),
+    caption: z.string().trim().min(1).max(2000).optional(),
+    expression: z.string().trim().min(1).max(200).refine(
+      (expression) =>
+        /^[A-Za-z0-9 +\-*\/^().,_]+$/.test(expression) &&
+        !/(?:eval|Function|constructor|prototype|__proto__|import|=>|;|\[|\]|\{|\}|`|'|")/i.test(expression),
+      { message: "Biểu thức chứa ký tự hoặc từ khóa không được phép" },
+    ),
+    xRange: z.tuple([z.number().finite(), z.number().finite()]),
+    params: z.array(z.strictObject({
+      name: z.string().trim().min(1).max(24),
+      min: z.number().finite(),
+      max: z.number().finite(),
+      step: z.number().finite().positive().optional(),
+      defaultValue: z.number().finite(),
+    })).max(5).optional(),
+  }).superRefine((plot, ctx) => {
+    if (plot.xRange[0] >= plot.xRange[1]) {
+      ctx.addIssue({ code: "custom", message: "xRange requires min < max", path: ["xRange"] });
+    }
+    const names = new Set<string>();
+    for (const [index, param] of (plot.params ?? []).entries()) {
+      if (param.min > param.max) {
+        ctx.addIssue({ code: "custom", message: "param min must not exceed max", path: ["params", index, "min"] });
+      }
+      if (param.defaultValue < param.min || param.defaultValue > param.max) {
+        ctx.addIssue({ code: "custom", message: "defaultValue must be within range", path: ["params", index, "defaultValue"] });
+      }
+      if (names.has(param.name)) {
+        ctx.addIssue({ code: "custom", message: "param names must be unique", path: ["params", index, "name"] });
+      }
+      names.add(param.name);
+    }
+  })).max(6).optional(),
 });
 
 export const progressSchema = z.strictObject({

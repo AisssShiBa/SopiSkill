@@ -55,12 +55,16 @@ export const questionPublicSchema = z.discriminatedUnion("type", [
 const legacySubmitAttemptSchema = z.strictObject({
   questionVersionId: uuidSchema,
   selectedOptionId: z.string().min(1),
+  durationMs: z.number().int().min(0).max(3_600_000).optional(),
+  hintMode: z.enum(["immediate", "two_try"]).optional(),
 });
 
 export const submitAttemptRequestSchema = z.union([
   legacySubmitAttemptSchema,
   z.strictObject({
     questionVersionId: uuidSchema,
+    durationMs: z.number().int().min(0).max(3_600_000).optional(),
+    hintMode: z.enum(["immediate", "two_try"]).optional(),
     answer: z.discriminatedUnion("type", [
       z.strictObject({
         type: z.literal("blank"),
@@ -103,9 +107,44 @@ export const submitAttemptResultSchema = z.strictObject({
   masteryStatus: masteryStatusSchema,
   questionType: questionTypeSchema.optional(),
   correctAnswer: correctAnswerSchema.optional(),
+  attemptNumber: z.number().int().min(1).optional(),
+  solutionRevealed: z.boolean().optional(),
+  misconceptionCode: z.string().nullable().optional(),
+  keyPointChecks: z.array(z.strictObject({
+    label: z.string().min(1),
+    matched: z.boolean(),
+  })).optional(),
   submittedAt: utcTimestampSchema,
 }).superRefine((result, ctx) => {
-  if (result.questionType === "single_choice" && typeof result.correctOptionId !== "string") {
+  if (result.solutionRevealed === false) {
+    if (result.correctOptionId !== undefined && result.correctOptionId !== null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "solutionRevealed=false must not expose correctOptionId",
+        path: ["correctOptionId"],
+      });
+    }
+    if (result.correctAnswer !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message: "solutionRevealed=false must not expose correctAnswer",
+        path: ["correctAnswer"],
+      });
+    }
+    if (result.explanation !== null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "solutionRevealed=false requires explanation to be null",
+        path: ["explanation"],
+      });
+    }
+  }
+
+  if (
+    result.solutionRevealed !== false &&
+    result.questionType === "single_choice" &&
+    typeof result.correctOptionId !== "string"
+  ) {
     ctx.addIssue({
       code: "custom",
       message: "single_choice requires correctOptionId",
