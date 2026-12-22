@@ -82,6 +82,9 @@ export async function cleanupTestFixtures(): Promise<void> {
     }
 
     await prisma.$transaction([
+        prisma.idempotencyKey.deleteMany({
+            where: { userId: { in: userIds } },
+        }),
         prisma.refreshSession.deleteMany({
             where: { userId: { in: userIds } },
         }),

@@ -9,6 +9,7 @@ import {
 } from "@sopiskill/shared";
 
 import { AppError, formatZodIssues } from "../lib/errors.js";
+import { runIdempotentOperation } from "../services/idempotency.service.js";
 import {
     approveGeneratedCourse,
     getGenerationJobStatus,
@@ -61,14 +62,29 @@ export async function startGenerationHandler(
             );
         }
 
-        const accepted = await startCourseGeneration({
+        const { statusCode, body: responseBody } = await runIdempotentOperation({
             userId,
-            courseId: courseId.data.toLowerCase(),
-            idempotencyKey: idempotencyKey.data.toLowerCase(),
-            ...body.data,
+            scope: "GEN_START",
+            key: idempotencyKey.data.toLowerCase(),
+            payload: {
+                courseId: courseId.data.toLowerCase(),
+                ...body.data,
+            },
+            execute: async () => {
+                const accepted = await startCourseGeneration({
+                    userId,
+                    courseId: courseId.data.toLowerCase(),
+                    idempotencyKey: idempotencyKey.data.toLowerCase(),
+                    ...body.data,
+                });
+                return {
+                    statusCode: 202,
+                    body: generationAcceptedResponseSchema.parse({ data: accepted }),
+                };
+            },
         });
 
-        res.status(202).json(generationAcceptedResponseSchema.parse({ data: accepted }));
+        res.status(statusCode).json(responseBody);
     } catch (error) {
         next(error);
     }
