@@ -34,6 +34,14 @@ export async function submitQuizAttemptHandler(req: Request, res: Response): Pro
         );
     }
 
+    if (!("selectedOptionId" in body.data)) {
+        throw new AppError(
+            422,
+            "MULTI_TYPE_QUIZ_NOT_IMPLEMENTED",
+            "Chấm câu hỏi blank, short và match thuộc task W8-BE-MULTI-GEN",
+        );
+    }
+
     const { status, result } = await submitQuizAttempt({
         questionVersionId: body.data.questionVersionId.toLowerCase(),
         selectedOptionId: body.data.selectedOptionId,

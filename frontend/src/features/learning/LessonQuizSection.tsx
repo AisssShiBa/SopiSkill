@@ -136,7 +136,9 @@ export function LessonQuizSection({
 
       {questions.map((question, index) => {
         const state = getState(question.id)
-        const correctOption = question.options.find(option => option.id === state.result?.correctOptionId)
+        const correctOption = question.type === 'single_choice'
+          ? question.options.find(option => option.id === state.result?.correctOptionId)
+          : undefined
         const hasResult = state.result !== null
         return (
           <article key={question.id} className="card preview-stack">
@@ -146,6 +148,9 @@ export function LessonQuizSection({
             </div>
             <h3>{question.prompt}</h3>
 
+            {question.type !== 'single_choice' ? (
+              <p className="muted">Loại câu hỏi mới sẽ được hỗ trợ sau W8-BE-MULTI-GEN.</p>
+            ) : (
             <fieldset className="preview-options" disabled={state.submitting}>
               <legend className="sr-only">Chọn đáp án cho câu {index + 1}</legend>
               {question.options.map(option => {
@@ -166,6 +171,7 @@ export function LessonQuizSection({
                 )
               })}
             </fieldset>
+            )}
 
             <div className="preview-chips">
               <button

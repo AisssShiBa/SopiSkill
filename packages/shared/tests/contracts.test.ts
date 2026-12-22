@@ -26,6 +26,12 @@ import {
   questionPublicSchema,
   submitAttemptRequestSchema,
   submitAttemptResponseSchema,
+  questionTypeSchema,
+  blankPromptPayloadSchema,
+  shortPromptPayloadSchema,
+  matchPromptPayloadSchema,
+  correctAnswerSchema,
+  proposalSchema,
   createTutorSessionRequestSchema,
   sendTutorMessageRequestSchema,
   tutorSessionDetailResponseSchema,
@@ -356,6 +362,124 @@ describe("W7 – tutor, displayName, blocks và progress contracts", () => {
       id: COURSE, title: "Linked List", description: null, status: "ready",
       lessonCount: 3, createdAt: TIME, updatedAt: TIME,
       progress: { completed: 1, total: 3, percent: 33 }, resumeLessonId: LESSON,
+    } }).success).toBe(true);
+  });
+});
+
+describe("W8 – multi-type quiz và Proposal contracts", () => {
+  it("questionType accepts only single_choice, blank, short, match", () => {
+    expect(questionTypeSchema.safeParse("single_choice").success).toBe(true);
+    expect(questionTypeSchema.safeParse("blank").success).toBe(true);
+    expect(questionTypeSchema.safeParse("short").success).toBe(true);
+    expect(questionTypeSchema.safeParse("match").success).toBe(true);
+    expect(questionTypeSchema.safeParse("essay").success).toBe(false);
+  });
+
+  it("single_choice request/response/public cũ vẫn parse", () => {
+    expect(questionPublicSchema.safeParse(question).success).toBe(true);
+    expect(submitAttemptRequestSchema.safeParse({
+      questionVersionId: QUESTION_VERSION,
+      selectedOptionId: "option-b",
+    }).success).toBe(true);
+    expect(submitAttemptResponseSchema.safeParse({ data: {
+      attemptId: ATTEMPT,
+      questionId: QUESTION,
+      questionVersionId: QUESTION_VERSION,
+      isCorrect: false,
+      correctOptionId: "option-a",
+      explanation: "Node lưu dữ liệu.",
+      feedback: "Ôn lại",
+      skill: { id: SKILL, skillKey: "KC-01", name: "Node" },
+      masteryStatus: "learning",
+      submittedAt: TIME,
+    } }).success).toBe(true);
+  });
+
+  it("các nhánh public mới parse đúng và từ chối answerPayload/field đáp án", () => {
+    const base = { id: QUESTION, questionVersionId: QUESTION_VERSION, versionNumber: 1, prompt: "Điền chỗ trống" };
+    const blank = { ...base, type: "blank", promptPayload: { template: "Node có ___", blankCount: 1 } };
+    expect(questionPublicSchema.safeParse(blank).success).toBe(true);
+    expect(questionPublicSchema.safeParse({ ...blank, answerPayload: { answers: [["con trỏ"]] } }).success).toBe(false);
+    expect(questionPublicSchema.safeParse({ ...blank, answerKey: "con trỏ" }).success).toBe(false);
+
+    const short = { ...base, type: "short", promptPayload: { maxLength: 500 } };
+    expect(questionPublicSchema.safeParse(short).success).toBe(true);
+    expect(questionPublicSchema.safeParse({ ...short, correctOptionId: "option-a" }).success).toBe(false);
+
+    const match = {
+      ...base,
+      type: "match",
+      promptPayload: {
+        left: [{ id: "l1", text: "Node" }, { id: "l2", text: "Head" }],
+        right: [{ id: "r1", text: "Con trỏ" }, { id: "r2", text: "Nút đầu" }],
+      },
+    };
+    expect(questionPublicSchema.safeParse(match).success).toBe(true);
+  });
+
+  it("submitAttemptRequest multi-type strict và giới hạn đúng", () => {
+    expect(submitAttemptRequestSchema.safeParse({
+      questionVersionId: QUESTION_VERSION,
+      answer: { type: "blank", values: ["con trỏ"] },
+    }).success).toBe(true);
+    expect(submitAttemptRequestSchema.safeParse({
+      questionVersionId: QUESTION_VERSION,
+      answer: { type: "blank", values: [] },
+    }).success).toBe(false);
+    expect(submitAttemptRequestSchema.safeParse({
+      questionVersionId: QUESTION_VERSION,
+      answer: { type: "short", text: "x".repeat(501) },
+    }).success).toBe(false);
+    expect(submitAttemptRequestSchema.safeParse({
+      questionVersionId: QUESTION_VERSION,
+      answer: { type: "match", pairs: [{ leftId: "l1", rightId: "r1" }] },
+    }).success).toBe(false);
+    expect(submitAttemptRequestSchema.safeParse({
+      questionVersionId: QUESTION_VERSION,
+      answer: { type: "blank", values: ["con trỏ"], isCorrect: true },
+    }).success).toBe(false);
+  });
+
+  it("prompt và correct answer payload tuân thủ giới hạn", () => {
+    expect(blankPromptPayloadSchema.safeParse({ template: "A ___ B", blankCount: 10 }).success).toBe(true);
+    expect(blankPromptPayloadSchema.safeParse({ template: "A B", blankCount: 1 }).success).toBe(false);
+    expect(shortPromptPayloadSchema.safeParse({ maxLength: 500 }).success).toBe(true);
+    expect(shortPromptPayloadSchema.safeParse({ maxLength: 501 }).success).toBe(false);
+    expect(matchPromptPayloadSchema.safeParse({
+      left: [{ id: "l1", text: "A" }, { id: "l2", text: "B" }],
+      right: [{ id: "r1", text: "1" }, { id: "r2", text: "2" }],
+    }).success).toBe(true);
+    expect(correctAnswerSchema.safeParse({ type: "short", text: "Node" }).success).toBe(true);
+  });
+
+  it("proposal strict và course approval nhận ready/generating", () => {
+    expect(proposalSchema.safeParse({
+      lessons: [{ position: 1, title: "Node", summary: "Cấu trúc cơ bản" }],
+      skills: [{ skillKey: "KC-01", name: "Node", prerequisites: [] }],
+    }).success).toBe(true);
+    expect(proposalSchema.safeParse({
+      lessons: [{ position: 0, title: "Node", summary: "Sai vị trí" }],
+      skills: [],
+    }).success).toBe(false);
+    expect(courseApprovalResponseSchema.safeParse({ data: {
+      courseId: COURSE, status: "ready", approvedMappingVersionId: MAPPING,
+    } }).success).toBe(true);
+    expect(courseApprovalResponseSchema.safeParse({ data: {
+      courseId: COURSE, status: "generating", approvedMappingVersionId: MAPPING,
+      lessonProgress: { ready: 1, total: 3 },
+    } }).success).toBe(true);
+  });
+
+  it("GEN-02 cũ không có proposal vẫn parse và response có proposal cũng strict", () => {
+    expect(generationJobResponseSchema.safeParse({ data: {
+      jobId: JOB, courseId: COURSE, status: "running", progress: 25,
+    } }).success).toBe(true);
+    expect(generationJobResponseSchema.safeParse({ data: {
+      jobId: JOB, courseId: COURSE, status: "succeeded", progress: 100,
+      proposal: {
+        lessons: [{ position: 1, title: "Node", summary: "Tóm tắt" }],
+        skills: [{ skillKey: "KC-01", name: "Node", prerequisites: [] }],
+      },
     } }).success).toBe(true);
   });
 });
