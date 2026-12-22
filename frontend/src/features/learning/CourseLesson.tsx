@@ -37,6 +37,9 @@ export function CourseLesson({
             questions={questions}
             onSubmitted={() => setAdaptiveRevision(rev => rev + 1)}
             onReloadQuestions={() => setQuestionRevision(rev => rev + 1)}
+            onAskSopi={questionVersionId =>
+              openTutor({ courseId: lesson.courseId, lessonId: lesson.id, questionVersionId })
+            }
           />
         )}
       </CourseData>

@@ -1,10 +1,46 @@
+import * as z from 'zod'
 import {
   courseDetailResponseSchema, courseListResponseSchema,
-  createCourseResponseSchema, lessonDetailResponseSchema, lessonListResponseSchema,
+  createCourseResponseSchema, lessonBlocksSchema, lessonDetailSchema, lessonListResponseSchema,
   generationAcceptedResponseSchema, generationJobResponseSchema, courseApprovalResponseSchema,
+  dataResponseSchema,
   type CreateCourseRequest, type GenerationRequest,
 } from '@sopiskill/shared'
 import { request } from '../../shared/api/client'
+
+const wave1CodeExampleSchema = z.strictObject({
+  title: z.string().trim().min(1).max(200),
+  language: z.string().trim().min(1).max(40),
+  code: z.string().min(1).max(10_000),
+  caption: z.string().trim().min(1).max(500).optional(),
+})
+
+const wave1PlotParamSchema = z.strictObject({
+  name: z.string().trim().min(1).max(24),
+  min: z.number().finite(),
+  max: z.number().finite(),
+  step: z.number().positive().optional(),
+  defaultValue: z.number().finite(),
+})
+
+const wave1PlotSchema = z.strictObject({
+  title: z.string().trim().min(1).max(200),
+  caption: z.string().trim().min(1).max(500).optional(),
+  expression: z.string().trim().min(1).max(200),
+  xRange: z.tuple([z.number().finite(), z.number().finite()]),
+  params: z.array(wave1PlotParamSchema).max(5).optional(),
+})
+
+const wave1LessonBlocksSchema = lessonBlocksSchema.extend({
+  codeExamples: z.array(wave1CodeExampleSchema).max(10).optional(),
+  plots: z.array(wave1PlotSchema).max(6).optional(),
+})
+
+const wave1LessonDetailResponseSchema = dataResponseSchema(
+  lessonDetailSchema.extend({
+    blocks: wave1LessonBlocksSchema.nullable().optional(),
+  }),
+)
 
 export function listCourses(page: number) {
   return request(`/courses?page=${page}&limit=20`, courseListResponseSchema, { auth: true })
@@ -31,7 +67,7 @@ export async function loadCourse(courseId: string) {
 }
 
 export async function loadLesson(lessonId: string) {
-  const { data } = await request('/lessons/' + encodeURIComponent(lessonId), lessonDetailResponseSchema, { auth: true })
+  const { data } = await request('/lessons/' + encodeURIComponent(lessonId), wave1LessonDetailResponseSchema, { auth: true })
   return data
 }
 

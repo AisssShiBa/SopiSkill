@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { QuestionPublicDTO, SubmitAttemptResult } from '@sopiskill/shared'
+import type { QuestionPublicDTO } from '@sopiskill/shared'
 import { ApiError } from '../../shared/api/client'
-import { generateIdempotencyKey, submitQuestionAttempt } from './api'
+import { generateIdempotencyKey, submitQuestionAttempt, type Wave1SubmitAttemptResult } from './api'
 import {
   buildQuizAttemptPayload,
   createInitialAnswerDraft,
@@ -14,17 +14,19 @@ import {
 type QuestionSubmissionState = {
   draft: QuizAnswerDraft
   idempotencyKey: string
+  attemptCount: number
   submitting: boolean
-  result: SubmitAttemptResult | null
+  result: Wave1SubmitAttemptResult | null
   lastReplayStatus: 'created' | 'replayed' | null
   errorMessage: string | null
   outdatedVersion: boolean
 }
 
-function createInitialState(question?: QuestionPublicDTO): QuestionSubmissionState {
+function createInitialState(question?: QuestionPublicDTO, attemptCount = 0): QuestionSubmissionState {
   return {
     draft: createInitialAnswerDraft(question),
     idempotencyKey: generateIdempotencyKey(),
+    attemptCount,
     submitting: false,
     result: null,
     lastReplayStatus: null,
@@ -37,10 +39,12 @@ export function LessonQuizSection({
   questions,
   onSubmitted,
   onReloadQuestions,
+  onAskSopi,
 }: {
   questions: readonly QuestionPublicDTO[]
   onSubmitted: () => Promise<void> | void
   onReloadQuestions: () => void
+  onAskSopi?: (questionVersionId: string) => void
 }) {
   const [states, setStates] = useState<Record<string, QuestionSubmissionState>>({})
 
@@ -79,8 +83,14 @@ export function LessonQuizSection({
     })
   }
 
-  function handleResetAttempt(question: QuestionPublicDTO) {
-    setStates(prev => ({ ...prev, [question.id]: createInitialState(question) }))
+  function handleResetAttempt(question: QuestionPublicDTO, keepTryProgress = false) {
+    setStates(prev => {
+      const prevCount = prev[question.id]?.attemptCount ?? 0
+      return {
+        ...prev,
+        [question.id]: createInitialState(question, keepTryProgress ? prevCount : 0),
+      }
+    })
   }
 
   async function handleSubmit(question: QuestionPublicDTO, currentKey?: string) {
@@ -108,6 +118,9 @@ export function LessonQuizSection({
       updateState(question, state => ({
         ...state,
         submitting: false,
+        attemptCount: hadResultBefore
+          ? state.attemptCount
+          : (result.attemptNumber ?? state.attemptCount + 1),
         result,
         lastReplayStatus: hadResultBefore ? 'replayed' : 'created',
         errorMessage: null,
@@ -151,7 +164,16 @@ export function LessonQuizSection({
         const state = getState(question)
         const hasResult = state.result !== null
         const readyToSubmit = isQuizDraftReady(question, state.draft)
-        const answerLines = state.result ? formatCorrectAnswerLines(question, state.result) : []
+        const effectiveAttemptNumber = state.result?.attemptNumber ?? state.attemptCount
+        const shouldRevealAnswer = state.result
+          ? state.result.solutionRevealed !== undefined
+            ? state.result.solutionRevealed
+            : state.result.isCorrect || effectiveAttemptNumber >= 2
+          : false
+        const isFirstWrongHint = Boolean(state.result && !state.result.isCorrect && !shouldRevealAnswer)
+        const answerLines = state.result && shouldRevealAnswer
+          ? formatCorrectAnswerLines(question, state.result)
+          : []
 
         return (
           <article key={question.id} className="card preview-stack">
@@ -285,8 +307,37 @@ export function LessonQuizSection({
                 {state.submitting ? 'Đang chấm…' : 'Nộp đáp án'}
               </button>
 
+              {onAskSopi && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onAskSopi(question.questionVersionId)}
+                >
+                  Hỏi Sopi về câu này
+                </button>
+              )}
+
               {hasResult && (
                 <>
+                  {isFirstWrongHint ? (
+                    <button
+                      type="button"
+                      className="btn btn-light btn-sm"
+                      disabled={state.submitting}
+                      onClick={() => handleResetAttempt(question, true)}
+                    >
+                      Thử lại (lần 2)
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={state.submitting}
+                      onClick={() => handleResetAttempt(question, false)}
+                    >
+                      Làm lại (lượt mới)
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -294,14 +345,6 @@ export function LessonQuizSection({
                     onClick={() => { void handleSubmit(question, state.idempotencyKey) }}
                   >
                     Gửi lại cùng khóa
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={state.submitting}
-                    onClick={() => handleResetAttempt(question)}
-                  >
-                    Làm lại (lượt mới)
                   </button>
                 </>
               )}
@@ -327,20 +370,31 @@ export function LessonQuizSection({
                 className={'card preview-stack ' + (state.result.isCorrect ? 'card-correct' : 'card-wrong')}
               >
                 <div className="preview-row">
-                  <strong>{state.result.isCorrect ? 'Chính xác!' : 'Chưa chính xác'}</strong>
+                  <strong>
+                    {state.result.isCorrect
+                      ? 'Chính xác!'
+                      : isFirstWrongHint
+                        ? 'Chưa chính xác (Lần thử 1/2 — Gợi ý)'
+                        : 'Chưa chính xác'}
+                  </strong>
                   <span className="pill">
                     {state.result.skill.skillKey} · {state.result.skill.name}
                   </span>
                 </div>
                 <p>{state.result.feedback}</p>
-                {answerLines.length === 1 && (
+                {isFirstWrongHint && (
+                  <p className="caption muted">
+                    Đáp án chuẩn được giữ kín ở lần thử đầu. Hãy thử lại lần 2 hoặc bấm «Hỏi Sopi về câu này» để được gợi mở từng bước.
+                  </p>
+                )}
+                {shouldRevealAnswer && answerLines.length === 1 && (
                   <p>
                     <strong>{question.type === 'single_choice' ? 'Đáp án đúng' : 'Đáp án chuẩn'}</strong>
                     {' · '}
                     {answerLines[0]}
                   </p>
                 )}
-                {answerLines.length > 1 && (
+                {shouldRevealAnswer && answerLines.length > 1 && (
                   <div className="preview-stack">
                     <strong>Đáp án chuẩn</strong>
                     <ul className="preview-list">
@@ -350,7 +404,19 @@ export function LessonQuizSection({
                     </ul>
                   </div>
                 )}
-                {state.result.explanation && (
+                {shouldRevealAnswer && state.result.keyPointChecks && state.result.keyPointChecks.length > 0 && (
+                  <div className="preview-stack">
+                    <strong>Ý cốt lõi đã kiểm tra</strong>
+                    <ul className="preview-list">
+                      {state.result.keyPointChecks.map((check, checkIndex) => (
+                        <li key={checkIndex}>
+                          {check.matched ? '✓ ' : '✗ '}{check.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {shouldRevealAnswer && state.result.explanation && (
                   <div>
                     <strong>Giải thích</strong>
                     <p>{state.result.explanation}</p>
