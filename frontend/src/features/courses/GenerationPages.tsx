@@ -7,6 +7,7 @@ import { navigateTo } from '../../shared/navigation'
 import { Progress } from '../../shared/ui/primitives'
 import { generateIdempotencyKey } from '../learning/api'
 import { createDraft, getGenerationJob, startGeneration } from './api'
+import { saveProposalCache } from './proposalStorage'
 
 type PendingRequest = { courseId: string; key: string; input: GenerationRequest }
 
@@ -92,7 +93,7 @@ export function GenerationForm({ userId }: { userId: string }) {
 }
 
 const jobLabels = {
-  queued: 'Đang chờ xử lý', running: 'Đang soạn bài học', succeeded: 'Đã tạo đề cương',
+  queued: 'Đang chờ xử lý', running: 'Đang lập đề cương (Proposal & KC Graph)', succeeded: 'Đã tạo đề cương',
   failed: 'Tạo khóa học thất bại', cancelled: 'Yêu cầu đã bị hủy',
 }
 
@@ -108,6 +109,9 @@ export function GenerationJob({ jobId }: { jobId: string }) {
         const next = await getGenerationJob(jobId)
         if (!active) return
         setJob(next)
+        if (next.proposal) {
+          saveProposalCache(next.courseId, next.proposal)
+        }
         if (next.status === 'succeeded') {
           navigateTo('/course/' + next.courseId, { replace: true })
         } else if (next.status === 'queued' || next.status === 'running') {
@@ -127,6 +131,12 @@ export function GenerationJob({ jobId }: { jobId: string }) {
     <div className="card preview-stack">
       <strong role={terminalError ? 'alert' : 'status'}>{job ? jobLabels[job.status] : 'Đang đọc trạng thái…'}</strong>
       {job?.progress != null && <><Progress value={job.progress} label="Tiến độ tạo khóa học" /><span>{job.progress}%</span></>}
+      {job?.proposal && (
+        <div className="preview-takeaway">
+          <strong>Đã có bản đề cương sơ bộ</strong>
+          <p>{job.proposal.lessons.length} bài học · {job.proposal.skills.length} kỹ năng (KC). Bạn sẽ xem và duyệt trước khi hệ thống sinh chi tiết bài.</p>
+        </div>
+      )}
       {terminalError && <a href="/new">Tạo yêu cầu mới</a>}
       {error && <><p role="alert">{error}</p><button className="btn btn-secondary" onClick={() => { setError(''); setRetry(retry + 1) }}>Thử lại</button></>}
     </div>
