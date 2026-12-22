@@ -44,6 +44,11 @@ export const generationJobPublicSchema = z.strictObject({
   progress: z.number().int().min(0).max(100).nullable().optional(),
   finishedAt: utcTimestampSchema.nullable().optional(),
   proposal: proposalSchema.optional(),
+  phase: z.enum(["proposal", "lessons_rolling", "completed"]).optional(),
+  lessonProgress: z.strictObject({
+    ready: z.number().int().min(0),
+    total: z.number().int().min(0),
+  }).optional(),
 });
 export const generationJobResponseSchema = dataResponseSchema(generationJobPublicSchema);
 

@@ -825,3 +825,77 @@ Các cơ chế `/429` và rate limit: code hiện tại **chưa cài middleware 
 - **Frontend Reviewer:** Chưa review.
 - **AI/Algorithm Reviewer:** Chưa review.
 - **Next step:** Review `API_CONTRACTS.md` → thống nhất DTO/Zod → chuyển ERD thành Prisma Schema theo module → tạo API khi giao nhiệm vụ.
+
+---
+
+## 9. Wave 1 (Tuần 9) – Hợp đồng schema và route chờ backend
+
+> Mục này chốt schema/contract cho W9-WAVE1-SCHEMA. Route runtime và service thuộc W9-WAVE1-BE; tài liệu không được hiểu là route đã tồn tại.
+
+### 9.1. PATCH `/api/v1/auth/me`
+
+**Auth:** Bearer. **Body strict:** `{ displayName: "chuỗi 1–80 ký tự sau trim" }`. Field thừa `email`, `id`, `passwordHash`, `role` bị `400 INVALID_INPUT`. Success `200` dùng lại schema của `GET /auth/me`; không trả `passwordHash`.
+
+Mã lỗi: `400 INVALID_INPUT`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `500 INTERNAL_ERROR`.
+
+### 9.2. GET `/api/v1/me/stats`
+
+**Auth:** Bearer. Response:
+
+```json
+{
+  "data": {
+    "streakDays": 5,
+    "totalXp": 420,
+    "accuracyPercent": 86,
+    "totalAttempts": 14,
+    "milestonesEarned": 2,
+    "milestonesTotal": 4,
+    "weekActivity": [
+      { "date": "2026-12-22", "dayOfWeek": 2, "xpEarned": 90, "isToday": true }
+    ],
+    "milestones": [
+      { "id": "m1", "title": "Hoàn thành bài học đầu tiên", "earned": true }
+    ]
+  }
+}
+```
+
+`weekActivity` tối đa 7 phần tử, `dayOfWeek` 1–7. Mã lỗi: `401 UNAUTHORIZED`, `404 NOT_FOUND`, `500 INTERNAL_ERROR`.
+
+### 9.3. GET `/api/v1/notifications`
+
+**Auth:** Bearer. Query `page>=1`, `limit 1..100` (mặc định `1/20`). Response `{ data: Notification[], meta }`. Chỉ lọc theo user hiện tại, sắp xếp `createdAt DESC`.
+
+`kind`: `review_due | course_ready | milestone`. `actionUrl` chỉ nhận đường dẫn nội bộ bắt đầu `/`, không nhận URL ngoài hoặc `javascript:`. Mã lỗi: `400 INVALID_INPUT`, `401 UNAUTHORIZED`, `500 INTERNAL_ERROR`.
+
+### 9.4. POST `/api/v1/notifications/read-all`
+
+**Auth:** Bearer. Success `204` không body. Chỉ đánh dấu thông báo của user hiện tại. Gọi lại vẫn `204` (idempotent tự nhiên). Mã lỗi: `401 UNAUTHORIZED`, `500 INTERNAL_ERROR`.
+
+### 9.5. Quy tắc 2-Try và QUIZ-02
+
+Request thêm optional `durationMs` (0–3_600_000) và `hintMode=immediate|two_try`; thiếu `hintMode` nghĩa là `immediate`.
+
+- `hintMode=two_try`, sai lần 1: `attemptNumber=1`, `solutionRevealed=false`, không có `correctOptionId`, `correctAnswer`, và `explanation=null`.
+- Đúng hoặc sai từ lần 2: `solutionRevealed=true`, trả đáp án/giải thích đầy đủ khi hợp đồng câu hỏi yêu cầu.
+- **Bất biến bắt buộc:** khi `solutionRevealed=false` không được lộ `correctOptionId`, `correctAnswer` hoặc `explanation` khác `null`.
+- `durationMs` là telemetry; không tin số đoạn thời gian do client gửi để quyết định toàn bộ scoring.
+
+### 9.6. GenUI lesson blocks
+
+`lessonBlocksSchema` giữ nguyên `sections/takeaway/terms` và thêm optional `codeExamples` (tối đa 10) và `plots` (tối đa 6). Plot dùng `expression`, `xRange=[min,max]`, optional params (tối đa 5, tên không trùng). Expression chỉ là hợp đồng bổ sung; parser frontend `mathExpression.ts` zero-`eval` là nguồn quyết định khi vẽ.
+
+### 9.7. GEN-02 state
+
+`generationJobPublicSchema` giữ `proposal` optional và thêm optional `phase=proposal|lessons_rolling|completed` và `lessonProgress={ready,total}`.
+
+Job cũ: `phase=proposal` mặc định nhưng `status` mới là nguồn sự thật; consumer chỉ dùng `phase` khi `proposal !== null`. Đây là quy ước đề xuất cần Hữu và Đạt duyệt.
+
+### 9.8. Bảng test Wave 1
+
+| Test | Kết quả |
+|---|---|
+| `T-W9-SHARED-*` | Shared contract tests đã tồn tại và chạy bằng `npm test -w @sopiskill/shared` |
+| `T-W9-SCHEMA-*` | DB isolation test đã tồn tại tại `backend/tests/wave1-schema-isolation.test.ts` |
+| `T-W9-ROUTE-*` | NOT_RUN cho route; khung ở `backend/tests/wave1-ownership.test.ts`, chờ W9-WAVE1-BE |

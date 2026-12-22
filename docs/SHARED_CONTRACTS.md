@@ -495,3 +495,33 @@ Dựa trên đối chiếu **tài liệu ERD/API hiện có**, đây là các đ
 ---
 
 **Trạng thái cuối:** DRAFT FOR REVIEW. Không suy diễn tài liệu này là package đã chạy hoặc bộ test đã thành công. Nếu Leader muốn phê duyệt, cập nhật phần status sau khi đã giải quyết các điểm ở mục 10 và review cùng nhóm.
+
+## 15. Wave 1 (Tuần 9) – hợp đồng đã triển khai
+
+### 15.1. Quiz 2-Try
+
+- `submitAttemptRequestSchema` thêm optional `durationMs` và `hintMode` ở cả nhánh legacy và multi-type.
+- `submitAttemptResultSchema` thêm optional `attemptNumber`, `solutionRevealed`, `misconceptionCode`, `keyPointChecks`.
+- Khi `solutionRevealed=false`, Zod `superRefine` từ chối `correctOptionId` khác null, `correctAnswer`, hoặc `explanation` khác null.
+- Khi `solutionRevealed=true` hoặc vắng, quy tắc cũ vẫn áp dụng cho `questionType=single_choice`: cần `correctOptionId` dạng string.
+
+### 15.2. Auth/Profile/Notifications
+
+- `updateMeRequestSchema` là strict `{ displayName }`, trim 1–80 ký tự.
+- `meStatsSchema` và `notificationItemSchema` thuộc `learning.ts` và được export từ `@sopiskill/shared`.
+- Notification `kind` chỉ nhận enum 3 giá trị; `actionUrl` chỉ là đường dẫn nội bộ bắt đầu `/`, không nhận URL ngoài hoặc `javascript:`; `readAt/createdAt` dùng timestamp UTC 3 mili giây.
+- `notificationListResponseSchema` bọc `data` và `paginationMetaSchema`.
+
+### 15.3. Lesson GenUI
+
+`lessonBlocksSchema` giữ strict block cũ và thêm optional `codeExamples`/`plots`. Plot giới hạn expression 200 ký tự, xRange hai số hữu hạn và `min < max`, tối đa 5 params không trùng tên và tối đa 6 plots. Expression dùng allowlist ký tự và từ khóa cấm; parser frontend zero-`eval` là nguồn xác thực khi render.
+
+### 15.4. Generation
+
+`generationJobPublicSchema` giữ mọi field cũ và thêm optional `phase`/`lessonProgress`. Job cũ có thể không có cả hai field.
+
+### 15.5. Đề xuất cần Hữu và Đạt duyệt
+
+- `phase=proposal` chỉ là mặc định DB cho job cũ; `status` là nguồn sự thật khi proposal bằng null.
+- `kind` lưu `VARCHAR(32)` thay enum Postgres để mở rộng dễ dàng.
+- Zod strict phải tương thích FE cục bộ; FE được phép dùng `safeExtend` cho schema quiz nhưng không được làm nới lỏng bất biến bảo mật.

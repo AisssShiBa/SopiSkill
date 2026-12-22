@@ -8,7 +8,7 @@
 | Phạm vi | MVP Backend-first: Auth, Course/Lesson, KC/DAG, Quiz, LearningEvent, Adaptive rule-based, Generation và Tutor |
 | Nguồn chuẩn | `packages/db/prisma/schema.prisma` |
 
-ERD logic dưới đây có **19 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
+ERD logic dưới đây có **22 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
 
 ## 1. Sơ đồ ERD
 
@@ -24,6 +24,9 @@ erDiagram
     User ||--o{ TutorSession : starts
     User ||--o{ TutorHintEvent : creates
     User ||--o{ IdempotencyKey : owns
+    User o|--|| UserStats : has
+    User ||--o{ UserMilestone : earns
+    User ||--o{ Notification : receives
 
     Course ||--o{ Lesson : contains
     Course ||--o{ Skill : defines
@@ -57,7 +60,7 @@ erDiagram
     TutorMessage o|--o| TutorHintEvent : source
 ```
 
-## 2. Danh sach 19 model
+## 2. Danh sach 22 model
 
 ### 2.1 User -> `users`
 
@@ -101,7 +104,7 @@ erDiagram
 
 ### 2.11 QuizAttempt -> `quiz_attempts`
 
-`id UUID PK`, `userId`, `questionVersionId`, `mappingVersionId`, `idempotencyKey UUID`, `selectedOptionId VARCHAR(128)`, `isCorrect`, `hintsUsed`, `submittedAt`. Unique `(userId, idempotencyKey)`; index `(userId, submittedAt DESC)`, `(questionVersionId)`.
+`id UUID PK`, `userId`, `questionVersionId`, `mappingVersionId`, `idempotencyKey UUID`, `selectedOptionId VARCHAR(128)`, `isCorrect`, `hintsUsed`, `submittedAt`, `durationMs Int?`, `attemptNumber Int default 1`, `solutionRevealed Boolean default false`. Unique `(userId, idempotencyKey)`; index `(userId, submittedAt DESC)`, `(questionVersionId)`.
 
 ### 2.12 LearningEvent -> `learning_events`
 
@@ -117,7 +120,7 @@ erDiagram
 
 ### 2.15 GenerationJob -> `generation_jobs`
 
-`id UUID PK`, `courseId`, `userId`, `idempotencyKey UUID`, `learningGoal TEXT`, `targetLevel TargetLevel`, `lessonCount Int`, `status GenerationJobStatus`, `progress Int`, `errorCode?`, `provider?`, `modelName?`, timestamps va start/finish. Unique `(userId, idempotencyKey)`; index `(courseId, createdAt DESC)`, `(status, createdAt)`.
+`id UUID PK`, `courseId`, `userId`, `idempotencyKey UUID`, `learningGoal TEXT`, `targetLevel TargetLevel`, `lessonCount Int`, `status GenerationJobStatus`, `progress Int`, `errorCode?`, `provider?`, `modelName?`, `proposal JSONB?`, `phase VARCHAR(24) default proposal`, `readyLessonCount Int default 0`, timestamps va start/finish. Unique `(userId, idempotencyKey)`; index `(courseId, createdAt DESC)`, `(status, createdAt)`.
 
 ### 2.16 TutorSession -> `tutor_sessions`
 
@@ -134,6 +137,18 @@ erDiagram
 ### 2.19 IdempotencyKey -> `idempotency_keys`
 
 `id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `scope VARCHAR(64)`, `key UUID`, `requestHash VARCHAR(128)`, `statusCode Int?`, `responseBody JSONB?`, `createdAt`, `expiresAt`. Unique `(userId, scope, key)`; index `(expiresAt)`. Bang chung nay ton tai cung cac cot idempotency rieng cua QuizAttempt, GenerationJob va TutorMessage; migration/backend se chuyen dan sang bang chung o task W8-BE-MULTI-GEN.
+
+### 2.20 UserStats -> `user_stats`
+
+`userId UUID PK/FK -> users.id RESTRICT`, `totalXp Int default 0`, `streakDays Int default 0`, `lastActiveDate DATE?`, `updatedAt TIMESTAMPTZ(3)`. Một người dùng chỉ có tối đa một dòng thống kê.
+
+### 2.21 UserMilestone -> `user_milestones`
+
+`id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `milestoneCode VARCHAR(64)`, `earnedAt TIMESTAMPTZ(3) default now()`. Unique `(userId, milestoneCode)`; index `(userId)`.
+
+### 2.22 Notification -> `notifications`
+
+`id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `kind VARCHAR(32)`, `title VARCHAR(200)`, `body TEXT`, `actionUrl VARCHAR(500)?`, `readAt TIMESTAMPTZ(3)?`, `createdAt TIMESTAMPTZ(3)`. `kind` hợp lệ: `review_due`, `course_ready`, `milestone`. Index `(userId, createdAt DESC)` và `(userId, readAt)`.
 
 ## 3. Ràng buộc quan trọng
 
