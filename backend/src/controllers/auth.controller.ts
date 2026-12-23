@@ -17,6 +17,7 @@ import {
 } from "../lib/cookies.js";
 import {
     getCurrentUser,
+    updateCurrentUserDisplayName,
     loginUser,
     registerUser,
     revokeRefreshSession,
@@ -142,6 +143,25 @@ export async function meHandler(
             throw new AppError(401, "UNAUTHORIZED", "Chưa xác thực người dùng");
         }
         const user = await getCurrentUser(req.auth.userId);
+        const response = authMeResponseSchema.parse({ data: user });
+        res.status(200).json(response);
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function updateMeHandler(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+): Promise<void> {
+    try {
+        if (!req.auth?.userId) {
+            throw new AppError(401, "UNAUTHORIZED", "Chưa xác thực người dùng");
+        }
+        const displayName =
+            typeof req.body?.displayName === "string" ? req.body.displayName : "";
+        const user = await updateCurrentUserDisplayName(req.auth.userId, displayName);
         const response = authMeResponseSchema.parse({ data: user });
         res.status(200).json(response);
     } catch (error) {

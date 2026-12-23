@@ -11,6 +11,7 @@ import { lessonQuestionRouter } from "./routes/lesson-question.routes.js";
 import { quizAttemptRouter } from "./routes/quiz-attempt.routes.js";
 import { lessonRouter } from "./routes/lesson.routes.js";
 import { tutorRouter } from "./routes/tutor.routes.js";
+import { meRouter } from "./routes/me.routes.js";
 
 export const app = express();
 
@@ -36,6 +37,7 @@ app.use("/api/v1/lessons", lessonRouter);
 app.use("/api/v1/lessons", lessonQuestionRouter);
 app.use("/api/v1/questions", quizAttemptRouter);
 app.use("/api/v1", tutorRouter);
+app.use("/api/v1", meRouter);
 
 // Standardized 404 & error responses
 app.use(notFoundHandler);

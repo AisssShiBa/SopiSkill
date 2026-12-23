@@ -53,6 +53,8 @@ export async function submitQuizAttemptHandler(req: Request, res: Response): Pro
                 ...("selectedOptionId" in body.data
                     ? { selectedOptionId: body.data.selectedOptionId }
                     : { answer: body.data.answer }),
+                durationMs: body.data.durationMs,
+                hintMode: body.data.hintMode,
                 userId: req.auth!.userId,
                 questionId: questionId.data.toLowerCase(),
                 idempotencyKey: idempotencyKey.data.toLowerCase(),
