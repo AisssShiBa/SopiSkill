@@ -20,6 +20,8 @@ interface QuizSubmission {
     questionVersionId: string;
     selectedOptionId?: string;
     answer?: StructuredAnswer;
+    durationMs?: number;
+    hintMode?: "immediate" | "two_try";
     userId: string;
     questionId: string;
     idempotencyKey: string;
@@ -91,6 +93,8 @@ const attemptSelect = {
     questionVersionId: true,
     selectedOptionId: true,
     isCorrect: true,
+    attemptNumber: true,
+    solutionRevealed: true,
     submittedAt: true,
     questionVersion: { select: { questionId: true, answerKey: true, explanation: true } },
     learningEvent: { select: { skill: { select: { id: true, skillKey: true, name: true } } } },
@@ -115,19 +119,30 @@ function toSubmissionResult(attempt: StoredAttempt): SubmitAttemptResult {
         throw new Error(`Quiz attempt ${attempt.id} is missing its learning event`);
     }
 
+    const revealed = attempt.solutionRevealed;
     return {
         attemptId: attempt.id,
         questionId: attempt.questionVersion.questionId,
         questionVersionId: attempt.questionVersionId,
         isCorrect: attempt.isCorrect,
-        correctOptionId: attempt.questionVersion.answerKey,
-        explanation: attempt.questionVersion.explanation,
+        ...(revealed
+            ? {
+                correctOptionId: attempt.questionVersion.answerKey,
+                explanation: attempt.questionVersion.explanation,
+            }
+            : {
+                explanation: null,
+            }),
         feedback: attempt.isCorrect
             ? "Bạn đã chọn đúng."
-            : "Bạn chọn chưa đúng. Hãy ôn lại kỹ năng của câu hỏi.",
+            : revealed
+                ? "Bạn chọn chưa đúng. Hãy ôn lại kỹ năng của câu hỏi."
+                : "Chưa chính xác. Hãy đọc kỹ gợi ý và thử lại lần 2 nhé.",
         skill: attempt.learningEvent.skill,
         // Giữ phản hồi QUIZ-02 ổn định khi gửi lại. LEARN-01 trả mức hiện tại.
         masteryStatus: "insufficient_data",
+        attemptNumber: attempt.attemptNumber,
+        solutionRevealed: revealed,
         submittedAt: attempt.submittedAt.toISOString(),
     };
 }
@@ -218,6 +233,13 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
             throw new AppError(400, "INVALID_INPUT", "Thiếu đáp án nộp bài");
         }
 
+        const priorCount = await tx.quizAttempt.count({
+            where: { userId, questionVersionId },
+        });
+        const attemptNumber = priorCount + 1;
+        const solutionRevealed =
+            input.hintMode === "two_try" ? isCorrect || attemptNumber >= 2 : true;
+
         const evidence = {
             userId,
             questionVersionId,
@@ -232,6 +254,9 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
                 ...evidence,
                 idempotencyKey,
                 selectedOptionId: submissionKey,
+                durationMs: input.durationMs ?? null,
+                attemptNumber,
+                solutionRevealed,
                 learningEvent: { create: { ...evidence, skillId } },
             },
             select: attemptSelect,

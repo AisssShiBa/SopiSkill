@@ -209,6 +209,32 @@ export async function revokeRefreshSession(refreshToken: string): Promise<void> 
     });
 }
 
+export async function updateCurrentUserDisplayName(
+    userId: string,
+    displayName: string,
+): Promise<{
+    id: string;
+    email: string;
+    displayName: string;
+    createdAt: string;
+}> {
+    const trimmed = displayName.trim();
+    if (trimmed.length < 1 || trimmed.length > 80) {
+        throw new AppError(400, "INVALID_INPUT", "Tên hiển thị phải từ 1 đến 80 ký tự");
+    }
+    const user = await prisma.user.update({
+        where: { id: userId },
+        data: { displayName: trimmed },
+        select: { id: true, email: true, displayName: true, createdAt: true },
+    });
+    return {
+        id: user.id,
+        email: user.email,
+        displayName: user.displayName ?? user.email.split("@")[0],
+        createdAt: user.createdAt.toISOString(),
+    };
+}
+
 export async function getCurrentUser(userId: string): Promise<{
     id: string;
     email: string;

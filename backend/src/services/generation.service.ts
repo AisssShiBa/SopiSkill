@@ -387,11 +387,29 @@ export async function processGenerationJob(
                 data: { status: "awaiting_approval" },
             });
 
+            const proposalData = {
+                lessons: validated.lessons.map((l) => ({
+                    position: l.position,
+                    title: l.title,
+                    summary: l.content.slice(0, 240),
+                })),
+                skills: validated.skills.map((s) => ({
+                    skillKey: s.skillKey,
+                    name: s.name,
+                    prerequisites: validated.prerequisites
+                        .filter((p) => p.skillKey === s.skillKey)
+                        .map((p) => p.prerequisiteSkillKey),
+                })),
+            };
+
             await tx.generationJob.update({
                 where: { id: job.id },
                 data: {
                     status: "succeeded",
                     progress: 100,
+                    phase: "completed",
+                    readyLessonCount: validated.lessons.length,
+                    proposal: proposalData,
                     errorCode: null,
                     provider: adapter.provider,
                     modelName: adapter.modelName,
@@ -425,6 +443,9 @@ export async function getGenerationJobStatus(
             courseId: true,
             status: true,
             progress: true,
+            lessonCount: true,
+            readyLessonCount: true,
+            proposal: true,
             finishedAt: true,
         },
     });
@@ -439,6 +460,10 @@ export async function getGenerationJobStatus(
         status: job.status,
         progress: job.progress,
         finishedAt: job.finishedAt ? job.finishedAt.toISOString() : null,
+        ...(job.proposal ? { proposal: job.proposal as GenerationJobPublicDTO["proposal"] } : {}),
+        ...(job.readyLessonCount > 0
+            ? { lessonProgress: { ready: job.readyLessonCount, total: job.lessonCount } }
+            : {}),
     };
 }
 
@@ -602,10 +627,13 @@ export async function approveGeneratedCourse(
             );
         }
 
+        const totalLessons = await tx.lesson.count({ where: { courseId: course.id } });
+
         return {
             courseId: course.id,
             status: "ready",
             approvedMappingVersionId: draftMapping.id,
+            lessonProgress: { ready: totalLessons, total: totalLessons },
         };
     }, { isolationLevel: "Serializable" });
 }

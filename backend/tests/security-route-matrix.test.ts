@@ -60,6 +60,9 @@ const protectedRoutes: ProtectedRoute[] = [
     { method: "post", path: "/api/v1/courses/not-a-uuid/tutor-sessions", malformedPath: "/api/v1/courses/not-a-uuid/tutor-sessions" },
     { method: "get", path: "/api/v1/tutor-sessions/not-a-uuid", malformedPath: "/api/v1/tutor-sessions/not-a-uuid" },
     { method: "post", path: "/api/v1/tutor-sessions/not-a-uuid/messages", malformedPath: "/api/v1/tutor-sessions/not-a-uuid/messages" },
+    { method: "get", path: "/api/v1/me/stats" },
+    { method: "get", path: "/api/v1/notifications" },
+    { method: "post", path: "/api/v1/notifications/read-all" },
 ];
 
 function accessToken(secret = process.env.JWT_ACCESS_SECRET ?? "sopiskill-test-jwt-access-secret-fixture-only-32chars"): string {
