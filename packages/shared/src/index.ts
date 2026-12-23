@@ -7,3 +7,4 @@ export * from "./quiz.js";
 export * from "./learning.js";
 export * from "./generation.js";
 export * from "./tutor.js";
+export * from "./review.js";

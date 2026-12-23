@@ -45,6 +45,7 @@
 | `quiz_submit` | QUIZ-02 | Cùng user/key/payload replay |
 | `generation_create` | GEN-01 | Cùng user/key/payload replay Job Proposal |
 | `tutor_message` | TUTOR-03 | Cùng session/key/payload replay cặp tin nhắn |
+| `review-submit` | W10 REVIEW-SUBMIT | Cùng user/key/payload replay kết quả ôn tập; scope của W10 chờ Đạt duyệt |
 
 Bảng `idempotency_keys` không có API công khai. `requestHash` là SHA-256 hex cua JSON chuan hoa request; service sau nay so sanh va tra `409 IDEMPOTENCY_CONFLICT` neu cung user/scope/key ma hash khac. TTL mac dinh 24 gio; responseBody tối đa 64 KB là giới hạn đề xuất, service kiểm sau. Các cột idempotency riêng lẻ hiện có cùng tồn tại và di chuyển dần thuộc W8-BE-MULTI-GEN.
 
@@ -899,3 +900,70 @@ Job cũ: `phase=proposal` mặc định nhưng `status` mới là nguồn sự t
 | `T-W9-SHARED-*` | Shared contract tests đã tồn tại và chạy bằng `npm test -w @sopiskill/shared` |
 | `T-W9-SCHEMA-*` | DB isolation test đã tồn tại tại `backend/tests/wave1-schema-isolation.test.ts` |
 | `T-W9-ROUTE-*` | NOT_RUN cho route; khung ở `backend/tests/wave1-ownership.test.ts`, chờ W9-WAVE1-BE |
+
+---
+
+## 10. Wave 2 – Bayesian/FSRS-6, Knowledge Map và Review
+
+### 10.1. GET `/api/v1/me/knowledge-map`
+
+**Auth:** Bearer. **Trạng thái:** hợp đồng Shared đã chốt; route chờ W10-WAVE2-BE của Đạt.
+
+Response `{ data: { courseId, modelType, modelVersion, skills } }`. Mỗi phần tử kỹ năng có `skillId`, `skillKey`, `name`, `courseId`, `pHat` (0..1), `retrievability` (0..1), `masteryStatus`, `lastReviewAt` nullable, `nextDueAt` nullable và `openMistakes` strict. `modelType` chấp nhận cả `rule_based` và `bayesian_fsrs6` để tương thích ngược.
+
+**Errors:** `401 UNAUTHORIZED`, `404 COURSE_NOT_FOUND` nếu khóa học không thuộc user.
+
+### 10.2. GET `/api/v1/reviews/due`
+
+**Auth:** Bearer. Query dùng `paginationQuerySchema`: `page>=1`, `limit 1..100`. Response dùng `paginationMetaSchema`.
+
+Mỗi thẻ có `cardId`, `skillId`, `skillName`, `state`, `dueAt`, `stability`, `difficulty` và `question`. `question` dùng DTO public Active Recall: không có `answerKey`, `correctOptionId`, `isCorrect`, `explanation` hoặc `answerPayload`. DTO này không được tiết lộ đáp án đúng.
+
+**Errors:** `400 INVALID_INPUT`, `401 UNAUTHORIZED`, `500 INTERNAL_ERROR`.
+
+### 10.3. POST `/api/v1/reviews/:cardId/submit`
+
+**Auth:** Bearer. **Header bắt buộc:** `Idempotency-Key: <uuid-v4>`. **Scope đề xuất:** `review-submit` trong bảng `idempotency_keys`, chờ Đạt duyệt.
+
+**Request strict:**
+
+```json
+{
+  "answer": { "selectedOptionId": "option-b" },
+  "durationMs": 2500,
+  "hintMode": "two_try"
+}
+```
+
+`answer` đồng dạng Union QUIZ-02: single-choice dùng `selectedOptionId`; blank/short/match dùng `type` và payload tương ứng. `durationMs` 0..3_600_000, `hintMode` optional `immediate|two_try`.
+
+**Response:**
+
+```json
+{
+  "data": {
+    "correct": true,
+    "rating": "good",
+    "nextDueAt": "2026-12-30T08:30:00.000Z",
+    "stability": 4.5,
+    "difficulty": 4.2,
+    "scheduledDays": 7,
+    "mistakeResolved": true
+  }
+}
+```
+
+`rating`: `again|hard|good|easy`. Đáp án đúng chỉ được chấm và sử dụng phía server; không được trả trong danh sách thẻ đến hạn.
+
+**Errors:** `400 INVALID_INPUT`, `401 UNAUTHORIZED`, `404 REVIEW_CARD_NOT_FOUND`, `409 IDEMPOTENCY_CONFLICT`.
+
+**Route đang chờ:** ba route Wave 2 thuộc W10-WAVE2-BE của Đạt. Chưa bổ sung route hoặc frontend trong nhiệm vụ schema này.
+
+### 10.4. Bảng nghiệm thu Wave 2
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Migration Bayesian/FSRS-6 và `learner_skill_states` | Có migration riêng |
+| Migration `review_cards`/`learner_mistakes` | Có migration riêng |
+| Shared/Zod knowledge map và review | Có contract test |
+| Route knowledge map/due/submit | NOT_RUN, chờ W10-WAVE2-BE |

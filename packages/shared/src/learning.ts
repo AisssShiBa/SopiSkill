@@ -12,7 +12,7 @@ export const learnerSkillItemSchema = z.strictObject({
 
 export const learnerStateSchema = z.strictObject({
   courseId: uuidSchema,
-  modelType: z.literal("rule_based"),
+  modelType: z.enum(["rule_based", "bayesian_fsrs6"]),
   modelVersion: z.string().min(1),
   skills: z.array(learnerSkillItemSchema),
 });
