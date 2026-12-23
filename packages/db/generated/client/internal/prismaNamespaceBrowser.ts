@@ -68,6 +68,8 @@ export const ModelName = {
   QuizAttempt: 'QuizAttempt',
   LearningEvent: 'LearningEvent',
   LearnerSkillState: 'LearnerSkillState',
+  ReviewCard: 'ReviewCard',
+  LearnerMistake: 'LearnerMistake',
   PolicyDecision: 'PolicyDecision',
   GenerationJob: 'GenerationJob',
   TutorSession: 'TutorSession',
@@ -304,10 +306,55 @@ export const LearnerSkillStateScalarFieldEnum = {
   status: 'status',
   modelType: 'modelType',
   modelVersion: 'modelVersion',
+  alpha: 'alpha',
+  beta: 'beta',
+  effectiveEvidence: 'effectiveEvidence',
+  stability: 'stability',
+  difficulty: 'difficulty',
+  lastReviewAt: 'lastReviewAt',
+  olmState: 'olmState',
   updatedAt: 'updatedAt'
 } as const
 
 export type LearnerSkillStateScalarFieldEnum = (typeof LearnerSkillStateScalarFieldEnum)[keyof typeof LearnerSkillStateScalarFieldEnum]
+
+
+export const ReviewCardScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  skillId: 'skillId',
+  questionVersionId: 'questionVersionId',
+  stability: 'stability',
+  difficulty: 'difficulty',
+  state: 'state',
+  dueAt: 'dueAt',
+  lastReviewAt: 'lastReviewAt',
+  scheduledDays: 'scheduledDays',
+  reps: 'reps',
+  lapses: 'lapses',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ReviewCardScalarFieldEnum = (typeof ReviewCardScalarFieldEnum)[keyof typeof ReviewCardScalarFieldEnum]
+
+
+export const LearnerMistakeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  skillId: 'skillId',
+  questionVersionId: 'questionVersionId',
+  firstAttemptId: 'firstAttemptId',
+  occurrenceCount: 'occurrenceCount',
+  consecutiveCorrect: 'consecutiveCorrect',
+  status: 'status',
+  lastWrongAt: 'lastWrongAt',
+  resolvedAt: 'resolvedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LearnerMistakeScalarFieldEnum = (typeof LearnerMistakeScalarFieldEnum)[keyof typeof LearnerMistakeScalarFieldEnum]
 
 
 export const PolicyDecisionScalarFieldEnum = {

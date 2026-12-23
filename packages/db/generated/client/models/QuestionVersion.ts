@@ -257,6 +257,8 @@ export type QuestionVersionWhereInput = {
   quizAttempts?: Prisma.QuizAttemptListRelationFilter
   learningEvents?: Prisma.LearningEventListRelationFilter
   tutorHintEvents?: Prisma.TutorHintEventListRelationFilter
+  reviewCards?: Prisma.ReviewCardListRelationFilter
+  learnerMistakes?: Prisma.LearnerMistakeListRelationFilter
 }
 
 export type QuestionVersionOrderByWithRelationInput = {
@@ -276,6 +278,8 @@ export type QuestionVersionOrderByWithRelationInput = {
   quizAttempts?: Prisma.QuizAttemptOrderByRelationAggregateInput
   learningEvents?: Prisma.LearningEventOrderByRelationAggregateInput
   tutorHintEvents?: Prisma.TutorHintEventOrderByRelationAggregateInput
+  reviewCards?: Prisma.ReviewCardOrderByRelationAggregateInput
+  learnerMistakes?: Prisma.LearnerMistakeOrderByRelationAggregateInput
 }
 
 export type QuestionVersionWhereUniqueInput = Prisma.AtLeast<{
@@ -299,6 +303,8 @@ export type QuestionVersionWhereUniqueInput = Prisma.AtLeast<{
   quizAttempts?: Prisma.QuizAttemptListRelationFilter
   learningEvents?: Prisma.LearningEventListRelationFilter
   tutorHintEvents?: Prisma.TutorHintEventListRelationFilter
+  reviewCards?: Prisma.ReviewCardListRelationFilter
+  learnerMistakes?: Prisma.LearnerMistakeListRelationFilter
 }, "id" | "questionId_versionNumber">
 
 export type QuestionVersionOrderByWithAggregationInput = {
@@ -353,6 +359,8 @@ export type QuestionVersionCreateInput = {
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionUncheckedCreateInput = {
@@ -371,6 +379,8 @@ export type QuestionVersionUncheckedCreateInput = {
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionUpdateInput = {
@@ -389,6 +399,8 @@ export type QuestionVersionUpdateInput = {
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionUncheckedUpdateInput = {
@@ -407,6 +419,8 @@ export type QuestionVersionUncheckedUpdateInput = {
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionCreateManyInput = {
@@ -607,6 +621,36 @@ export type QuestionVersionUpdateOneRequiredWithoutLearningEventsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.QuestionVersionUpdateToOneWithWhereWithoutLearningEventsInput, Prisma.QuestionVersionUpdateWithoutLearningEventsInput>, Prisma.QuestionVersionUncheckedUpdateWithoutLearningEventsInput>
 }
 
+export type QuestionVersionCreateNestedOneWithoutReviewCardsInput = {
+  create?: Prisma.XOR<Prisma.QuestionVersionCreateWithoutReviewCardsInput, Prisma.QuestionVersionUncheckedCreateWithoutReviewCardsInput>
+  connectOrCreate?: Prisma.QuestionVersionCreateOrConnectWithoutReviewCardsInput
+  connect?: Prisma.QuestionVersionWhereUniqueInput
+}
+
+export type QuestionVersionUpdateOneWithoutReviewCardsNestedInput = {
+  create?: Prisma.XOR<Prisma.QuestionVersionCreateWithoutReviewCardsInput, Prisma.QuestionVersionUncheckedCreateWithoutReviewCardsInput>
+  connectOrCreate?: Prisma.QuestionVersionCreateOrConnectWithoutReviewCardsInput
+  upsert?: Prisma.QuestionVersionUpsertWithoutReviewCardsInput
+  disconnect?: Prisma.QuestionVersionWhereInput | boolean
+  delete?: Prisma.QuestionVersionWhereInput | boolean
+  connect?: Prisma.QuestionVersionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.QuestionVersionUpdateToOneWithWhereWithoutReviewCardsInput, Prisma.QuestionVersionUpdateWithoutReviewCardsInput>, Prisma.QuestionVersionUncheckedUpdateWithoutReviewCardsInput>
+}
+
+export type QuestionVersionCreateNestedOneWithoutLearnerMistakesInput = {
+  create?: Prisma.XOR<Prisma.QuestionVersionCreateWithoutLearnerMistakesInput, Prisma.QuestionVersionUncheckedCreateWithoutLearnerMistakesInput>
+  connectOrCreate?: Prisma.QuestionVersionCreateOrConnectWithoutLearnerMistakesInput
+  connect?: Prisma.QuestionVersionWhereUniqueInput
+}
+
+export type QuestionVersionUpdateOneRequiredWithoutLearnerMistakesNestedInput = {
+  create?: Prisma.XOR<Prisma.QuestionVersionCreateWithoutLearnerMistakesInput, Prisma.QuestionVersionUncheckedCreateWithoutLearnerMistakesInput>
+  connectOrCreate?: Prisma.QuestionVersionCreateOrConnectWithoutLearnerMistakesInput
+  upsert?: Prisma.QuestionVersionUpsertWithoutLearnerMistakesInput
+  connect?: Prisma.QuestionVersionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.QuestionVersionUpdateToOneWithWhereWithoutLearnerMistakesInput, Prisma.QuestionVersionUpdateWithoutLearnerMistakesInput>, Prisma.QuestionVersionUncheckedUpdateWithoutLearnerMistakesInput>
+}
+
 export type QuestionVersionCreateNestedOneWithoutTutorHintEventsInput = {
   create?: Prisma.XOR<Prisma.QuestionVersionCreateWithoutTutorHintEventsInput, Prisma.QuestionVersionUncheckedCreateWithoutTutorHintEventsInput>
   connectOrCreate?: Prisma.QuestionVersionCreateOrConnectWithoutTutorHintEventsInput
@@ -638,6 +682,8 @@ export type QuestionVersionCreateWithoutQuestionInput = {
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionUncheckedCreateWithoutQuestionInput = {
@@ -655,6 +701,8 @@ export type QuestionVersionUncheckedCreateWithoutQuestionInput = {
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionCreateOrConnectWithoutQuestionInput = {
@@ -715,6 +763,8 @@ export type QuestionVersionCreateWithoutSkillMappingsInput = {
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionUncheckedCreateWithoutSkillMappingsInput = {
@@ -732,6 +782,8 @@ export type QuestionVersionUncheckedCreateWithoutSkillMappingsInput = {
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionCreateOrConnectWithoutSkillMappingsInput = {
@@ -765,6 +817,8 @@ export type QuestionVersionUpdateWithoutSkillMappingsInput = {
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionUncheckedUpdateWithoutSkillMappingsInput = {
@@ -782,6 +836,8 @@ export type QuestionVersionUncheckedUpdateWithoutSkillMappingsInput = {
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionCreateWithoutQuizAttemptsInput = {
@@ -799,6 +855,8 @@ export type QuestionVersionCreateWithoutQuizAttemptsInput = {
   skillMappings?: Prisma.QuestionSkillCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionUncheckedCreateWithoutQuizAttemptsInput = {
@@ -816,6 +874,8 @@ export type QuestionVersionUncheckedCreateWithoutQuizAttemptsInput = {
   skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionCreateOrConnectWithoutQuizAttemptsInput = {
@@ -849,6 +909,8 @@ export type QuestionVersionUpdateWithoutQuizAttemptsInput = {
   skillMappings?: Prisma.QuestionSkillUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionUncheckedUpdateWithoutQuizAttemptsInput = {
@@ -866,6 +928,8 @@ export type QuestionVersionUncheckedUpdateWithoutQuizAttemptsInput = {
   skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionCreateWithoutLearningEventsInput = {
@@ -883,6 +947,8 @@ export type QuestionVersionCreateWithoutLearningEventsInput = {
   skillMappings?: Prisma.QuestionSkillCreateNestedManyWithoutQuestionVersionInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionUncheckedCreateWithoutLearningEventsInput = {
@@ -900,6 +966,8 @@ export type QuestionVersionUncheckedCreateWithoutLearningEventsInput = {
   skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutQuestionVersionInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionCreateOrConnectWithoutLearningEventsInput = {
@@ -933,6 +1001,8 @@ export type QuestionVersionUpdateWithoutLearningEventsInput = {
   skillMappings?: Prisma.QuestionSkillUpdateManyWithoutQuestionVersionNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionUncheckedUpdateWithoutLearningEventsInput = {
@@ -950,6 +1020,192 @@ export type QuestionVersionUncheckedUpdateWithoutLearningEventsInput = {
   skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutQuestionVersionNestedInput
+}
+
+export type QuestionVersionCreateWithoutReviewCardsInput = {
+  id?: string
+  versionNumber: number
+  type?: $Enums.QuestionType
+  prompt: string
+  options: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  explanation?: string | null
+  createdAt?: Date | string
+  question: Prisma.QuestionCreateNestedOneWithoutVersionsInput
+  skillMappings?: Prisma.QuestionSkillCreateNestedManyWithoutQuestionVersionInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutQuestionVersionInput
+  learningEvents?: Prisma.LearningEventCreateNestedManyWithoutQuestionVersionInput
+  tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutQuestionVersionInput
+}
+
+export type QuestionVersionUncheckedCreateWithoutReviewCardsInput = {
+  id?: string
+  questionId: string
+  versionNumber: number
+  type?: $Enums.QuestionType
+  prompt: string
+  options: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  explanation?: string | null
+  createdAt?: Date | string
+  skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutQuestionVersionInput
+}
+
+export type QuestionVersionCreateOrConnectWithoutReviewCardsInput = {
+  where: Prisma.QuestionVersionWhereUniqueInput
+  create: Prisma.XOR<Prisma.QuestionVersionCreateWithoutReviewCardsInput, Prisma.QuestionVersionUncheckedCreateWithoutReviewCardsInput>
+}
+
+export type QuestionVersionUpsertWithoutReviewCardsInput = {
+  update: Prisma.XOR<Prisma.QuestionVersionUpdateWithoutReviewCardsInput, Prisma.QuestionVersionUncheckedUpdateWithoutReviewCardsInput>
+  create: Prisma.XOR<Prisma.QuestionVersionCreateWithoutReviewCardsInput, Prisma.QuestionVersionUncheckedCreateWithoutReviewCardsInput>
+  where?: Prisma.QuestionVersionWhereInput
+}
+
+export type QuestionVersionUpdateToOneWithWhereWithoutReviewCardsInput = {
+  where?: Prisma.QuestionVersionWhereInput
+  data: Prisma.XOR<Prisma.QuestionVersionUpdateWithoutReviewCardsInput, Prisma.QuestionVersionUncheckedUpdateWithoutReviewCardsInput>
+}
+
+export type QuestionVersionUpdateWithoutReviewCardsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  versionNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumQuestionTypeFieldUpdateOperationsInput | $Enums.QuestionType
+  prompt?: Prisma.StringFieldUpdateOperationsInput | string
+  options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  question?: Prisma.QuestionUpdateOneRequiredWithoutVersionsNestedInput
+  skillMappings?: Prisma.QuestionSkillUpdateManyWithoutQuestionVersionNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutQuestionVersionNestedInput
+  learningEvents?: Prisma.LearningEventUpdateManyWithoutQuestionVersionNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutQuestionVersionNestedInput
+}
+
+export type QuestionVersionUncheckedUpdateWithoutReviewCardsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  questionId?: Prisma.StringFieldUpdateOperationsInput | string
+  versionNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumQuestionTypeFieldUpdateOperationsInput | $Enums.QuestionType
+  prompt?: Prisma.StringFieldUpdateOperationsInput | string
+  options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutQuestionVersionNestedInput
+}
+
+export type QuestionVersionCreateWithoutLearnerMistakesInput = {
+  id?: string
+  versionNumber: number
+  type?: $Enums.QuestionType
+  prompt: string
+  options: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  explanation?: string | null
+  createdAt?: Date | string
+  question: Prisma.QuestionCreateNestedOneWithoutVersionsInput
+  skillMappings?: Prisma.QuestionSkillCreateNestedManyWithoutQuestionVersionInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutQuestionVersionInput
+  learningEvents?: Prisma.LearningEventCreateNestedManyWithoutQuestionVersionInput
+  tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutQuestionVersionInput
+}
+
+export type QuestionVersionUncheckedCreateWithoutLearnerMistakesInput = {
+  id?: string
+  questionId: string
+  versionNumber: number
+  type?: $Enums.QuestionType
+  prompt: string
+  options: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  answerKey: string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  explanation?: string | null
+  createdAt?: Date | string
+  skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutQuestionVersionInput
+}
+
+export type QuestionVersionCreateOrConnectWithoutLearnerMistakesInput = {
+  where: Prisma.QuestionVersionWhereUniqueInput
+  create: Prisma.XOR<Prisma.QuestionVersionCreateWithoutLearnerMistakesInput, Prisma.QuestionVersionUncheckedCreateWithoutLearnerMistakesInput>
+}
+
+export type QuestionVersionUpsertWithoutLearnerMistakesInput = {
+  update: Prisma.XOR<Prisma.QuestionVersionUpdateWithoutLearnerMistakesInput, Prisma.QuestionVersionUncheckedUpdateWithoutLearnerMistakesInput>
+  create: Prisma.XOR<Prisma.QuestionVersionCreateWithoutLearnerMistakesInput, Prisma.QuestionVersionUncheckedCreateWithoutLearnerMistakesInput>
+  where?: Prisma.QuestionVersionWhereInput
+}
+
+export type QuestionVersionUpdateToOneWithWhereWithoutLearnerMistakesInput = {
+  where?: Prisma.QuestionVersionWhereInput
+  data: Prisma.XOR<Prisma.QuestionVersionUpdateWithoutLearnerMistakesInput, Prisma.QuestionVersionUncheckedUpdateWithoutLearnerMistakesInput>
+}
+
+export type QuestionVersionUpdateWithoutLearnerMistakesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  versionNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumQuestionTypeFieldUpdateOperationsInput | $Enums.QuestionType
+  prompt?: Prisma.StringFieldUpdateOperationsInput | string
+  options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  question?: Prisma.QuestionUpdateOneRequiredWithoutVersionsNestedInput
+  skillMappings?: Prisma.QuestionSkillUpdateManyWithoutQuestionVersionNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutQuestionVersionNestedInput
+  learningEvents?: Prisma.LearningEventUpdateManyWithoutQuestionVersionNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutQuestionVersionNestedInput
+}
+
+export type QuestionVersionUncheckedUpdateWithoutLearnerMistakesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  questionId?: Prisma.StringFieldUpdateOperationsInput | string
+  versionNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumQuestionTypeFieldUpdateOperationsInput | $Enums.QuestionType
+  prompt?: Prisma.StringFieldUpdateOperationsInput | string
+  options?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  answerKey?: Prisma.StringFieldUpdateOperationsInput | string
+  promptPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answerPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  explanation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionCreateWithoutTutorHintEventsInput = {
@@ -967,6 +1223,8 @@ export type QuestionVersionCreateWithoutTutorHintEventsInput = {
   skillMappings?: Prisma.QuestionSkillCreateNestedManyWithoutQuestionVersionInput
   quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionUncheckedCreateWithoutTutorHintEventsInput = {
@@ -984,6 +1242,8 @@ export type QuestionVersionUncheckedCreateWithoutTutorHintEventsInput = {
   skillMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutQuestionVersionInput
   quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutQuestionVersionInput
   learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutQuestionVersionInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutQuestionVersionInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutQuestionVersionInput
 }
 
 export type QuestionVersionCreateOrConnectWithoutTutorHintEventsInput = {
@@ -1017,6 +1277,8 @@ export type QuestionVersionUpdateWithoutTutorHintEventsInput = {
   skillMappings?: Prisma.QuestionSkillUpdateManyWithoutQuestionVersionNestedInput
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionUncheckedUpdateWithoutTutorHintEventsInput = {
@@ -1034,6 +1296,8 @@ export type QuestionVersionUncheckedUpdateWithoutTutorHintEventsInput = {
   skillMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutQuestionVersionNestedInput
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionCreateManyQuestionInput = {
@@ -1064,6 +1328,8 @@ export type QuestionVersionUpdateWithoutQuestionInput = {
   quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionUncheckedUpdateWithoutQuestionInput = {
@@ -1081,6 +1347,8 @@ export type QuestionVersionUncheckedUpdateWithoutQuestionInput = {
   quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutQuestionVersionNestedInput
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutQuestionVersionNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutQuestionVersionNestedInput
 }
 
 export type QuestionVersionUncheckedUpdateManyWithoutQuestionInput = {
@@ -1106,6 +1374,8 @@ export type QuestionVersionCountOutputType = {
   quizAttempts: number
   learningEvents: number
   tutorHintEvents: number
+  reviewCards: number
+  learnerMistakes: number
 }
 
 export type QuestionVersionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1113,6 +1383,8 @@ export type QuestionVersionCountOutputTypeSelect<ExtArgs extends runtime.Types.E
   quizAttempts?: boolean | QuestionVersionCountOutputTypeCountQuizAttemptsArgs
   learningEvents?: boolean | QuestionVersionCountOutputTypeCountLearningEventsArgs
   tutorHintEvents?: boolean | QuestionVersionCountOutputTypeCountTutorHintEventsArgs
+  reviewCards?: boolean | QuestionVersionCountOutputTypeCountReviewCardsArgs
+  learnerMistakes?: boolean | QuestionVersionCountOutputTypeCountLearnerMistakesArgs
 }
 
 /**
@@ -1153,6 +1425,20 @@ export type QuestionVersionCountOutputTypeCountTutorHintEventsArgs<ExtArgs exten
   where?: Prisma.TutorHintEventWhereInput
 }
 
+/**
+ * QuestionVersionCountOutputType without action
+ */
+export type QuestionVersionCountOutputTypeCountReviewCardsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReviewCardWhereInput
+}
+
+/**
+ * QuestionVersionCountOutputType without action
+ */
+export type QuestionVersionCountOutputTypeCountLearnerMistakesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LearnerMistakeWhereInput
+}
+
 
 export type QuestionVersionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1171,6 +1457,8 @@ export type QuestionVersionSelect<ExtArgs extends runtime.Types.Extensions.Inter
   quizAttempts?: boolean | Prisma.QuestionVersion$quizAttemptsArgs<ExtArgs>
   learningEvents?: boolean | Prisma.QuestionVersion$learningEventsArgs<ExtArgs>
   tutorHintEvents?: boolean | Prisma.QuestionVersion$tutorHintEventsArgs<ExtArgs>
+  reviewCards?: boolean | Prisma.QuestionVersion$reviewCardsArgs<ExtArgs>
+  learnerMistakes?: boolean | Prisma.QuestionVersion$learnerMistakesArgs<ExtArgs>
   _count?: boolean | Prisma.QuestionVersionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["questionVersion"]>
 
@@ -1225,6 +1513,8 @@ export type QuestionVersionInclude<ExtArgs extends runtime.Types.Extensions.Inte
   quizAttempts?: boolean | Prisma.QuestionVersion$quizAttemptsArgs<ExtArgs>
   learningEvents?: boolean | Prisma.QuestionVersion$learningEventsArgs<ExtArgs>
   tutorHintEvents?: boolean | Prisma.QuestionVersion$tutorHintEventsArgs<ExtArgs>
+  reviewCards?: boolean | Prisma.QuestionVersion$reviewCardsArgs<ExtArgs>
+  learnerMistakes?: boolean | Prisma.QuestionVersion$learnerMistakesArgs<ExtArgs>
   _count?: boolean | Prisma.QuestionVersionCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type QuestionVersionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1242,6 +1532,8 @@ export type $QuestionVersionPayload<ExtArgs extends runtime.Types.Extensions.Int
     quizAttempts: Prisma.$QuizAttemptPayload<ExtArgs>[]
     learningEvents: Prisma.$LearningEventPayload<ExtArgs>[]
     tutorHintEvents: Prisma.$TutorHintEventPayload<ExtArgs>[]
+    reviewCards: Prisma.$ReviewCardPayload<ExtArgs>[]
+    learnerMistakes: Prisma.$LearnerMistakePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1654,6 +1946,8 @@ export interface Prisma__QuestionVersionClient<T, Null = never, ExtArgs extends 
   quizAttempts<T extends Prisma.QuestionVersion$quizAttemptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuestionVersion$quizAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuizAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   learningEvents<T extends Prisma.QuestionVersion$learningEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuestionVersion$learningEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LearningEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tutorHintEvents<T extends Prisma.QuestionVersion$tutorHintEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuestionVersion$tutorHintEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TutorHintEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reviewCards<T extends Prisma.QuestionVersion$reviewCardsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuestionVersion$reviewCardsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewCardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  learnerMistakes<T extends Prisma.QuestionVersion$learnerMistakesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuestionVersion$learnerMistakesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LearnerMistakePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2188,6 +2482,54 @@ export type QuestionVersion$tutorHintEventsArgs<ExtArgs extends runtime.Types.Ex
   take?: number
   skip?: number
   distinct?: Prisma.TutorHintEventScalarFieldEnum | Prisma.TutorHintEventScalarFieldEnum[]
+}
+
+/**
+ * QuestionVersion.reviewCards
+ */
+export type QuestionVersion$reviewCardsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReviewCard
+   */
+  select?: Prisma.ReviewCardSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReviewCard
+   */
+  omit?: Prisma.ReviewCardOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReviewCardInclude<ExtArgs> | null
+  where?: Prisma.ReviewCardWhereInput
+  orderBy?: Prisma.ReviewCardOrderByWithRelationInput | Prisma.ReviewCardOrderByWithRelationInput[]
+  cursor?: Prisma.ReviewCardWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReviewCardScalarFieldEnum | Prisma.ReviewCardScalarFieldEnum[]
+}
+
+/**
+ * QuestionVersion.learnerMistakes
+ */
+export type QuestionVersion$learnerMistakesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LearnerMistake
+   */
+  select?: Prisma.LearnerMistakeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LearnerMistake
+   */
+  omit?: Prisma.LearnerMistakeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LearnerMistakeInclude<ExtArgs> | null
+  where?: Prisma.LearnerMistakeWhereInput
+  orderBy?: Prisma.LearnerMistakeOrderByWithRelationInput | Prisma.LearnerMistakeOrderByWithRelationInput[]
+  cursor?: Prisma.LearnerMistakeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LearnerMistakeScalarFieldEnum | Prisma.LearnerMistakeScalarFieldEnum[]
 }
 
 /**

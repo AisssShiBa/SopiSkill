@@ -1,6 +1,8 @@
 import {
+  reviewSubmitRequestSchema,
   submitAttemptRequestSchema,
   type QuestionPublicDTO,
+  type ReviewSubmitRequest,
   type SubmitAttemptRequest,
   type SubmitAttemptResult,
 } from '@sopiskill/shared'
@@ -10,6 +12,11 @@ export type QuizAnswerDraft = {
   blankValues: string[]
   shortText: string
   matchPairs: Record<string, string>
+}
+
+export type QuizSubmissionOptions = {
+  durationMs?: number
+  hintMode?: 'immediate' | 'two_try'
 }
 
 export const QUESTION_TYPE_LABELS: Record<QuestionPublicDTO['type'], string> = {
@@ -31,8 +38,13 @@ export function createInitialAnswerDraft(question?: QuestionPublicDTO): QuizAnsw
   }
 }
 
-export type ValidationOutcome =
-  | { ok: true; payload: SubmitAttemptRequest }
+export function clampDurationMs(durationMs: number | undefined): number | undefined {
+  if (durationMs === undefined || !Number.isFinite(durationMs)) return undefined
+  return Math.max(0, Math.min(3_600_000, Math.round(durationMs)))
+}
+
+export type ValidationOutcome<T = SubmitAttemptRequest> =
+  | { ok: true; payload: T }
   | { ok: false; error: string }
 
 /**
@@ -41,7 +53,14 @@ export type ValidationOutcome =
 export function buildQuizAttemptPayload(
   question: QuestionPublicDTO,
   draft: QuizAnswerDraft,
-): ValidationOutcome {
+  options: QuizSubmissionOptions = {},
+): ValidationOutcome<SubmitAttemptRequest> {
+  const durationMs = clampDurationMs(options.durationMs)
+  const metaFields: { durationMs?: number; hintMode?: 'immediate' | 'two_try' } = {
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    ...(options.hintMode ? { hintMode: options.hintMode } : {}),
+  }
+
   let candidate: SubmitAttemptRequest
 
   if (question.type === 'single_choice') {
@@ -51,6 +70,7 @@ export function buildQuizAttemptPayload(
     candidate = {
       questionVersionId: question.questionVersionId,
       selectedOptionId: draft.selectedOptionId,
+      ...metaFields,
     }
   } else if (question.type === 'blank') {
     const expectedCount = question.promptPayload.blankCount
@@ -64,6 +84,7 @@ export function buildQuizAttemptPayload(
     candidate = {
       questionVersionId: question.questionVersionId,
       answer: { type: 'blank', values },
+      ...metaFields,
     }
   } else if (question.type === 'short') {
     const trimmed = draft.shortText.trim()
@@ -79,6 +100,7 @@ export function buildQuizAttemptPayload(
     candidate = {
       questionVersionId: question.questionVersionId,
       answer: { type: 'short', text: trimmed },
+      ...metaFields,
     }
   } else {
     const leftItems = question.promptPayload.left
@@ -92,12 +114,43 @@ export function buildQuizAttemptPayload(
     candidate = {
       questionVersionId: question.questionVersionId,
       answer: { type: 'match', pairs },
+      ...metaFields,
     }
   }
 
   const parsed = submitAttemptRequestSchema.safeParse(candidate)
   if (!parsed.success) {
     return { ok: false, error: 'Dữ liệu câu trả lời chưa hợp lệ. Vui lòng kiểm tra lại.' }
+  }
+  return { ok: true, payload: parsed.data }
+}
+
+/**
+ * Kiểm tra đầu vào phía client và dựng payload POST /api/v1/reviews/:cardId/submit.
+ */
+export function buildReviewSubmitPayload(
+  question: QuestionPublicDTO,
+  draft: QuizAnswerDraft,
+  options: QuizSubmissionOptions = {},
+): ValidationOutcome<ReviewSubmitRequest> {
+  const quizResult = buildQuizAttemptPayload(question, draft, options)
+  if (!quizResult.ok) return quizResult
+
+  const durationMs = clampDurationMs(options.durationMs)
+  const answer: ReviewSubmitRequest['answer'] =
+    'selectedOptionId' in quizResult.payload
+      ? { selectedOptionId: quizResult.payload.selectedOptionId }
+      : quizResult.payload.answer
+
+  const candidate: ReviewSubmitRequest = {
+    answer,
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    ...(options.hintMode ? { hintMode: options.hintMode } : {}),
+  }
+
+  const parsed = reviewSubmitRequestSchema.safeParse(candidate)
+  if (!parsed.success) {
+    return { ok: false, error: 'Dữ liệu câu trả lời ôn tập chưa hợp lệ. Vui lòng kiểm tra lại.' }
   }
   return { ok: true, payload: parsed.data }
 }

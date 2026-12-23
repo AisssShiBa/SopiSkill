@@ -414,6 +414,8 @@ export const ModelName = {
   QuizAttempt: 'QuizAttempt',
   LearningEvent: 'LearningEvent',
   LearnerSkillState: 'LearnerSkillState',
+  ReviewCard: 'ReviewCard',
+  LearnerMistake: 'LearnerMistake',
   PolicyDecision: 'PolicyDecision',
   GenerationJob: 'GenerationJob',
   TutorSession: 'TutorSession',
@@ -434,7 +436,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userStats" | "userMilestone" | "notification" | "refreshSession" | "idempotencyKey" | "course" | "lesson" | "question" | "questionVersion" | "skill" | "skillMappingVersion" | "skillPrerequisite" | "questionSkill" | "quizAttempt" | "learningEvent" | "learnerSkillState" | "policyDecision" | "generationJob" | "tutorSession" | "tutorMessage" | "tutorHintEvent"
+    modelProps: "user" | "userStats" | "userMilestone" | "notification" | "refreshSession" | "idempotencyKey" | "course" | "lesson" | "question" | "questionVersion" | "skill" | "skillMappingVersion" | "skillPrerequisite" | "questionSkill" | "quizAttempt" | "learningEvent" | "learnerSkillState" | "reviewCard" | "learnerMistake" | "policyDecision" | "generationJob" | "tutorSession" | "tutorMessage" | "tutorHintEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1696,6 +1698,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ReviewCard: {
+      payload: Prisma.$ReviewCardPayload<ExtArgs>
+      fields: Prisma.ReviewCardFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ReviewCardFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ReviewCardFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>
+        }
+        findFirst: {
+          args: Prisma.ReviewCardFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ReviewCardFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>
+        }
+        findMany: {
+          args: Prisma.ReviewCardFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>[]
+        }
+        create: {
+          args: Prisma.ReviewCardCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>
+        }
+        createMany: {
+          args: Prisma.ReviewCardCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ReviewCardCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>[]
+        }
+        delete: {
+          args: Prisma.ReviewCardDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>
+        }
+        update: {
+          args: Prisma.ReviewCardUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>
+        }
+        deleteMany: {
+          args: Prisma.ReviewCardDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ReviewCardUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ReviewCardUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>[]
+        }
+        upsert: {
+          args: Prisma.ReviewCardUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewCardPayload>
+        }
+        aggregate: {
+          args: Prisma.ReviewCardAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateReviewCard>
+        }
+        groupBy: {
+          args: Prisma.ReviewCardGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ReviewCardGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ReviewCardCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ReviewCardCountAggregateOutputType> | number
+        }
+      }
+    }
+    LearnerMistake: {
+      payload: Prisma.$LearnerMistakePayload<ExtArgs>
+      fields: Prisma.LearnerMistakeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LearnerMistakeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LearnerMistakeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>
+        }
+        findFirst: {
+          args: Prisma.LearnerMistakeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LearnerMistakeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>
+        }
+        findMany: {
+          args: Prisma.LearnerMistakeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>[]
+        }
+        create: {
+          args: Prisma.LearnerMistakeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>
+        }
+        createMany: {
+          args: Prisma.LearnerMistakeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LearnerMistakeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>[]
+        }
+        delete: {
+          args: Prisma.LearnerMistakeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>
+        }
+        update: {
+          args: Prisma.LearnerMistakeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>
+        }
+        deleteMany: {
+          args: Prisma.LearnerMistakeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LearnerMistakeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LearnerMistakeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>[]
+        }
+        upsert: {
+          args: Prisma.LearnerMistakeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearnerMistakePayload>
+        }
+        aggregate: {
+          args: Prisma.LearnerMistakeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLearnerMistake>
+        }
+        groupBy: {
+          args: Prisma.LearnerMistakeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LearnerMistakeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LearnerMistakeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LearnerMistakeCountAggregateOutputType> | number
+        }
+      }
+    }
     PolicyDecision: {
       payload: Prisma.$PolicyDecisionPayload<ExtArgs>
       fields: Prisma.PolicyDecisionFieldRefs
@@ -2318,10 +2468,55 @@ export const LearnerSkillStateScalarFieldEnum = {
   status: 'status',
   modelType: 'modelType',
   modelVersion: 'modelVersion',
+  alpha: 'alpha',
+  beta: 'beta',
+  effectiveEvidence: 'effectiveEvidence',
+  stability: 'stability',
+  difficulty: 'difficulty',
+  lastReviewAt: 'lastReviewAt',
+  olmState: 'olmState',
   updatedAt: 'updatedAt'
 } as const
 
 export type LearnerSkillStateScalarFieldEnum = (typeof LearnerSkillStateScalarFieldEnum)[keyof typeof LearnerSkillStateScalarFieldEnum]
+
+
+export const ReviewCardScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  skillId: 'skillId',
+  questionVersionId: 'questionVersionId',
+  stability: 'stability',
+  difficulty: 'difficulty',
+  state: 'state',
+  dueAt: 'dueAt',
+  lastReviewAt: 'lastReviewAt',
+  scheduledDays: 'scheduledDays',
+  reps: 'reps',
+  lapses: 'lapses',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ReviewCardScalarFieldEnum = (typeof ReviewCardScalarFieldEnum)[keyof typeof ReviewCardScalarFieldEnum]
+
+
+export const LearnerMistakeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  skillId: 'skillId',
+  questionVersionId: 'questionVersionId',
+  firstAttemptId: 'firstAttemptId',
+  occurrenceCount: 'occurrenceCount',
+  consecutiveCorrect: 'consecutiveCorrect',
+  status: 'status',
+  lastWrongAt: 'lastWrongAt',
+  resolvedAt: 'resolvedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LearnerMistakeScalarFieldEnum = (typeof LearnerMistakeScalarFieldEnum)[keyof typeof LearnerMistakeScalarFieldEnum]
 
 
 export const PolicyDecisionScalarFieldEnum = {
@@ -2592,6 +2787,20 @@ export type ListEnumMasteryStatusFieldRefInput<$PrismaModel> = FieldRefInputType
 
 
 /**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+    
+
+
+/**
+ * Reference to a field of type 'Float[]'
+ */
+export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+/**
  * Reference to a field of type 'PolicyAction'
  */
 export type EnumPolicyActionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PolicyAction'>
@@ -2658,20 +2867,6 @@ export type EnumTutorMessageKindFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'TutorMessageKind[]'
  */
 export type ListEnumTutorMessageKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TutorMessageKind[]'>
-    
-
-
-/**
- * Reference to a field of type 'Float'
- */
-export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
-    
-
-
-/**
- * Reference to a field of type 'Float[]'
- */
-export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
     
 
 /**
@@ -2842,6 +3037,8 @@ export type GlobalOmitConfig = {
   quizAttempt?: Prisma.QuizAttemptOmit
   learningEvent?: Prisma.LearningEventOmit
   learnerSkillState?: Prisma.LearnerSkillStateOmit
+  reviewCard?: Prisma.ReviewCardOmit
+  learnerMistake?: Prisma.LearnerMistakeOmit
   policyDecision?: Prisma.PolicyDecisionOmit
   generationJob?: Prisma.GenerationJobOmit
   tutorSession?: Prisma.TutorSessionOmit

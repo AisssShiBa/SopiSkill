@@ -8,7 +8,7 @@
 | Phạm vi | MVP Backend-first: Auth, Course/Lesson, KC/DAG, Quiz, LearningEvent, Adaptive rule-based, Generation và Tutor |
 | Nguồn chuẩn | `packages/db/prisma/schema.prisma` |
 
-ERD logic dưới đây có **22 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
+ERD logic dưới đây có **24 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
 
 ## 1. Sơ đồ ERD
 
@@ -27,6 +27,8 @@ erDiagram
     User o|--|| UserStats : has
     User ||--o{ UserMilestone : earns
     User ||--o{ Notification : receives
+    User ||--o{ ReviewCard : has
+    User ||--o{ LearnerMistake : records
 
     Course ||--o{ Lesson : contains
     Course ||--o{ Skill : defines
@@ -41,6 +43,8 @@ erDiagram
     QuestionVersion ||--o{ QuizAttempt : attempted
     QuestionVersion ||--o{ LearningEvent : evidence_for
     QuestionVersion o|--o{ TutorHintEvent : hints_for
+    QuestionVersion o|--o{ ReviewCard : recalled_by
+    QuestionVersion o|--o{ LearnerMistake : mistaken_on
 
     SkillMappingVersion ||--o{ SkillPrerequisite : defines
     SkillMappingVersion ||--o{ QuestionSkill : maps
@@ -53,11 +57,14 @@ erDiagram
     Skill ||--o{ LearnerSkillState : tracks
     Skill o|--o{ PolicyDecision : targets
     Skill o|--o{ TutorHintEvent : hint_skill
+    Skill o|--o{ ReviewCard : reviews
+    Skill o|--o{ LearnerMistake : mistake_skill
 
     QuizAttempt ||--o| LearningEvent : produces
     TutorSession ||--o{ TutorMessage : contains
     TutorSession ||--o{ TutorHintEvent : records
     TutorMessage o|--o| TutorHintEvent : source
+    QuizAttempt o|--o{ LearnerMistake : first_attempt
 ```
 
 ## 2. Danh sach 22 model
@@ -112,7 +119,7 @@ erDiagram
 
 ### 2.13 LearnerSkillState -> `learner_skill_states`
 
-`id UUID PK`, `userId`, `skillId`, `status MasteryStatus`, `modelType VARCHAR(50) default rule_based`, `modelVersion VARCHAR(50) default rule-v1`, `updatedAt`. Unique `(userId, skillId)`.
+`id UUID PK`, `userId`, `skillId`, `status MasteryStatus`, `modelType VARCHAR(50) default rule_based`, `modelVersion VARCHAR(50) default rule-v1`, `alpha DOUBLE default 1`, `beta DOUBLE default 1`, `effectiveEvidence DOUBLE default 0`, `stability DOUBLE?`, `difficulty DOUBLE?`, `lastReviewAt TIMESTAMPTZ(3)?`, `olmState JSONB?`, `updatedAt`. Unique `(userId, skillId)`. `modelType` hợp đồng Shared chấp nhận `rule_based` và `bayesian_fsrs6`.
 
 ### 2.14 PolicyDecision -> `policy_decisions`
 
@@ -149,6 +156,14 @@ erDiagram
 ### 2.22 Notification -> `notifications`
 
 `id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `kind VARCHAR(32)`, `title VARCHAR(200)`, `body TEXT`, `actionUrl VARCHAR(500)?`, `readAt TIMESTAMPTZ(3)?`, `createdAt TIMESTAMPTZ(3)`. `kind` hợp lệ: `review_due`, `course_ready`, `milestone`. Index `(userId, createdAt DESC)` và `(userId, readAt)`.
+
+### 2.23 ReviewCard -> `review_cards`
+
+`id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `skillId UUID FK -> skills.id RESTRICT`, `questionVersionId UUID? FK -> question_versions.id RESTRICT`, `stability DOUBLE default 1`, `difficulty DOUBLE default 5`, `state VARCHAR(16) default new`, `dueAt TIMESTAMPTZ(3)`, `lastReviewAt TIMESTAMPTZ(3)?`, `scheduledDays Int default 0`, `reps Int default 0`, `lapses Int default 0`, `createdAt/updatedAt`. Unique `(userId, skillId, questionVersionId)` cho thẻ theo câu hỏi; chấp nhận thẻ theo kỹ năng khi `questionVersionId` null. Index `(userId, dueAt)` và `(userId, skillId)`. State hợp lệ: `new`, `learning`, `review`, `relearning`.
+
+### 2.24 LearnerMistake -> `learner_mistakes`
+
+`id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `skillId UUID FK -> skills.id RESTRICT`, `questionVersionId UUID FK -> question_versions.id RESTRICT`, `firstAttemptId UUID? FK -> quiz_attempts.id RESTRICT`, `occurrenceCount Int default 1`, `consecutiveCorrect Int default 0`, `status VARCHAR(16) default open`, `lastWrongAt TIMESTAMPTZ(3)`, `resolvedAt TIMESTAMPTZ(3)?`, `createdAt/updatedAt`. Unique `(userId, questionVersionId)`; index `(userId, status)`. Status hợp lệ: `open`, `resolved`.
 
 ## 3. Ràng buộc quan trọng
 

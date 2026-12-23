@@ -94,7 +94,14 @@ export default function App() {
     '/new/proposal': <Proposal />,
     '/new/generating': <Generating />,
     '/sources': <Sources />,
-    '/review': <ReviewPage />,
+    '/review': (
+      <ReviewPage
+        openTutor={context => {
+          setTutorContext(context)
+          setOverlay('tutor')
+        }}
+      />
+    ),
     '/league': <League />,
     '/profile': <Profile user={auth.user} />,
     '/settings': <Settings dark={dark} toggleTheme={toggleTheme} openAvatar={() => setOverlay('avatar')} />,

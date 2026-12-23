@@ -120,6 +120,8 @@ model User {
   generationJobs     GenerationJob[]
   tutorSessions      TutorSession[]
   tutorHintEvents    TutorHintEvent[]
+  reviewCards        ReviewCard[]
+  learnerMistakes    LearnerMistake[]
   idempotencyKeys    IdempotencyKey[]
   stats              UserStats?
   milestones         UserMilestone[]
@@ -281,6 +283,8 @@ model QuestionVersion {
   quizAttempts    QuizAttempt[]
   learningEvents  LearningEvent[]
   tutorHintEvents TutorHintEvent[]
+  reviewCards     ReviewCard[]
+  learnerMistakes LearnerMistake[]
 
   @@unique([questionId, versionNumber])
   @@map("question_versions")
@@ -305,6 +309,8 @@ model Skill {
   learnerSkillStates LearnerSkillState[]
   policyDecisions    PolicyDecision[]
   tutorHintEvents    TutorHintEvent[]
+  reviewCards        ReviewCard[]
+  learnerMistakes    LearnerMistake[]
 
   @@unique([courseId, skillKey])
   @@map("skills")
@@ -387,6 +393,7 @@ model QuizAttempt {
   questionVersion QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
   mappingVersion  SkillMappingVersion @relation(fields: [mappingVersionId], references: [id], onDelete: Restrict)
   learningEvent   LearningEvent?
+  learnerMistakes LearnerMistake[]
 
   @@unique([userId, idempotencyKey])
   @@index([userId, submittedAt(sort: Desc)])
@@ -423,19 +430,76 @@ model LearningEvent {
 // ============================================================
 
 model LearnerSkillState {
-  id           String        @id @default(uuid()) @db.Uuid
-  userId       String        @map("user_id") @db.Uuid
-  skillId      String        @map("skill_id") @db.Uuid
-  status       MasteryStatus @default(insufficient_data)
-  modelType    String        @default("rule_based") @map("model_type") @db.VarChar(50)
-  modelVersion String        @default("rule-v1") @map("model_version") @db.VarChar(50)
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  skillId           String        @map("skill_id") @db.Uuid
+  status            MasteryStatus @default(insufficient_data)
+  modelType         String        @default("rule_based") @map("model_type") @db.VarChar(50)
+  modelVersion      String        @default("rule-v1") @map("model_version") @db.VarChar(50)
+  alpha             Float         @default(1) @map("alpha")
+  beta              Float         @default(1) @map("beta")
+  effectiveEvidence Float         @default(0) @map("effective_evidence")
+  stability         Float?        @map("stability")
+  difficulty        Float?        @map("difficulty")
+  lastReviewAt      DateTime?     @map("last_review_at") @db.Timestamptz(3)
+  olmState          Json?         @map("olm_state") @db.JsonB
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
   skill Skill @relation(fields: [skillId], references: [id], onDelete: Restrict)
 
   @@unique([userId, skillId])
   @@map("learner_skill_states")
+}
+
+model ReviewCard {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  skillId           String    @map("skill_id") @db.Uuid
+  questionVersionId String?   @map("question_version_id") @db.Uuid
+  stability         Float     @default(1) @map("stability")
+  difficulty        Float     @default(5) @map("difficulty")
+  state             String    @default("new") @db.VarChar(16)
+  dueAt             DateTime  @map("due_at") @db.Timestamptz(3)
+  lastReviewAt      DateTime? @map("last_review_at") @db.Timestamptz(3)
+  scheduledDays     Int       @default(0) @map("scheduled_days")
+  reps              Int       @default(0)
+  lapses            Int       @default(0)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  skill           Skill            @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  questionVersion QuestionVersion? @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, skillId, questionVersionId])
+  @@index([userId, dueAt])
+  @@index([userId, skillId])
+  @@map("review_cards")
+}
+
+model LearnerMistake {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  skillId            String    @map("skill_id") @db.Uuid
+  questionVersionId  String    @map("question_version_id") @db.Uuid
+  firstAttemptId     String?   @map("first_attempt_id") @db.Uuid
+  occurrenceCount    Int       @default(1) @map("occurrence_count")
+  consecutiveCorrect Int       @default(0) @map("consecutive_correct")
+  status             String    @default("open") @db.VarChar(16)
+  lastWrongAt        DateTime  @map("last_wrong_at") @db.Timestamptz(3)
+  resolvedAt         DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  skill           Skill           @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  questionVersion QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  firstAttempt    QuizAttempt?    @relation(fields: [firstAttemptId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, questionVersionId])
+  @@index([userId, status])
+  @@map("learner_mistakes")
 }
 
 model PolicyDecision {

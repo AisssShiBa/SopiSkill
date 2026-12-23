@@ -190,6 +190,8 @@ export type SkillWhereInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateListRelationFilter
   policyDecisions?: Prisma.PolicyDecisionListRelationFilter
   tutorHintEvents?: Prisma.TutorHintEventListRelationFilter
+  reviewCards?: Prisma.ReviewCardListRelationFilter
+  learnerMistakes?: Prisma.LearnerMistakeListRelationFilter
 }
 
 export type SkillOrderByWithRelationInput = {
@@ -206,6 +208,8 @@ export type SkillOrderByWithRelationInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateOrderByRelationAggregateInput
   policyDecisions?: Prisma.PolicyDecisionOrderByRelationAggregateInput
   tutorHintEvents?: Prisma.TutorHintEventOrderByRelationAggregateInput
+  reviewCards?: Prisma.ReviewCardOrderByRelationAggregateInput
+  learnerMistakes?: Prisma.LearnerMistakeOrderByRelationAggregateInput
 }
 
 export type SkillWhereUniqueInput = Prisma.AtLeast<{
@@ -226,6 +230,8 @@ export type SkillWhereUniqueInput = Prisma.AtLeast<{
   learnerSkillStates?: Prisma.LearnerSkillStateListRelationFilter
   policyDecisions?: Prisma.PolicyDecisionListRelationFilter
   tutorHintEvents?: Prisma.TutorHintEventListRelationFilter
+  reviewCards?: Prisma.ReviewCardListRelationFilter
+  learnerMistakes?: Prisma.LearnerMistakeListRelationFilter
 }, "id" | "courseId_skillKey">
 
 export type SkillOrderByWithAggregationInput = {
@@ -263,6 +269,8 @@ export type SkillCreateInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateInput = {
@@ -278,6 +286,8 @@ export type SkillUncheckedCreateInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUpdateInput = {
@@ -293,6 +303,8 @@ export type SkillUpdateInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateInput = {
@@ -308,6 +320,8 @@ export type SkillUncheckedUpdateInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillCreateManyInput = {
@@ -494,6 +508,34 @@ export type SkillUpdateOneRequiredWithoutLearnerSkillStatesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SkillUpdateToOneWithWhereWithoutLearnerSkillStatesInput, Prisma.SkillUpdateWithoutLearnerSkillStatesInput>, Prisma.SkillUncheckedUpdateWithoutLearnerSkillStatesInput>
 }
 
+export type SkillCreateNestedOneWithoutReviewCardsInput = {
+  create?: Prisma.XOR<Prisma.SkillCreateWithoutReviewCardsInput, Prisma.SkillUncheckedCreateWithoutReviewCardsInput>
+  connectOrCreate?: Prisma.SkillCreateOrConnectWithoutReviewCardsInput
+  connect?: Prisma.SkillWhereUniqueInput
+}
+
+export type SkillUpdateOneRequiredWithoutReviewCardsNestedInput = {
+  create?: Prisma.XOR<Prisma.SkillCreateWithoutReviewCardsInput, Prisma.SkillUncheckedCreateWithoutReviewCardsInput>
+  connectOrCreate?: Prisma.SkillCreateOrConnectWithoutReviewCardsInput
+  upsert?: Prisma.SkillUpsertWithoutReviewCardsInput
+  connect?: Prisma.SkillWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SkillUpdateToOneWithWhereWithoutReviewCardsInput, Prisma.SkillUpdateWithoutReviewCardsInput>, Prisma.SkillUncheckedUpdateWithoutReviewCardsInput>
+}
+
+export type SkillCreateNestedOneWithoutLearnerMistakesInput = {
+  create?: Prisma.XOR<Prisma.SkillCreateWithoutLearnerMistakesInput, Prisma.SkillUncheckedCreateWithoutLearnerMistakesInput>
+  connectOrCreate?: Prisma.SkillCreateOrConnectWithoutLearnerMistakesInput
+  connect?: Prisma.SkillWhereUniqueInput
+}
+
+export type SkillUpdateOneRequiredWithoutLearnerMistakesNestedInput = {
+  create?: Prisma.XOR<Prisma.SkillCreateWithoutLearnerMistakesInput, Prisma.SkillUncheckedCreateWithoutLearnerMistakesInput>
+  connectOrCreate?: Prisma.SkillCreateOrConnectWithoutLearnerMistakesInput
+  upsert?: Prisma.SkillUpsertWithoutLearnerMistakesInput
+  connect?: Prisma.SkillWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SkillUpdateToOneWithWhereWithoutLearnerMistakesInput, Prisma.SkillUpdateWithoutLearnerMistakesInput>, Prisma.SkillUncheckedUpdateWithoutLearnerMistakesInput>
+}
+
 export type SkillCreateNestedOneWithoutPolicyDecisionsInput = {
   create?: Prisma.XOR<Prisma.SkillCreateWithoutPolicyDecisionsInput, Prisma.SkillUncheckedCreateWithoutPolicyDecisionsInput>
   connectOrCreate?: Prisma.SkillCreateOrConnectWithoutPolicyDecisionsInput
@@ -538,6 +580,8 @@ export type SkillCreateWithoutCourseInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateWithoutCourseInput = {
@@ -552,6 +596,8 @@ export type SkillUncheckedCreateWithoutCourseInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillCreateOrConnectWithoutCourseInput = {
@@ -603,6 +649,8 @@ export type SkillCreateWithoutDependentEdgesInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateWithoutDependentEdgesInput = {
@@ -617,6 +665,8 @@ export type SkillUncheckedCreateWithoutDependentEdgesInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillCreateOrConnectWithoutDependentEdgesInput = {
@@ -636,6 +686,8 @@ export type SkillCreateWithoutPrerequisiteEdgesInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateWithoutPrerequisiteEdgesInput = {
@@ -650,6 +702,8 @@ export type SkillUncheckedCreateWithoutPrerequisiteEdgesInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillCreateOrConnectWithoutPrerequisiteEdgesInput = {
@@ -680,6 +734,8 @@ export type SkillUpdateWithoutDependentEdgesInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateWithoutDependentEdgesInput = {
@@ -694,6 +750,8 @@ export type SkillUncheckedUpdateWithoutDependentEdgesInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUpsertWithoutPrerequisiteEdgesInput = {
@@ -719,6 +777,8 @@ export type SkillUpdateWithoutPrerequisiteEdgesInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateWithoutPrerequisiteEdgesInput = {
@@ -733,6 +793,8 @@ export type SkillUncheckedUpdateWithoutPrerequisiteEdgesInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillCreateWithoutQuestionMappingsInput = {
@@ -747,6 +809,8 @@ export type SkillCreateWithoutQuestionMappingsInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateWithoutQuestionMappingsInput = {
@@ -761,6 +825,8 @@ export type SkillUncheckedCreateWithoutQuestionMappingsInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillCreateOrConnectWithoutQuestionMappingsInput = {
@@ -791,6 +857,8 @@ export type SkillUpdateWithoutQuestionMappingsInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateWithoutQuestionMappingsInput = {
@@ -805,6 +873,8 @@ export type SkillUncheckedUpdateWithoutQuestionMappingsInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillCreateWithoutLearningEventsInput = {
@@ -819,6 +889,8 @@ export type SkillCreateWithoutLearningEventsInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateWithoutLearningEventsInput = {
@@ -833,6 +905,8 @@ export type SkillUncheckedCreateWithoutLearningEventsInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillCreateOrConnectWithoutLearningEventsInput = {
@@ -863,6 +937,8 @@ export type SkillUpdateWithoutLearningEventsInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateWithoutLearningEventsInput = {
@@ -877,6 +953,8 @@ export type SkillUncheckedUpdateWithoutLearningEventsInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillCreateWithoutLearnerSkillStatesInput = {
@@ -891,6 +969,8 @@ export type SkillCreateWithoutLearnerSkillStatesInput = {
   learningEvents?: Prisma.LearningEventCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateWithoutLearnerSkillStatesInput = {
@@ -905,6 +985,8 @@ export type SkillUncheckedCreateWithoutLearnerSkillStatesInput = {
   learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillCreateOrConnectWithoutLearnerSkillStatesInput = {
@@ -935,6 +1017,8 @@ export type SkillUpdateWithoutLearnerSkillStatesInput = {
   learningEvents?: Prisma.LearningEventUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateWithoutLearnerSkillStatesInput = {
@@ -949,6 +1033,168 @@ export type SkillUncheckedUpdateWithoutLearnerSkillStatesInput = {
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
+}
+
+export type SkillCreateWithoutReviewCardsInput = {
+  id?: string
+  skillKey: string
+  name: string
+  description?: string | null
+  course: Prisma.CourseCreateNestedOneWithoutSkillsInput
+  dependentEdges?: Prisma.SkillPrerequisiteCreateNestedManyWithoutSkillInput
+  prerequisiteEdges?: Prisma.SkillPrerequisiteCreateNestedManyWithoutPrerequisiteSkillInput
+  questionMappings?: Prisma.QuestionSkillCreateNestedManyWithoutSkillInput
+  learningEvents?: Prisma.LearningEventCreateNestedManyWithoutSkillInput
+  learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
+  policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
+  tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
+}
+
+export type SkillUncheckedCreateWithoutReviewCardsInput = {
+  id?: string
+  courseId: string
+  skillKey: string
+  name: string
+  description?: string | null
+  dependentEdges?: Prisma.SkillPrerequisiteUncheckedCreateNestedManyWithoutSkillInput
+  prerequisiteEdges?: Prisma.SkillPrerequisiteUncheckedCreateNestedManyWithoutPrerequisiteSkillInput
+  questionMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutSkillInput
+  learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutSkillInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
+}
+
+export type SkillCreateOrConnectWithoutReviewCardsInput = {
+  where: Prisma.SkillWhereUniqueInput
+  create: Prisma.XOR<Prisma.SkillCreateWithoutReviewCardsInput, Prisma.SkillUncheckedCreateWithoutReviewCardsInput>
+}
+
+export type SkillUpsertWithoutReviewCardsInput = {
+  update: Prisma.XOR<Prisma.SkillUpdateWithoutReviewCardsInput, Prisma.SkillUncheckedUpdateWithoutReviewCardsInput>
+  create: Prisma.XOR<Prisma.SkillCreateWithoutReviewCardsInput, Prisma.SkillUncheckedCreateWithoutReviewCardsInput>
+  where?: Prisma.SkillWhereInput
+}
+
+export type SkillUpdateToOneWithWhereWithoutReviewCardsInput = {
+  where?: Prisma.SkillWhereInput
+  data: Prisma.XOR<Prisma.SkillUpdateWithoutReviewCardsInput, Prisma.SkillUncheckedUpdateWithoutReviewCardsInput>
+}
+
+export type SkillUpdateWithoutReviewCardsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  skillKey?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  course?: Prisma.CourseUpdateOneRequiredWithoutSkillsNestedInput
+  dependentEdges?: Prisma.SkillPrerequisiteUpdateManyWithoutSkillNestedInput
+  prerequisiteEdges?: Prisma.SkillPrerequisiteUpdateManyWithoutPrerequisiteSkillNestedInput
+  questionMappings?: Prisma.QuestionSkillUpdateManyWithoutSkillNestedInput
+  learningEvents?: Prisma.LearningEventUpdateManyWithoutSkillNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
+}
+
+export type SkillUncheckedUpdateWithoutReviewCardsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  courseId?: Prisma.StringFieldUpdateOperationsInput | string
+  skillKey?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dependentEdges?: Prisma.SkillPrerequisiteUncheckedUpdateManyWithoutSkillNestedInput
+  prerequisiteEdges?: Prisma.SkillPrerequisiteUncheckedUpdateManyWithoutPrerequisiteSkillNestedInput
+  questionMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutSkillNestedInput
+  learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutSkillNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
+}
+
+export type SkillCreateWithoutLearnerMistakesInput = {
+  id?: string
+  skillKey: string
+  name: string
+  description?: string | null
+  course: Prisma.CourseCreateNestedOneWithoutSkillsInput
+  dependentEdges?: Prisma.SkillPrerequisiteCreateNestedManyWithoutSkillInput
+  prerequisiteEdges?: Prisma.SkillPrerequisiteCreateNestedManyWithoutPrerequisiteSkillInput
+  questionMappings?: Prisma.QuestionSkillCreateNestedManyWithoutSkillInput
+  learningEvents?: Prisma.LearningEventCreateNestedManyWithoutSkillInput
+  learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
+  policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
+  tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+}
+
+export type SkillUncheckedCreateWithoutLearnerMistakesInput = {
+  id?: string
+  courseId: string
+  skillKey: string
+  name: string
+  description?: string | null
+  dependentEdges?: Prisma.SkillPrerequisiteUncheckedCreateNestedManyWithoutSkillInput
+  prerequisiteEdges?: Prisma.SkillPrerequisiteUncheckedCreateNestedManyWithoutPrerequisiteSkillInput
+  questionMappings?: Prisma.QuestionSkillUncheckedCreateNestedManyWithoutSkillInput
+  learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutSkillInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+}
+
+export type SkillCreateOrConnectWithoutLearnerMistakesInput = {
+  where: Prisma.SkillWhereUniqueInput
+  create: Prisma.XOR<Prisma.SkillCreateWithoutLearnerMistakesInput, Prisma.SkillUncheckedCreateWithoutLearnerMistakesInput>
+}
+
+export type SkillUpsertWithoutLearnerMistakesInput = {
+  update: Prisma.XOR<Prisma.SkillUpdateWithoutLearnerMistakesInput, Prisma.SkillUncheckedUpdateWithoutLearnerMistakesInput>
+  create: Prisma.XOR<Prisma.SkillCreateWithoutLearnerMistakesInput, Prisma.SkillUncheckedCreateWithoutLearnerMistakesInput>
+  where?: Prisma.SkillWhereInput
+}
+
+export type SkillUpdateToOneWithWhereWithoutLearnerMistakesInput = {
+  where?: Prisma.SkillWhereInput
+  data: Prisma.XOR<Prisma.SkillUpdateWithoutLearnerMistakesInput, Prisma.SkillUncheckedUpdateWithoutLearnerMistakesInput>
+}
+
+export type SkillUpdateWithoutLearnerMistakesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  skillKey?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  course?: Prisma.CourseUpdateOneRequiredWithoutSkillsNestedInput
+  dependentEdges?: Prisma.SkillPrerequisiteUpdateManyWithoutSkillNestedInput
+  prerequisiteEdges?: Prisma.SkillPrerequisiteUpdateManyWithoutPrerequisiteSkillNestedInput
+  questionMappings?: Prisma.QuestionSkillUpdateManyWithoutSkillNestedInput
+  learningEvents?: Prisma.LearningEventUpdateManyWithoutSkillNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+}
+
+export type SkillUncheckedUpdateWithoutLearnerMistakesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  courseId?: Prisma.StringFieldUpdateOperationsInput | string
+  skillKey?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dependentEdges?: Prisma.SkillPrerequisiteUncheckedUpdateManyWithoutSkillNestedInput
+  prerequisiteEdges?: Prisma.SkillPrerequisiteUncheckedUpdateManyWithoutPrerequisiteSkillNestedInput
+  questionMappings?: Prisma.QuestionSkillUncheckedUpdateManyWithoutSkillNestedInput
+  learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutSkillNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillCreateWithoutPolicyDecisionsInput = {
@@ -963,6 +1209,8 @@ export type SkillCreateWithoutPolicyDecisionsInput = {
   learningEvents?: Prisma.LearningEventCreateNestedManyWithoutSkillInput
   learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateWithoutPolicyDecisionsInput = {
@@ -977,6 +1225,8 @@ export type SkillUncheckedCreateWithoutPolicyDecisionsInput = {
   learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutSkillInput
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillCreateOrConnectWithoutPolicyDecisionsInput = {
@@ -1007,6 +1257,8 @@ export type SkillUpdateWithoutPolicyDecisionsInput = {
   learningEvents?: Prisma.LearningEventUpdateManyWithoutSkillNestedInput
   learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateWithoutPolicyDecisionsInput = {
@@ -1021,6 +1273,8 @@ export type SkillUncheckedUpdateWithoutPolicyDecisionsInput = {
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutSkillNestedInput
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillCreateWithoutTutorHintEventsInput = {
@@ -1035,6 +1289,8 @@ export type SkillCreateWithoutTutorHintEventsInput = {
   learningEvents?: Prisma.LearningEventCreateNestedManyWithoutSkillInput
   learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutTargetSkillInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutSkillInput
 }
 
 export type SkillUncheckedCreateWithoutTutorHintEventsInput = {
@@ -1049,6 +1305,8 @@ export type SkillUncheckedCreateWithoutTutorHintEventsInput = {
   learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutSkillInput
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutSkillInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutTargetSkillInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutSkillInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutSkillInput
 }
 
 export type SkillCreateOrConnectWithoutTutorHintEventsInput = {
@@ -1079,6 +1337,8 @@ export type SkillUpdateWithoutTutorHintEventsInput = {
   learningEvents?: Prisma.LearningEventUpdateManyWithoutSkillNestedInput
   learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateWithoutTutorHintEventsInput = {
@@ -1093,6 +1353,8 @@ export type SkillUncheckedUpdateWithoutTutorHintEventsInput = {
   learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutSkillNestedInput
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillCreateManyCourseInput = {
@@ -1114,6 +1376,8 @@ export type SkillUpdateWithoutCourseInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateWithoutCourseInput = {
@@ -1128,6 +1392,8 @@ export type SkillUncheckedUpdateWithoutCourseInput = {
   learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutSkillNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutTargetSkillNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutSkillNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutSkillNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutSkillNestedInput
 }
 
 export type SkillUncheckedUpdateManyWithoutCourseInput = {
@@ -1150,6 +1416,8 @@ export type SkillCountOutputType = {
   learnerSkillStates: number
   policyDecisions: number
   tutorHintEvents: number
+  reviewCards: number
+  learnerMistakes: number
 }
 
 export type SkillCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1160,6 +1428,8 @@ export type SkillCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   learnerSkillStates?: boolean | SkillCountOutputTypeCountLearnerSkillStatesArgs
   policyDecisions?: boolean | SkillCountOutputTypeCountPolicyDecisionsArgs
   tutorHintEvents?: boolean | SkillCountOutputTypeCountTutorHintEventsArgs
+  reviewCards?: boolean | SkillCountOutputTypeCountReviewCardsArgs
+  learnerMistakes?: boolean | SkillCountOutputTypeCountLearnerMistakesArgs
 }
 
 /**
@@ -1221,6 +1491,20 @@ export type SkillCountOutputTypeCountTutorHintEventsArgs<ExtArgs extends runtime
   where?: Prisma.TutorHintEventWhereInput
 }
 
+/**
+ * SkillCountOutputType without action
+ */
+export type SkillCountOutputTypeCountReviewCardsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReviewCardWhereInput
+}
+
+/**
+ * SkillCountOutputType without action
+ */
+export type SkillCountOutputTypeCountLearnerMistakesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LearnerMistakeWhereInput
+}
+
 
 export type SkillSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1236,6 +1520,8 @@ export type SkillSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   learnerSkillStates?: boolean | Prisma.Skill$learnerSkillStatesArgs<ExtArgs>
   policyDecisions?: boolean | Prisma.Skill$policyDecisionsArgs<ExtArgs>
   tutorHintEvents?: boolean | Prisma.Skill$tutorHintEventsArgs<ExtArgs>
+  reviewCards?: boolean | Prisma.Skill$reviewCardsArgs<ExtArgs>
+  learnerMistakes?: boolean | Prisma.Skill$learnerMistakesArgs<ExtArgs>
   _count?: boolean | Prisma.SkillCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["skill"]>
 
@@ -1275,6 +1561,8 @@ export type SkillInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   learnerSkillStates?: boolean | Prisma.Skill$learnerSkillStatesArgs<ExtArgs>
   policyDecisions?: boolean | Prisma.Skill$policyDecisionsArgs<ExtArgs>
   tutorHintEvents?: boolean | Prisma.Skill$tutorHintEventsArgs<ExtArgs>
+  reviewCards?: boolean | Prisma.Skill$reviewCardsArgs<ExtArgs>
+  learnerMistakes?: boolean | Prisma.Skill$learnerMistakesArgs<ExtArgs>
   _count?: boolean | Prisma.SkillCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SkillIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1295,6 +1583,8 @@ export type $SkillPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     learnerSkillStates: Prisma.$LearnerSkillStatePayload<ExtArgs>[]
     policyDecisions: Prisma.$PolicyDecisionPayload<ExtArgs>[]
     tutorHintEvents: Prisma.$TutorHintEventPayload<ExtArgs>[]
+    reviewCards: Prisma.$ReviewCardPayload<ExtArgs>[]
+    learnerMistakes: Prisma.$LearnerMistakePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1704,6 +1994,8 @@ export interface Prisma__SkillClient<T, Null = never, ExtArgs extends runtime.Ty
   learnerSkillStates<T extends Prisma.Skill$learnerSkillStatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Skill$learnerSkillStatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LearnerSkillStatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   policyDecisions<T extends Prisma.Skill$policyDecisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Skill$policyDecisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PolicyDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tutorHintEvents<T extends Prisma.Skill$tutorHintEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Skill$tutorHintEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TutorHintEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reviewCards<T extends Prisma.Skill$reviewCardsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Skill$reviewCardsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewCardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  learnerMistakes<T extends Prisma.Skill$learnerMistakesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Skill$learnerMistakesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LearnerMistakePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2304,6 +2596,54 @@ export type Skill$tutorHintEventsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.TutorHintEventScalarFieldEnum | Prisma.TutorHintEventScalarFieldEnum[]
+}
+
+/**
+ * Skill.reviewCards
+ */
+export type Skill$reviewCardsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReviewCard
+   */
+  select?: Prisma.ReviewCardSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReviewCard
+   */
+  omit?: Prisma.ReviewCardOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReviewCardInclude<ExtArgs> | null
+  where?: Prisma.ReviewCardWhereInput
+  orderBy?: Prisma.ReviewCardOrderByWithRelationInput | Prisma.ReviewCardOrderByWithRelationInput[]
+  cursor?: Prisma.ReviewCardWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReviewCardScalarFieldEnum | Prisma.ReviewCardScalarFieldEnum[]
+}
+
+/**
+ * Skill.learnerMistakes
+ */
+export type Skill$learnerMistakesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LearnerMistake
+   */
+  select?: Prisma.LearnerMistakeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LearnerMistake
+   */
+  omit?: Prisma.LearnerMistakeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LearnerMistakeInclude<ExtArgs> | null
+  where?: Prisma.LearnerMistakeWhereInput
+  orderBy?: Prisma.LearnerMistakeOrderByWithRelationInput | Prisma.LearnerMistakeOrderByWithRelationInput[]
+  cursor?: Prisma.LearnerMistakeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LearnerMistakeScalarFieldEnum | Prisma.LearnerMistakeScalarFieldEnum[]
 }
 
 /**

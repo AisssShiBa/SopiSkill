@@ -127,6 +127,16 @@ export type LearningEvent = Prisma.LearningEventModel
  */
 export type LearnerSkillState = Prisma.LearnerSkillStateModel
 /**
+ * Model ReviewCard
+ * 
+ */
+export type ReviewCard = Prisma.ReviewCardModel
+/**
+ * Model LearnerMistake
+ * 
+ */
+export type LearnerMistake = Prisma.LearnerMistakeModel
+/**
  * Model PolicyDecision
  * 
  */

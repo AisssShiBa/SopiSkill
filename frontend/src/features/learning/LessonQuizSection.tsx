@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { QuestionPublicDTO } from '@sopiskill/shared'
+import type { QuestionPublicDTO, SubmitAttemptResult } from '@sopiskill/shared'
 import { ApiError } from '../../shared/api/client'
-import { generateIdempotencyKey, submitQuestionAttempt, type Wave1SubmitAttemptResult } from './api'
+import { generateIdempotencyKey, submitQuestionAttempt } from './api'
 import {
   buildQuizAttemptPayload,
   createInitialAnswerDraft,
@@ -15,8 +15,9 @@ type QuestionSubmissionState = {
   draft: QuizAnswerDraft
   idempotencyKey: string
   attemptCount: number
+  startedAt: number
   submitting: boolean
-  result: Wave1SubmitAttemptResult | null
+  result: SubmitAttemptResult | null
   lastReplayStatus: 'created' | 'replayed' | null
   errorMessage: string | null
   outdatedVersion: boolean
@@ -27,6 +28,7 @@ function createInitialState(question?: QuestionPublicDTO, attemptCount = 0): Que
     draft: createInitialAnswerDraft(question),
     idempotencyKey: generateIdempotencyKey(),
     attemptCount,
+    startedAt: Date.now(),
     submitting: false,
     result: null,
     lastReplayStatus: null,
@@ -47,9 +49,13 @@ export function LessonQuizSection({
   onAskSopi?: (questionVersionId: string) => void
 }) {
   const [states, setStates] = useState<Record<string, QuestionSubmissionState>>({})
+  const [defaultStartedAt] = useState(() => Date.now())
 
   function getState(question: QuestionPublicDTO): QuestionSubmissionState {
-    return states[question.id] ?? createInitialState(question)
+    return states[question.id] ?? {
+      ...createInitialState(question),
+      startedAt: defaultStartedAt,
+    }
   }
 
   function updateState(
@@ -57,7 +63,10 @@ export function LessonQuizSection({
     updater: (prev: QuestionSubmissionState) => QuestionSubmissionState,
   ) {
     setStates(prev => {
-      const current = prev[question.id] ?? createInitialState(question)
+      const current = prev[question.id] ?? {
+        ...createInitialState(question),
+        startedAt: defaultStartedAt,
+      }
       return { ...prev, [question.id]: updater(current) }
     })
   }
@@ -97,7 +106,11 @@ export function LessonQuizSection({
     const current = getState(question)
     if (current.submitting) return
 
-    const validated = buildQuizAttemptPayload(question, current.draft)
+    const durationMs = Math.max(0, Math.min(3_600_000, Math.round(Date.now() - current.startedAt)))
+    const validated = buildQuizAttemptPayload(question, current.draft, {
+      durationMs,
+      hintMode: 'two_try',
+    })
     if (!validated.ok) {
       updateState(question, state => ({ ...state, errorMessage: validated.error }))
       return
