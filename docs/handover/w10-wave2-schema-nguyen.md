@@ -16,7 +16,7 @@
 | 3. Shared contracts/API docs | `e4ea7e8` |
 | 4. Shared contract tests/red test | `706751e` |
 | 5. Prisma ownership todo/tests | `83a58d2` |
-| 6. Handover/evidence | `1f80e68` và commit cập nhật sau khi Docker chạy |
+| 6. Handover/evidence | `1f80e68`, `a10c068` và commit regression cuối |
 
 ## SQL migration
 
@@ -57,7 +57,9 @@ Tạo `review_cards`, `learner_mistakes`, ba index cho thẻ, hai index/unique c
 ## Hồi quy
 
 - Mốc trước merge: backend ghi 33 file PASS và 4 todo-only, 182 test PASS và 30 todo theo bàn giao Wave 1.
-- Kết quả sau mở Docker, rebuild DB workspace và chạy lại trên `sopiskill_test`: 37 file pass, 5 file skip; 193 test pass, 40 todo.
+- Hồi quy đầy đủ ngày `2026-12-23` trên PostgreSQL 16.15: 37 file pass, 5 file todo-only/skip; 193 test pass, 40 todo.
+- Shared: 1 file, 57 test PASS.
+- Chi tiết hồi quy và chẩn đoán unique NULL: [regression-log.md](../evidence/w10-wave2-schema/regression-log.md).
 
 ## Thử nghiệm đỏ an toàn
 
