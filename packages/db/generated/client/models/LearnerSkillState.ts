@@ -20,8 +20,26 @@ export type LearnerSkillStateModel = runtime.Types.Result.DefaultSelection<Prism
 
 export type AggregateLearnerSkillState = {
   _count: LearnerSkillStateCountAggregateOutputType | null
+  _avg: LearnerSkillStateAvgAggregateOutputType | null
+  _sum: LearnerSkillStateSumAggregateOutputType | null
   _min: LearnerSkillStateMinAggregateOutputType | null
   _max: LearnerSkillStateMaxAggregateOutputType | null
+}
+
+export type LearnerSkillStateAvgAggregateOutputType = {
+  alpha: number | null
+  beta: number | null
+  effectiveEvidence: number | null
+  stability: number | null
+  difficulty: number | null
+}
+
+export type LearnerSkillStateSumAggregateOutputType = {
+  alpha: number | null
+  beta: number | null
+  effectiveEvidence: number | null
+  stability: number | null
+  difficulty: number | null
 }
 
 export type LearnerSkillStateMinAggregateOutputType = {
@@ -31,6 +49,12 @@ export type LearnerSkillStateMinAggregateOutputType = {
   status: $Enums.MasteryStatus | null
   modelType: string | null
   modelVersion: string | null
+  alpha: number | null
+  beta: number | null
+  effectiveEvidence: number | null
+  stability: number | null
+  difficulty: number | null
+  lastReviewAt: Date | null
   updatedAt: Date | null
 }
 
@@ -41,6 +65,12 @@ export type LearnerSkillStateMaxAggregateOutputType = {
   status: $Enums.MasteryStatus | null
   modelType: string | null
   modelVersion: string | null
+  alpha: number | null
+  beta: number | null
+  effectiveEvidence: number | null
+  stability: number | null
+  difficulty: number | null
+  lastReviewAt: Date | null
   updatedAt: Date | null
 }
 
@@ -51,10 +81,33 @@ export type LearnerSkillStateCountAggregateOutputType = {
   status: number
   modelType: number
   modelVersion: number
+  alpha: number
+  beta: number
+  effectiveEvidence: number
+  stability: number
+  difficulty: number
+  lastReviewAt: number
+  olmState: number
   updatedAt: number
   _all: number
 }
 
+
+export type LearnerSkillStateAvgAggregateInputType = {
+  alpha?: true
+  beta?: true
+  effectiveEvidence?: true
+  stability?: true
+  difficulty?: true
+}
+
+export type LearnerSkillStateSumAggregateInputType = {
+  alpha?: true
+  beta?: true
+  effectiveEvidence?: true
+  stability?: true
+  difficulty?: true
+}
 
 export type LearnerSkillStateMinAggregateInputType = {
   id?: true
@@ -63,6 +116,12 @@ export type LearnerSkillStateMinAggregateInputType = {
   status?: true
   modelType?: true
   modelVersion?: true
+  alpha?: true
+  beta?: true
+  effectiveEvidence?: true
+  stability?: true
+  difficulty?: true
+  lastReviewAt?: true
   updatedAt?: true
 }
 
@@ -73,6 +132,12 @@ export type LearnerSkillStateMaxAggregateInputType = {
   status?: true
   modelType?: true
   modelVersion?: true
+  alpha?: true
+  beta?: true
+  effectiveEvidence?: true
+  stability?: true
+  difficulty?: true
+  lastReviewAt?: true
   updatedAt?: true
 }
 
@@ -83,6 +148,13 @@ export type LearnerSkillStateCountAggregateInputType = {
   status?: true
   modelType?: true
   modelVersion?: true
+  alpha?: true
+  beta?: true
+  effectiveEvidence?: true
+  stability?: true
+  difficulty?: true
+  lastReviewAt?: true
+  olmState?: true
   updatedAt?: true
   _all?: true
 }
@@ -125,6 +197,18 @@ export type LearnerSkillStateAggregateArgs<ExtArgs extends runtime.Types.Extensi
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: LearnerSkillStateAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: LearnerSkillStateSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: LearnerSkillStateMinAggregateInputType
@@ -155,6 +239,8 @@ export type LearnerSkillStateGroupByArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   _count?: LearnerSkillStateCountAggregateInputType | true
+  _avg?: LearnerSkillStateAvgAggregateInputType
+  _sum?: LearnerSkillStateSumAggregateInputType
   _min?: LearnerSkillStateMinAggregateInputType
   _max?: LearnerSkillStateMaxAggregateInputType
 }
@@ -166,8 +252,17 @@ export type LearnerSkillStateGroupByOutputType = {
   status: $Enums.MasteryStatus
   modelType: string
   modelVersion: string
+  alpha: number
+  beta: number
+  effectiveEvidence: number
+  stability: number | null
+  difficulty: number | null
+  lastReviewAt: Date | null
+  olmState: runtime.JsonValue | null
   updatedAt: Date
   _count: LearnerSkillStateCountAggregateOutputType | null
+  _avg: LearnerSkillStateAvgAggregateOutputType | null
+  _sum: LearnerSkillStateSumAggregateOutputType | null
   _min: LearnerSkillStateMinAggregateOutputType | null
   _max: LearnerSkillStateMaxAggregateOutputType | null
 }
@@ -197,6 +292,13 @@ export type LearnerSkillStateWhereInput = {
   status?: Prisma.EnumMasteryStatusFilter<"LearnerSkillState"> | $Enums.MasteryStatus
   modelType?: Prisma.StringFilter<"LearnerSkillState"> | string
   modelVersion?: Prisma.StringFilter<"LearnerSkillState"> | string
+  alpha?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  beta?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  effectiveEvidence?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  stability?: Prisma.FloatNullableFilter<"LearnerSkillState"> | number | null
+  difficulty?: Prisma.FloatNullableFilter<"LearnerSkillState"> | number | null
+  lastReviewAt?: Prisma.DateTimeNullableFilter<"LearnerSkillState"> | Date | string | null
+  olmState?: Prisma.JsonNullableFilter<"LearnerSkillState">
   updatedAt?: Prisma.DateTimeFilter<"LearnerSkillState"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   skill?: Prisma.XOR<Prisma.SkillScalarRelationFilter, Prisma.SkillWhereInput>
@@ -209,6 +311,13 @@ export type LearnerSkillStateOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   modelType?: Prisma.SortOrder
   modelVersion?: Prisma.SortOrder
+  alpha?: Prisma.SortOrder
+  beta?: Prisma.SortOrder
+  effectiveEvidence?: Prisma.SortOrder
+  stability?: Prisma.SortOrderInput | Prisma.SortOrder
+  difficulty?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastReviewAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  olmState?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   skill?: Prisma.SkillOrderByWithRelationInput
@@ -225,6 +334,13 @@ export type LearnerSkillStateWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumMasteryStatusFilter<"LearnerSkillState"> | $Enums.MasteryStatus
   modelType?: Prisma.StringFilter<"LearnerSkillState"> | string
   modelVersion?: Prisma.StringFilter<"LearnerSkillState"> | string
+  alpha?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  beta?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  effectiveEvidence?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  stability?: Prisma.FloatNullableFilter<"LearnerSkillState"> | number | null
+  difficulty?: Prisma.FloatNullableFilter<"LearnerSkillState"> | number | null
+  lastReviewAt?: Prisma.DateTimeNullableFilter<"LearnerSkillState"> | Date | string | null
+  olmState?: Prisma.JsonNullableFilter<"LearnerSkillState">
   updatedAt?: Prisma.DateTimeFilter<"LearnerSkillState"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   skill?: Prisma.XOR<Prisma.SkillScalarRelationFilter, Prisma.SkillWhereInput>
@@ -237,10 +353,19 @@ export type LearnerSkillStateOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   modelType?: Prisma.SortOrder
   modelVersion?: Prisma.SortOrder
+  alpha?: Prisma.SortOrder
+  beta?: Prisma.SortOrder
+  effectiveEvidence?: Prisma.SortOrder
+  stability?: Prisma.SortOrderInput | Prisma.SortOrder
+  difficulty?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastReviewAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  olmState?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.LearnerSkillStateCountOrderByAggregateInput
+  _avg?: Prisma.LearnerSkillStateAvgOrderByAggregateInput
   _max?: Prisma.LearnerSkillStateMaxOrderByAggregateInput
   _min?: Prisma.LearnerSkillStateMinOrderByAggregateInput
+  _sum?: Prisma.LearnerSkillStateSumOrderByAggregateInput
 }
 
 export type LearnerSkillStateScalarWhereWithAggregatesInput = {
@@ -253,6 +378,13 @@ export type LearnerSkillStateScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumMasteryStatusWithAggregatesFilter<"LearnerSkillState"> | $Enums.MasteryStatus
   modelType?: Prisma.StringWithAggregatesFilter<"LearnerSkillState"> | string
   modelVersion?: Prisma.StringWithAggregatesFilter<"LearnerSkillState"> | string
+  alpha?: Prisma.FloatWithAggregatesFilter<"LearnerSkillState"> | number
+  beta?: Prisma.FloatWithAggregatesFilter<"LearnerSkillState"> | number
+  effectiveEvidence?: Prisma.FloatWithAggregatesFilter<"LearnerSkillState"> | number
+  stability?: Prisma.FloatNullableWithAggregatesFilter<"LearnerSkillState"> | number | null
+  difficulty?: Prisma.FloatNullableWithAggregatesFilter<"LearnerSkillState"> | number | null
+  lastReviewAt?: Prisma.DateTimeNullableWithAggregatesFilter<"LearnerSkillState"> | Date | string | null
+  olmState?: Prisma.JsonNullableWithAggregatesFilter<"LearnerSkillState">
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"LearnerSkillState"> | Date | string
 }
 
@@ -261,6 +393,13 @@ export type LearnerSkillStateCreateInput = {
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLearnerSkillStatesInput
   skill: Prisma.SkillCreateNestedOneWithoutLearnerSkillStatesInput
@@ -273,6 +412,13 @@ export type LearnerSkillStateUncheckedCreateInput = {
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -281,6 +427,13 @@ export type LearnerSkillStateUpdateInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLearnerSkillStatesNestedInput
   skill?: Prisma.SkillUpdateOneRequiredWithoutLearnerSkillStatesNestedInput
@@ -293,6 +446,13 @@ export type LearnerSkillStateUncheckedUpdateInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -303,6 +463,13 @@ export type LearnerSkillStateCreateManyInput = {
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -311,6 +478,13 @@ export type LearnerSkillStateUpdateManyMutationInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -321,6 +495,13 @@ export type LearnerSkillStateUncheckedUpdateManyInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -346,7 +527,22 @@ export type LearnerSkillStateCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   modelType?: Prisma.SortOrder
   modelVersion?: Prisma.SortOrder
+  alpha?: Prisma.SortOrder
+  beta?: Prisma.SortOrder
+  effectiveEvidence?: Prisma.SortOrder
+  stability?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
+  lastReviewAt?: Prisma.SortOrder
+  olmState?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type LearnerSkillStateAvgOrderByAggregateInput = {
+  alpha?: Prisma.SortOrder
+  beta?: Prisma.SortOrder
+  effectiveEvidence?: Prisma.SortOrder
+  stability?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
 }
 
 export type LearnerSkillStateMaxOrderByAggregateInput = {
@@ -356,6 +552,12 @@ export type LearnerSkillStateMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   modelType?: Prisma.SortOrder
   modelVersion?: Prisma.SortOrder
+  alpha?: Prisma.SortOrder
+  beta?: Prisma.SortOrder
+  effectiveEvidence?: Prisma.SortOrder
+  stability?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
+  lastReviewAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -366,7 +568,21 @@ export type LearnerSkillStateMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   modelType?: Prisma.SortOrder
   modelVersion?: Prisma.SortOrder
+  alpha?: Prisma.SortOrder
+  beta?: Prisma.SortOrder
+  effectiveEvidence?: Prisma.SortOrder
+  stability?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
+  lastReviewAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type LearnerSkillStateSumOrderByAggregateInput = {
+  alpha?: Prisma.SortOrder
+  beta?: Prisma.SortOrder
+  effectiveEvidence?: Prisma.SortOrder
+  stability?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
 }
 
 export type LearnerSkillStateCreateNestedManyWithoutUserInput = {
@@ -457,11 +673,34 @@ export type EnumMasteryStatusFieldUpdateOperationsInput = {
   set?: $Enums.MasteryStatus
 }
 
+export type FloatFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type NullableFloatFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type LearnerSkillStateCreateWithoutUserInput = {
   id?: string
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
   skill: Prisma.SkillCreateNestedOneWithoutLearnerSkillStatesInput
 }
@@ -472,6 +711,13 @@ export type LearnerSkillStateUncheckedCreateWithoutUserInput = {
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -511,6 +757,13 @@ export type LearnerSkillStateScalarWhereInput = {
   status?: Prisma.EnumMasteryStatusFilter<"LearnerSkillState"> | $Enums.MasteryStatus
   modelType?: Prisma.StringFilter<"LearnerSkillState"> | string
   modelVersion?: Prisma.StringFilter<"LearnerSkillState"> | string
+  alpha?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  beta?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  effectiveEvidence?: Prisma.FloatFilter<"LearnerSkillState"> | number
+  stability?: Prisma.FloatNullableFilter<"LearnerSkillState"> | number | null
+  difficulty?: Prisma.FloatNullableFilter<"LearnerSkillState"> | number | null
+  lastReviewAt?: Prisma.DateTimeNullableFilter<"LearnerSkillState"> | Date | string | null
+  olmState?: Prisma.JsonNullableFilter<"LearnerSkillState">
   updatedAt?: Prisma.DateTimeFilter<"LearnerSkillState"> | Date | string
 }
 
@@ -519,6 +772,13 @@ export type LearnerSkillStateCreateWithoutSkillInput = {
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLearnerSkillStatesInput
 }
@@ -529,6 +789,13 @@ export type LearnerSkillStateUncheckedCreateWithoutSkillInput = {
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -564,6 +831,13 @@ export type LearnerSkillStateCreateManyUserInput = {
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -572,6 +846,13 @@ export type LearnerSkillStateUpdateWithoutUserInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   skill?: Prisma.SkillUpdateOneRequiredWithoutLearnerSkillStatesNestedInput
 }
@@ -582,6 +863,13 @@ export type LearnerSkillStateUncheckedUpdateWithoutUserInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -591,6 +879,13 @@ export type LearnerSkillStateUncheckedUpdateManyWithoutUserInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -600,6 +895,13 @@ export type LearnerSkillStateCreateManySkillInput = {
   status?: $Enums.MasteryStatus
   modelType?: string
   modelVersion?: string
+  alpha?: number
+  beta?: number
+  effectiveEvidence?: number
+  stability?: number | null
+  difficulty?: number | null
+  lastReviewAt?: Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -608,6 +910,13 @@ export type LearnerSkillStateUpdateWithoutSkillInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLearnerSkillStatesNestedInput
 }
@@ -618,6 +927,13 @@ export type LearnerSkillStateUncheckedUpdateWithoutSkillInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -627,6 +943,13 @@ export type LearnerSkillStateUncheckedUpdateManyWithoutSkillInput = {
   status?: Prisma.EnumMasteryStatusFieldUpdateOperationsInput | $Enums.MasteryStatus
   modelType?: Prisma.StringFieldUpdateOperationsInput | string
   modelVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  alpha?: Prisma.FloatFieldUpdateOperationsInput | number
+  beta?: Prisma.FloatFieldUpdateOperationsInput | number
+  effectiveEvidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  stability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  difficulty?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lastReviewAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  olmState?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -639,6 +962,13 @@ export type LearnerSkillStateSelect<ExtArgs extends runtime.Types.Extensions.Int
   status?: boolean
   modelType?: boolean
   modelVersion?: boolean
+  alpha?: boolean
+  beta?: boolean
+  effectiveEvidence?: boolean
+  stability?: boolean
+  difficulty?: boolean
+  lastReviewAt?: boolean
+  olmState?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   skill?: boolean | Prisma.SkillDefaultArgs<ExtArgs>
@@ -651,6 +981,13 @@ export type LearnerSkillStateSelectCreateManyAndReturn<ExtArgs extends runtime.T
   status?: boolean
   modelType?: boolean
   modelVersion?: boolean
+  alpha?: boolean
+  beta?: boolean
+  effectiveEvidence?: boolean
+  stability?: boolean
+  difficulty?: boolean
+  lastReviewAt?: boolean
+  olmState?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   skill?: boolean | Prisma.SkillDefaultArgs<ExtArgs>
@@ -663,6 +1000,13 @@ export type LearnerSkillStateSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   status?: boolean
   modelType?: boolean
   modelVersion?: boolean
+  alpha?: boolean
+  beta?: boolean
+  effectiveEvidence?: boolean
+  stability?: boolean
+  difficulty?: boolean
+  lastReviewAt?: boolean
+  olmState?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   skill?: boolean | Prisma.SkillDefaultArgs<ExtArgs>
@@ -675,10 +1019,17 @@ export type LearnerSkillStateSelectScalar = {
   status?: boolean
   modelType?: boolean
   modelVersion?: boolean
+  alpha?: boolean
+  beta?: boolean
+  effectiveEvidence?: boolean
+  stability?: boolean
+  difficulty?: boolean
+  lastReviewAt?: boolean
+  olmState?: boolean
   updatedAt?: boolean
 }
 
-export type LearnerSkillStateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "skillId" | "status" | "modelType" | "modelVersion" | "updatedAt", ExtArgs["result"]["learnerSkillState"]>
+export type LearnerSkillStateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "skillId" | "status" | "modelType" | "modelVersion" | "alpha" | "beta" | "effectiveEvidence" | "stability" | "difficulty" | "lastReviewAt" | "olmState" | "updatedAt", ExtArgs["result"]["learnerSkillState"]>
 export type LearnerSkillStateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   skill?: boolean | Prisma.SkillDefaultArgs<ExtArgs>
@@ -705,6 +1056,13 @@ export type $LearnerSkillStatePayload<ExtArgs extends runtime.Types.Extensions.I
     status: $Enums.MasteryStatus
     modelType: string
     modelVersion: string
+    alpha: number
+    beta: number
+    effectiveEvidence: number
+    stability: number | null
+    difficulty: number | null
+    lastReviewAt: Date | null
+    olmState: runtime.JsonValue | null
     updatedAt: Date
   }, ExtArgs["result"]["learnerSkillState"]>
   composites: {}
@@ -1137,6 +1495,13 @@ export interface LearnerSkillStateFieldRefs {
   readonly status: Prisma.FieldRef<"LearnerSkillState", 'MasteryStatus'>
   readonly modelType: Prisma.FieldRef<"LearnerSkillState", 'String'>
   readonly modelVersion: Prisma.FieldRef<"LearnerSkillState", 'String'>
+  readonly alpha: Prisma.FieldRef<"LearnerSkillState", 'Float'>
+  readonly beta: Prisma.FieldRef<"LearnerSkillState", 'Float'>
+  readonly effectiveEvidence: Prisma.FieldRef<"LearnerSkillState", 'Float'>
+  readonly stability: Prisma.FieldRef<"LearnerSkillState", 'Float'>
+  readonly difficulty: Prisma.FieldRef<"LearnerSkillState", 'Float'>
+  readonly lastReviewAt: Prisma.FieldRef<"LearnerSkillState", 'DateTime'>
+  readonly olmState: Prisma.FieldRef<"LearnerSkillState", 'Json'>
   readonly updatedAt: Prisma.FieldRef<"LearnerSkillState", 'DateTime'>
 }
     
