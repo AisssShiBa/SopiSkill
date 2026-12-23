@@ -16,7 +16,7 @@
 | 3. Shared contracts/API docs | `e4ea7e8` |
 | 4. Shared contract tests/red test | `706751e` |
 | 5. Prisma ownership todo/tests | `83a58d2` |
-| 6. Handover/evidence | commit cuối sẽ ghi trong log |
+| 6. Handover/evidence | `1f80e68` và commit cập nhật sau khi Docker chạy |
 
 ## SQL migration
 
@@ -43,21 +43,21 @@ Tạo `review_cards`, `learner_mistakes`, ba index cho thẻ, hai index/unique c
 |---|---|
 | `git fetch origin` + merge `origin/main` | PASS |
 | `prisma format` + `prisma generate` | PASS |
-| `prisma migrate deploy` trên `sopiskill_test` | NOT_RUN: PostgreSQL `127.0.0.1:55432` không reachable |
-| `prisma migrate deploy` trên `sopiskill_dev` | NOT_RUN: Docker Desktop/Docker engine không chạy và cổng 55432 không reachable |
+| `prisma migrate deploy` trên `sopiskill_test` | PASS: áp dụng đủ hai migration Wave 2 |
+| `prisma migrate deploy` trên `sopiskill_dev` | PASS: áp dụng đủ hai migration Wave 2 |
 | `npm run typecheck -w @sopiskill/shared` | PASS |
 | `npm run typecheck -w @sopiskill/db` | PASS |
 | `npm run typecheck -w backend` | PASS |
 | `npm test -w @sopiskill/shared` | PASS: 1 file, 57 test |
-| Backend trên `sopiskill_test` | FAIL/NOT_READY: 27 file fail, 10 file pass, 5 skip; 75 test fail, 63 pass, 55 skip, 40 todo do lỗi kết nối DB |
+| Backend trên `sopiskill_test` | PASS: 37 file pass, 5 file skip; 193 test pass, 40 todo |
 | `npm run lint -w frontend` | PASS |
 | `npm run build -w frontend` | PASS; có cảnh báo chunk lớn |
-| `seed-demo` hai lần trên test | NOT_RUN: PostgreSQL không reachable |
+| `seed-demo` hai lần trên test | PASS: lần 1 và lần 2 đều hoàn tất, dữ liệu idempotent |
 
 ## Hồi quy
 
 - Mốc trước merge: backend ghi 33 file PASS và 4 todo-only, 182 test PASS và 30 todo theo bàn giao Wave 1.
-- Kết quả sau merge khi DB test chỉ định: 42 file backend, 27 fail, 10 pass, 5 skip; 233 test gồm 63 pass, 75 fail, 55 skip, 40 todo. Hầu hết lỗi do `P1001` không reachable PostgreSQL, không phải regressions schema đã xác nhận.
+- Kết quả sau mở Docker, rebuild DB workspace và chạy lại trên `sopiskill_test`: 37 file pass, 5 file skip; 193 test pass, 40 todo.
 
 ## Thử nghiệm đỏ an toàn
 
@@ -81,8 +81,7 @@ Không có thay đổi route, controller, service hoặc frontend.
 
 ## Phần chưa làm
 
-- Áp dụng migration lên `sopiskill_test` và `sopiskill_dev`.
-- Chạy test DB thật và seed demo hai lần trên PostgreSQL test.
+- Không còn chặn migration/test/seed: Docker đã chạy và toàn bộ lệnh đã hoàn thành.
 - Bật Supertest thật cho ba route khi route W10-WAVE2-BE đã merge.
 - Cài Bayesian/FSRS runtime và route; đúng phạm vi task không làm.
 
