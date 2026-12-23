@@ -48,6 +48,10 @@ import {
   meStatsResponseSchema,
   notificationItemSchema,
   notificationListResponseSchema,
+  knowledgeMapResponseSchema,
+  reviewDueResponseSchema,
+  reviewSubmitRequestSchema,
+  reviewSubmitResponseSchema,
 } from "../dist/index.js";
 
 const USER = "550e8400-e29b-41d4-a716-446655440010";
@@ -487,6 +491,113 @@ describe("W8 – multi-type quiz và Proposal contracts", () => {
         skills: [{ skillKey: "KC-01", name: "Node", prerequisites: [] }],
       },
     } }).success).toBe(true);
+  });
+});
+
+describe("W10 Wave 2 – knowledge map và review contracts", () => {
+  it("knowledge-map hợp lệ, thiếu field bị từ chối và pHat/retrievability trong khoảng", () => {
+    const skill = {
+      skillId: SKILL,
+      skillKey: "KC-01",
+      name: "Node",
+      courseId: COURSE,
+      pHat: 0.75,
+      retrievability: 0.6,
+      masteryStatus: "learning",
+      lastReviewAt: TIME,
+      nextDueAt: TIME,
+      openMistakes: [{
+        questionVersionId: QUESTION_VERSION,
+        occurrenceCount: 2,
+        lastWrongAt: TIME,
+      }],
+    };
+    const response = {
+      data: {
+        courseId: COURSE,
+        modelType: "bayesian_fsrs6",
+        modelVersion: "bayesian-fsrs6-v1",
+        skills: [skill],
+      },
+    };
+    expect(knowledgeMapResponseSchema.safeParse(response).success).toBe(true);
+    expect(knowledgeMapResponseSchema.safeParse({ data: { ...response.data, skills: [{ ...skill, pHat: 1.1 }] } }).success).toBe(false);
+    expect(knowledgeMapResponseSchema.safeParse({ data: { ...response.data, skills: [{ ...skill, retrievability: undefined }] } }).success).toBe(false);
+    expect(knowledgeMapResponseSchema.safeParse({ data: { ...response.data, skills: [{ ...skill, extra: "secret" }] } }).success).toBe(false);
+  });
+
+  it("learnerState cũ rule_based và model Bayesian mới đều parse", () => {
+    const base = { courseId: COURSE, modelVersion: "rule-v1", skills: [] };
+    expect(learnerStateResponseSchema.safeParse({ data: { ...base, modelType: "rule_based" } }).success).toBe(true);
+    expect(learnerStateResponseSchema.safeParse({ data: { ...base, modelType: "bayesian_fsrs6", modelVersion: "bayesian-fsrs6-v1" } }).success).toBe(true);
+  });
+
+  it("review due strict không chứa answerKey/correctOptionId/isCorrect/explanation", () => {
+    const card = {
+      cardId: ATTEMPT,
+      skillId: SKILL,
+      skillName: "Node",
+      state: "review",
+      dueAt: TIME,
+      stability: 3.5,
+      difficulty: 5,
+      question,
+    };
+    expect(reviewDueResponseSchema.safeParse({
+      data: [card],
+      meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    }).success).toBe(true);
+    for (const secretField of ["answerKey", "correctOptionId", "isCorrect", "explanation", "__SECRET_ANSWER__"]) {
+      expect(reviewDueResponseSchema.safeParse({
+        data: [{ ...card, question: { ...question, [secretField]: "__SECRET_ANSWER__" } }],
+        meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      }).success).toBe(false);
+    }
+  });
+
+  it("submit request strict, duration giới hạn và rating chỉ nhận enum", () => {
+    expect(reviewSubmitRequestSchema.safeParse({
+      answer: { selectedOptionId: "option-b" },
+      durationMs: 2500,
+      hintMode: "two_try",
+    }).success).toBe(true);
+    expect(reviewSubmitRequestSchema.safeParse({
+      answer: { selectedOptionId: "option-b" },
+      durationMs: 3_600_001,
+    }).success).toBe(false);
+    expect(reviewSubmitRequestSchema.safeParse({
+      answer: { selectedOptionId: "option-b" },
+      correct: true,
+    }).success).toBe(false);
+    expect(reviewSubmitResponseSchema.safeParse({
+      data: {
+        correct: true,
+        rating: "easy",
+        nextDueAt: TIME,
+        stability: 4,
+        difficulty: 4.5,
+        scheduledDays: 7,
+        mistakeResolved: true,
+      },
+    }).success).toBe(true);
+    expect(reviewSubmitResponseSchema.safeParse({
+      data: {
+        correct: true,
+        rating: "perfect",
+        nextDueAt: TIME,
+        stability: 4,
+        difficulty: 4.5,
+        scheduledDays: 7,
+        mistakeResolved: true,
+      },
+    }).success).toBe(false);
+  });
+
+  it("pagination review limit > 100 bị từ chối", () => {
+    expect(reviewDueResponseSchema.safeParse({
+      data: [],
+      meta: { page: 1, limit: 101, total: 0, totalPages: 0 },
+    }).success).toBe(false);
   });
 });
 
