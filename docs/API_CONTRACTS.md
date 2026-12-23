@@ -919,6 +919,8 @@ Response `{ data: { courseId, modelType, modelVersion, skills } }`. Mỗi phần
 
 Mỗi thẻ có `cardId`, `skillId`, `skillName`, `state`, `dueAt`, `stability`, `difficulty` và `question`. `question` dùng DTO public Active Recall: không có `answerKey`, `correctOptionId`, `isCorrect`, `explanation` hoặc `answerPayload`. DTO này không được tiết lộ đáp án đúng.
 
+Mỗi user chỉ có tối đa một thẻ `lesson_recall` theo kỹ năng cho mỗi `skillId` (`questionVersionId = NULL`). Tạo thẻ trong W10-WAVE2-BE phải dùng upsert hoặc bắt lỗi `P2002`, không chèn mù. Thẻ `mistake_remediation` được phân biệt bằng `questionVersionId` có giá trị.
+
 **Errors:** `400 INVALID_INPUT`, `401 UNAUTHORIZED`, `500 INTERNAL_ERROR`.
 
 ### 10.3. POST `/api/v1/reviews/:cardId/submit`

@@ -53,6 +53,49 @@ Không chênh lệch: Shared 57/57 PASS; backend 37 file PASS, 5 file todo-only/
 - Transaction đã rollback/đóng trước khi kết thúc, không để fixture trong `sopiskill_test`.
 - Đạt cần quyết định: thẻ theo câu hỏi với `questionVersionId NOT NULL`, hoặc partial unique index khi giữ thẻ theo kỹ năng.
 
+## Migration bổ sung partial unique – 2026-12-23
+
+- SHA trước sửa: `6dae12f`; SHA `origin/main`: `546bdae`.
+- Commit migration/schema: `1397117`; commit DB tests: `eff07af`.
+- PostgreSQL `16.15 (Debian 16.15-1.pgdg13+2)`; chỉ test trên `sopiskill_test`. Partial unique migration cũng được deploy lên `sopiskill_dev` theo yêu cầu.
+- Trước migration, truy vấn đếm nhóm trùng NULL trả `0` trên test và dev; không có dữ liệu phải dọn.
+- Migration `20261223180000_add_review_cards_skill_level_unique` đã được deploy cả test/dev. Sau khi hoàn tất, kiểm tra `pg_indexes` trả 1 index ở cả hai DB; kiểm tra trùng sau test vẫn là 0 nhóm.
+
+| Lệnh | Mã thoát | Kết quả thật | Thời gian |
+|---|---:|---|---:|
+| `npx prisma format --schema=packages/db/prisma/schema.prisma` | 0 | Formatted schema | 0.06 giây |
+| `npx prisma generate --schema=packages/db/prisma/schema.prisma` | 0 | Prisma Client generated | 0.41 giây |
+| `npx prisma migrate deploy --config prisma7.config.ts` (test, ban đầu) | 0 | Applied `20261223180000_add_review_cards_skill_level_unique` | CLI không in tổng thời gian |
+| `npx prisma migrate deploy --config prisma7.config.ts` (dev, ban đầu) | 0 | Applied `20261223180000_add_review_cards_skill_level_unique` | CLI không in tổng thời gian |
+| `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script --config prisma7.config.ts` | 0 | Chỉ output `ALTER TABLE "user_stats" ALTER COLUMN "updated_at" SET DATA TYPE TIMESTAMP(3);`; không output drop partial index | CLI không in tổng thời gian |
+| `npm run typecheck -w @sopiskill/db` | 0 | typecheck hoàn tất | 6.03 giây |
+| `npm run typecheck -w backend` | 0 | typecheck hoàn tất | 9.57 giây |
+| `npm test -w @sopiskill/shared` | 0 | 1 file passed; 57 tests passed | 1.39 giây |
+| `npm test -w backend -- tests/review-card-unique-wave2.test.ts --no-file-parallelism` | 0 | 1 file passed; 6 tests passed | 1.06 giây |
+| `npm test -w backend -- --no-file-parallelism` (sau sửa) | 0 | 39 files passed, 5 skipped; 202 tests passed, 40 todo | 84.57 giây |
+| `npm run lint -w frontend` | 0 | eslint hoàn tất | 15.67 giây |
+| `npm run build -w frontend` | 0 | Build thành công; cảnh báo bundle >500 kB | 15.61 giây |
+| `npm run seed:demo -w backend` lần 1 | 0 | Seed hoàn tất/idempotent | 1.97 giây |
+| `npm run seed:demo -w backend` lần 2 | 0 | Seed hoàn tất/idempotent | 1.94 giây |
+
+### Thử nghiệm đỏ bắt buộc và phục hồi
+
+- Tạm `DROP INDEX "review_cards_user_id_skill_id_null_question_key"` chỉ trên `sopiskill_test`.
+- Lệnh `npm test -w backend -- tests/review-card-unique-wave2.test.ts -t 'rejects a second skill-level card' --no-file-parallelism`: exit 1, 1 test failed/5 skipped; lần insert thứ hai thành công ngoài ý muốn khi thiếu partial index.
+- `prisma migrate deploy` tiếp theo báo `No pending migrations to apply` và không tái tạo index đã được ghi nhận. Tạo lại bằng đúng SQL migration; xác nhận index hiện hữu (`pg_indexes` count 1).
+- Chạy lại file DB test: exit 0, 1 file/6 tests passed. Không còn fixture test và duplicate-group count sau khi test = 0.
+
+### Chênh lệch so với mốc regression trước
+
+- Shared giữ nguyên 57 PASS.
+- Backend: 37 file/193 PASS thành 39 file/202 PASS, 5 skipped, 40 todo. Mức tăng 9 test: 6 ca mới của partial unique và 3 test W10 FE đã được merge từ `origin/main` SHA `546bdae` trước lượt chạy này.
+- Không có test ngoài nhóm todo chủ đích bị skip; test lỗi duy nhất là thử nghiệm đỏ có chủ ý ở trên.
+
+### Quét an toàn
+
+- Quét diff tới `origin/main`, bỏ qua `packages/db/generated`: các khớp chỉ là tên fixture `passwordHash`, sentinel/field nhạy cảm trong unit test và tên trường hợp lệ; không thấy giá trị bí mật thật.
+- Không có `.env` trong thay đổi hoặc file không thuộc phạm vi. Repo status được kiểm tra trước commit.
+
 ## Quét an toàn
 
 - `git diff origin/main -- . ':!packages/db/generated'` quét được các từ khóa `password`, `secret`, `token`, `apikey`, `api_key`, `DATABASE_URL`, private key.

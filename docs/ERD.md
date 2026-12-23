@@ -159,7 +159,7 @@ erDiagram
 
 ### 2.23 ReviewCard -> `review_cards`
 
-`id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `skillId UUID FK -> skills.id RESTRICT`, `questionVersionId UUID? FK -> question_versions.id RESTRICT`, `stability DOUBLE default 1`, `difficulty DOUBLE default 5`, `state VARCHAR(16) default new`, `dueAt TIMESTAMPTZ(3)`, `lastReviewAt TIMESTAMPTZ(3)?`, `scheduledDays Int default 0`, `reps Int default 0`, `lapses Int default 0`, `createdAt/updatedAt`. Unique `(userId, skillId, questionVersionId)` cho thẻ theo câu hỏi; chấp nhận thẻ theo kỹ năng khi `questionVersionId` null. Index `(userId, dueAt)` và `(userId, skillId)`. State hợp lệ: `new`, `learning`, `review`, `relearning`.
+`id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `skillId UUID FK -> skills.id RESTRICT`, `questionVersionId UUID? FK -> question_versions.id RESTRICT`, `stability DOUBLE default 1`, `difficulty DOUBLE default 5`, `state VARCHAR(16) default new`, `dueAt TIMESTAMPTZ(3)`, `lastReviewAt TIMESTAMPTZ(3)?`, `scheduledDays Int default 0`, `reps Int default 0`, `lapses Int default 0`, `createdAt/updatedAt`. Có hai loại thẻ: `lesson_recall` theo kỹ năng/bài với `questionVersionId = NULL`, và `mistake_remediation` theo câu hỏi với `questionVersionId` có giá trị. Unique `(userId, skillId, questionVersionId)` giữ cho thẻ câu hỏi; partial unique `(userId, skillId) WHERE questionVersionId IS NULL` bảo đảm tối đa một thẻ kỹ năng cho mỗi user/skill. Partial unique index được quản lý trực tiếp bằng SQL migration, không biểu diễn trong Prisma schema. Index `(userId, dueAt)` và `(userId, skillId)`. State hợp lệ: `new`, `learning`, `review`, `relearning`.
 
 ### 2.24 LearnerMistake -> `learner_mistakes`
 
