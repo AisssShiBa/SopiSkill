@@ -1,17 +1,25 @@
-import * as z from 'zod'
 import {
   courseSkillGraphResponseSchema,
-  dataResponseSchema,
+  knowledgeMapResponseSchema,
   learnerStateResponseSchema,
   nextActionResponseSchema,
   questionListResponseSchema,
+  reviewDueResponseSchema,
+  reviewSubmitRequestSchema,
+  reviewSubmitResponseSchema,
   submitAttemptRequestSchema,
-  submitAttemptResultSchema,
+  submitAttemptResponseSchema,
   type CourseSkillGraphDTO,
+  type KnowledgeMapDTO,
   type LearnerStateDTO,
+  type LessonSummaryDTO,
+  type PaginationMeta,
   type PolicyDecisionDTO,
   type QuestionPublicDTO,
+  type ReviewCardDTO,
+  type ReviewSubmitRequest,
   type SubmitAttemptRequest,
+  type SubmitAttemptResult,
 } from '@sopiskill/shared'
 import { listCourses, listLessons } from '../courses/api'
 import { ApiError, request } from '../../shared/api/client'
@@ -78,31 +86,15 @@ export async function loadLessonQuestions(lessonId: string): Promise<QuestionPub
   return data
 }
 
-const keyPointCheckSchema = z.strictObject({
-  label: z.string().min(1),
-  matched: z.boolean(),
-})
-
-const wave1SubmitAttemptResultSchema = submitAttemptResultSchema.safeExtend({
-  attemptNumber: z.number().int().min(1).optional(),
-  solutionRevealed: z.boolean().optional(),
-  misconceptionCode: z.string().min(1).nullable().optional(),
-  keyPointChecks: z.array(keyPointCheckSchema).optional(),
-})
-
-const wave1SubmitAttemptResponseSchema = dataResponseSchema(wave1SubmitAttemptResultSchema)
-
-export type Wave1SubmitAttemptResult = z.infer<typeof wave1SubmitAttemptResultSchema>
-
 export async function submitQuestionAttempt(
   questionId: string,
   input: SubmitAttemptRequest,
   idempotencyKey: string,
-): Promise<Wave1SubmitAttemptResult> {
+): Promise<SubmitAttemptResult> {
   const parsedBody = submitAttemptRequestSchema.parse(input)
   const { data } = await request(
     `/questions/${encodeURIComponent(questionId)}/attempts`,
-    wave1SubmitAttemptResponseSchema,
+    submitAttemptResponseSchema,
     {
       method: 'POST',
       auth: true,
@@ -111,6 +103,146 @@ export async function submitQuestionAttempt(
     },
   )
   return data
+}
+
+export type ReviewSubmitResultDTO = ReturnType<typeof reviewSubmitResponseSchema.parse>['data']
+
+export type DueReviewsPage = {
+  data: ReviewCardDTO[]
+  meta: PaginationMeta
+}
+
+export async function loadDueReviews(page = 1, limit = 20): Promise<DueReviewsPage> {
+  return request(
+    `/reviews/due?page=${page}&limit=${limit}`,
+    reviewDueResponseSchema,
+    { auth: true },
+  )
+}
+
+export async function submitReviewCard(
+  cardId: string,
+  input: ReviewSubmitRequest,
+  idempotencyKey: string,
+): Promise<ReviewSubmitResultDTO> {
+  const parsedBody = reviewSubmitRequestSchema.parse(input)
+  const { data } = await request(
+    `/reviews/${encodeURIComponent(cardId)}/submit`,
+    reviewSubmitResponseSchema,
+    {
+      method: 'POST',
+      auth: true,
+      idempotencyKey,
+      body: parsedBody,
+    },
+  )
+  return data
+}
+
+export async function loadKnowledgeMap(courseId: string): Promise<KnowledgeMapDTO> {
+  const { data } = await request(
+    `/me/knowledge-map?courseId=${encodeURIComponent(courseId)}`,
+    knowledgeMapResponseSchema,
+    { auth: true },
+  )
+  return data
+}
+
+export type OpenMistakeEntry = {
+  courseId: string
+  courseTitle: string
+  skillId: string
+  skillKey: string
+  skillName: string
+  questionVersionId: string
+  occurrenceCount: number
+  lastWrongAt: string
+  targetLessonId: string | null
+  targetLessonTitle: string | null
+  targetLessonPosition: number | null
+}
+
+export type CourseKnowledgeMapSummary = {
+  courseId: string
+  courseTitle: string
+  knowledgeMap: KnowledgeMapDTO
+  lessons: LessonSummaryDTO[]
+}
+
+export type KnowledgeMapOverview = {
+  courses: CourseKnowledgeMapSummary[]
+  openMistakes: OpenMistakeEntry[]
+}
+
+export async function loadKnowledgeMapOverview(): Promise<KnowledgeMapOverview> {
+  const { data: courses } = await listCourses(1)
+  const eligible = courses.filter(
+    course => course.status !== 'generating' && course.status !== 'failed' && course.status !== 'archived',
+  )
+
+  const settledList = await Promise.allSettled(
+    eligible.map(async course => {
+      const [knowledgeMap, lessons] = await Promise.all([
+        loadKnowledgeMap(course.id),
+        listLessons(course.id),
+      ])
+      return { course, knowledgeMap, lessons }
+    }),
+  )
+
+  const mappedCourses: CourseKnowledgeMapSummary[] = []
+  const openMistakes: OpenMistakeEntry[] = []
+
+  for (const settled of settledList) {
+    if (settled.status !== 'fulfilled') continue
+    const { course, knowledgeMap, lessons } = settled.value
+    mappedCourses.push({
+      courseId: course.id,
+      courseTitle: course.title,
+      knowledgeMap,
+      lessons,
+    })
+
+    const skillNodes = knowledgeMap.skills.map(skill => ({
+      skillId: skill.skillId,
+      skillKey: skill.skillKey,
+      name: skill.name,
+      status: skill.masteryStatus,
+      prerequisites: [],
+    }))
+    const resumeLesson = course.resumeLessonId
+      ? lessons.find(lesson => lesson.id === course.resumeLessonId) ?? null
+      : null
+
+    for (const skill of knowledgeMap.skills) {
+      if (skill.openMistakes.length === 0) continue
+      const matchedNode = skillNodes.find(node => node.skillId === skill.skillId) ?? null
+      const targetLesson =
+        findLessonForSkill(matchedNode, skillNodes, lessons) ??
+        resumeLesson ??
+        lessons[0] ??
+        null
+
+      for (const mistake of skill.openMistakes) {
+        openMistakes.push({
+          courseId: course.id,
+          courseTitle: course.title,
+          skillId: skill.skillId,
+          skillKey: skill.skillKey,
+          skillName: skill.name,
+          questionVersionId: mistake.questionVersionId,
+          occurrenceCount: mistake.occurrenceCount,
+          lastWrongAt: mistake.lastWrongAt,
+          targetLessonId: targetLesson?.id ?? null,
+          targetLessonTitle: targetLesson?.title ?? null,
+          targetLessonPosition: targetLesson?.position ?? null,
+        })
+      }
+    }
+  }
+
+  openMistakes.sort((a, b) => b.lastWrongAt.localeCompare(a.lastWrongAt))
+  return { courses: mappedCourses, openMistakes }
 }
 
 export async function loadLearnerState(courseId: string): Promise<LearnerStateDTO> {
