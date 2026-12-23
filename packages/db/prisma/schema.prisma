@@ -472,6 +472,7 @@ model ReviewCard {
   skill           Skill            @relation(fields: [skillId], references: [id], onDelete: Restrict)
   questionVersion QuestionVersion? @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
 
+  // Partial unique index for skill-level cards is managed by SQL migration.
   @@unique([userId, skillId, questionVersionId])
   @@index([userId, dueAt])
   @@index([userId, skillId])
