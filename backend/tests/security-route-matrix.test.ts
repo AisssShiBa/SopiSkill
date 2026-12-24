@@ -61,6 +61,9 @@ const protectedRoutes: ProtectedRoute[] = [
     { method: "get", path: "/api/v1/tutor-sessions/not-a-uuid", malformedPath: "/api/v1/tutor-sessions/not-a-uuid" },
     { method: "post", path: "/api/v1/tutor-sessions/not-a-uuid/messages", malformedPath: "/api/v1/tutor-sessions/not-a-uuid/messages" },
     { method: "get", path: "/api/v1/me/stats" },
+    { method: "get", path: "/api/v1/me/knowledge-map" },
+    { method: "get", path: "/api/v1/reviews/due" },
+    { method: "post", path: "/api/v1/reviews/not-a-uuid/submit", malformedPath: "/api/v1/reviews/not-a-uuid/submit" },
     { method: "get", path: "/api/v1/notifications" },
     { method: "post", path: "/api/v1/notifications/read-all" },
 ];
