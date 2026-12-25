@@ -15,7 +15,7 @@ export type Overlay = 'tutor' | 'globalTutor' | 'glossary' | 'notifications' | '
 const navigation: { href: string; label: string; compact: string; icon: IconName }[] = [
   { href: '/', label: 'Trang chủ', compact: 'Trang chủ', icon: 'home' },
   { href: '/new', label: 'Khóa học mới', compact: 'Tạo khóa', icon: 'plus' },
-  { href: '/sources', label: 'Tài liệu · Xem thử', compact: 'Tài liệu mẫu', icon: 'file' },
+  { href: '/sources', label: 'Tài liệu', compact: 'Tài liệu', icon: 'file' },
   { href: '/review', label: 'Ôn tập', compact: 'Ôn tập', icon: 'sparkle' },
   { href: '/profile', label: 'Hồ sơ', compact: 'Hồ sơ', icon: 'person' },
 ]

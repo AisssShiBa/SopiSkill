@@ -6,6 +6,11 @@ import { ApiError } from '../../shared/api/client'
 import { navigateTo } from '../../shared/navigation'
 import { Progress } from '../../shared/ui/primitives'
 import { generateIdempotencyKey } from '../learning/api'
+import {
+  clearSelectedSourceContext,
+  readSelectedSourceContext,
+  type SelectedSourceContext,
+} from '../resources/api'
 import { createDraft, getGenerationJob, startGeneration } from './api'
 import { saveProposalCache } from './proposalStorage'
 
@@ -28,7 +33,13 @@ function readPending(storageKey: string): PendingRequest | null {
 export function GenerationForm({ userId }: { userId: string }) {
   const storageKey = 'sopiskill.generation.pending.' + userId
   const [pending, setPending] = useState(() => readPending(storageKey))
-  const [goal, setGoal] = useState(pending?.input.learningGoal ?? '')
+  const [selectedSource, setSelectedSource] = useState<SelectedSourceContext | null>(() =>
+    readSelectedSourceContext(),
+  )
+  const [goal, setGoal] = useState(
+    pending?.input.learningGoal ??
+      (selectedSource ? `Học trọng tâm từ tài liệu: ${selectedSource.sourceTitle}` : ''),
+  )
   const [level, setLevel] = useState<GenerationRequest['targetLevel']>(pending?.input.targetLevel ?? 'beginner')
   const [count, setCount] = useState(String(pending?.input.lessonCount ?? 3))
   const [busy, setBusy] = useState(false)
@@ -61,8 +72,18 @@ export function GenerationForm({ userId }: { userId: string }) {
         sessionStorage.setItem(storageKey, JSON.stringify(attempt))
         setPending(attempt)
       }
-      const job = await startGeneration(attempt.courseId, input, attempt.key)
+      const generationBody = selectedSource
+        ? {
+            ...input,
+            sourceId: selectedSource.sourceId,
+            ...(selectedSource.selectedSectionAnchors.length > 0
+              ? { selectedSectionAnchors: selectedSource.selectedSectionAnchors }
+              : {}),
+          }
+        : input
+      const job = await startGeneration(attempt.courseId, generationBody, attempt.key)
       sessionStorage.removeItem(storageKey)
+      clearSelectedSourceContext()
       sessionStorage.setItem('sopiskill.generation.job.' + job.courseId, job.jobId)
       if (mounted.current) navigateTo('/new/generating/' + job.jobId)
     } catch (error) {
@@ -74,6 +95,29 @@ export function GenerationForm({ userId }: { userId: string }) {
 
   return <section className="preview-form-page preview-stack"><a href="/">‹ Khóa học của bạn</a>
     <h1>Tạo khóa học</h1>
+    {selectedSource && (
+      <div className="card preview-row" role="status">
+        <div className="preview-stack">
+          <span className="eyebrow">Tài liệu nguồn đã chọn</span>
+          <strong>{selectedSource.sourceTitle}</strong>
+          <span className="caption muted">
+            {selectedSource.selectedSectionAnchors.length > 0
+              ? `Phạm vi: ${selectedSource.selectedSectionAnchors.length} chương/mục đã tick`
+              : 'Toàn bộ tài liệu'}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => {
+            clearSelectedSourceContext()
+            setSelectedSource(null)
+          }}
+        >
+          Bỏ chọn
+        </button>
+      </div>
+    )}
     <form className="card preview-stack" onSubmit={submit}>
       <fieldset className="preview-stack" disabled={busy}>
         <label className="field">Mục tiêu học tập<textarea className="input" required maxLength={2000} rows={3}

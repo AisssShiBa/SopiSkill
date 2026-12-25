@@ -74,7 +74,7 @@ export function CourseLesson({
         >
           Hỏi Sopi
         </button>
-        <a href="/sources">Tài liệu · Xem thử</a>
+        <a href="/sources">Tài liệu nguồn</a>
       </aside>
     </>}</CourseData>
   </article>

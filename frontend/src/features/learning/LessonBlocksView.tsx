@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { LessonDetailDTO } from '@sopiskill/shared'
+import { AuthenticatedFigure, type LessonFigureSpec } from '../../shared/ui/AuthenticatedFigure'
 import { FunctionPlotSvg, type FunctionPlotSpec } from '../../shared/ui/FunctionPlotSvg'
 import { MathText } from '../../shared/ui/MathText'
 import { Progress } from '../../shared/ui/primitives'
@@ -11,9 +12,18 @@ export type CodeExampleBlock = {
   caption?: string
 }
 
+export type LessonCitationBlock = {
+  sourceTitle: string
+  pageNumber?: number | null
+  quote: string
+  verified?: boolean
+}
+
 export type ExtendedLessonBlocks = NonNullable<LessonDetailDTO['blocks']> & {
   codeExamples?: CodeExampleBlock[]
   plots?: FunctionPlotSpec[]
+  figures?: LessonFigureSpec[]
+  citations?: LessonCitationBlock[]
 }
 
 function renderParagraphs(body: string) {
@@ -69,6 +79,7 @@ function CodeExampleCard({ example }: { example: CodeExampleBlock }) {
 function InteractiveMediaSection({ blocks }: { blocks: ExtendedLessonBlocks }) {
   const codeExamples = blocks.codeExamples ?? []
   const plots = blocks.plots ?? []
+  const figures = blocks.figures ?? []
 
   return (
     <div className="preview-stack">
@@ -88,11 +99,20 @@ function InteractiveMediaSection({ blocks }: { blocks: ExtendedLessonBlocks }) {
           ))}
         </section>
       )}
+      {figures.length > 0 && (
+        <section className="preview-stack" aria-label="Hình minh họa từ tài liệu">
+          <h3>Hình minh họa từ tài liệu ({figures.length})</h3>
+          {figures.map((figure, index) => (
+            <AuthenticatedFigure key={`${figure.sourceId}-${figure.figureId}-${index}`} figure={figure} />
+          ))}
+        </section>
+      )}
     </div>
   )
 }
 
 function TakeawayAndTerms({ blocks }: { blocks: ExtendedLessonBlocks }) {
+  const citations = blocks.citations ?? []
   return (
     <div className="preview-stack">
       <section className="preview-takeaway" aria-label="Ghi nhớ nhanh">
@@ -113,6 +133,28 @@ function TakeawayAndTerms({ blocks }: { blocks: ExtendedLessonBlocks }) {
           </dl>
         </section>
       )}
+
+      {citations.length > 0 && (
+        <section className="preview-stack" aria-label="Nguồn trích dẫn xác thực">
+          <h3>Nguồn trích dẫn xác thực ({citations.length})</h3>
+          <ul className="preview-list">
+            {citations.map((citation, index) => (
+              <li className="card preview-stack" key={`${citation.sourceTitle}-${index}`}>
+                <div className="preview-row">
+                  <strong>
+                    {citation.sourceTitle}
+                    {citation.pageNumber != null ? ` · trang ${citation.pageNumber}` : ''}
+                  </strong>
+                  {citation.verified !== false && (
+                    <span className="badge badge-success">Đã xác thực</span>
+                  )}
+                </div>
+                <blockquote className="lesson-citation-quote">{citation.quote}</blockquote>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }
@@ -122,7 +164,9 @@ export function LessonBlocksView({ blocks }: { blocks: ExtendedLessonBlocks }) {
   const [showAll, setShowAll] = useState(false)
 
   const hasInteractiveMedia =
-    (blocks.codeExamples?.length ?? 0) > 0 || (blocks.plots?.length ?? 0) > 0
+    (blocks.codeExamples?.length ?? 0) > 0 ||
+    (blocks.plots?.length ?? 0) > 0 ||
+    (blocks.figures?.length ?? 0) > 0
   const mediaStepIndex = hasInteractiveMedia ? blocks.sections.length : -1
   const summaryStepIndex = blocks.sections.length + (hasInteractiveMedia ? 1 : 0)
   const totalSteps = summaryStepIndex + 1
