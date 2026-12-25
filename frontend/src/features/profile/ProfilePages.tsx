@@ -7,6 +7,7 @@ import { DemoNote } from '../../shared/ui/primitives'
 import { CourseData } from '../courses/CourseData'
 import { WeekChart } from '../courses/CoursePages'
 import { useAuth } from '../auth/auth-context'
+import { LearnerMemorySection } from '../tutor/LearnerMemorySection'
 import { loadMeStats } from './api'
 
 export function League() {
@@ -166,6 +167,7 @@ export function Settings({
         </button>
         {saved && <p role="status">Đã cập nhật tên hiển thị.</p>}
       </form>
+      <LearnerMemorySection />
       <section className="card preview-stack">
         <h2>Giao diện</h2>
         <button className="btn btn-secondary" type="button" onClick={toggleTheme}>

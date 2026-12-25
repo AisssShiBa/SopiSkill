@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { CourseSummaryDTO, UserPublicDTO } from '@sopiskill/shared'
 import demo from '../handoff/demo.json'
 import { listCourses } from '../features/courses/api'
@@ -14,11 +14,14 @@ import {
   createOrResumeTutorSession,
   formatTutorError,
   loadTutorSession,
-  sendTutorMessage,
+  stopTutorStream,
+  streamTutorMessage,
   type TutorMessageDTO,
   type TutorSessionDTO,
+  type TutorVisualDTO,
 } from '../features/tutor/api'
 import { ApiError } from '../shared/api/client'
+import { FunctionPlotSvg } from '../shared/ui/FunctionPlotSvg'
 import { Dialog } from '../shared/ui/primitives'
 import { MathText } from '../shared/ui/MathText'
 import type { Overlay } from './AppFrame'
@@ -50,6 +53,31 @@ type SessionState = {
   error: string | null
 }
 
+function TutorVisualItem({ visual }: { visual: TutorVisualDTO }) {
+  if (visual.type === 'plot') {
+    return <FunctionPlotSvg plot={visual} />
+  }
+  if (visual.type === 'code') {
+    return (
+      <div className="preview-stack">
+        <div className="preview-chips">
+          <strong>{visual.title}</strong>
+          <span className="pill">{visual.language}</span>
+        </div>
+        <pre className="code-block"><code>{visual.code}</code></pre>
+        {visual.caption && <p className="caption muted">{visual.caption}</p>}
+      </div>
+    )
+  }
+  return (
+    <div className="preview-takeaway preview-stack">
+      <strong>{visual.title}</strong>
+      <pre className="course-copy">{visual.content}</pre>
+      {visual.caption && <p className="caption muted">{visual.caption}</p>}
+    </div>
+  )
+}
+
 function Tutor({ global, context }: { global: boolean; context?: TutorContext }) {
   const needCoursePicker = global || !context?.courseId
   const [coursesState, setCoursesState] = useState<CoursesState>({
@@ -70,6 +98,13 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
   const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey())
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
+  const [streamingDraft, setStreamingDraft] = useState<{
+    userText: string
+    assistantText: string
+    kind: 'chat' | 'hint'
+    visuals: TutorVisualDTO[]
+  } | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     if (!needCoursePicker) return
@@ -159,15 +194,32 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
     setIdempotencyKey(generateIdempotencyKey())
   }
 
+  async function handleStop() {
+    abortRef.current?.abort()
+    abortRef.current = null
+    if (activeSession) {
+      await stopTutorStream(activeSession.id)
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = draft.trim()
     if (!trimmed || !activeSession || sending) return
 
+    const controller = new AbortController()
+    abortRef.current = controller
     setSending(true)
     setSendError(null)
+    setStreamingDraft({
+      userText: trimmed,
+      assistantText: '',
+      kind: 'chat',
+      visuals: [],
+    })
+
     try {
-      const turn = await sendTutorMessage(
+      const turn = await streamTutorMessage(
         activeSession.id,
         {
           content: trimmed,
@@ -175,17 +227,60 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
           questionVersionId: activeQuestionVersionId,
         },
         idempotencyKey,
+        {
+          onKind: kind => {
+            setStreamingDraft(prev => (prev ? { ...prev, kind } : prev))
+          },
+          onDelta: chunk => {
+            setStreamingDraft(prev =>
+              prev ? { ...prev, assistantText: prev.assistantText + chunk } : prev,
+            )
+          },
+          onVisual: visual => {
+            setStreamingDraft(prev =>
+              prev ? { ...prev, visuals: [...prev.visuals, visual] } : prev,
+            )
+          },
+        },
+        controller.signal,
       )
       setSessionState(prev =>
         prev.requestKey === requestKey
           ? { ...prev, messages: [...prev.messages, turn.userMessage, turn.assistantMessage] }
           : prev,
       )
+      setStreamingDraft(null)
       setDraft('')
       setIdempotencyKey(generateIdempotencyKey())
     } catch (error) {
-      setSendError(formatTutorError(error))
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        const now = new Date().toISOString()
+        setSessionState(prev => {
+          if (prev.requestKey !== requestKey) return prev
+          const partial = streamingDraft?.assistantText.trim()
+          return {
+            ...prev,
+            messages: [
+              ...prev.messages,
+              { role: 'user', kind: 'chat', content: trimmed, createdAt: now },
+              {
+                role: 'assistant',
+                kind: streamingDraft?.kind ?? 'chat',
+                content: partial ? `${partial} (đã dừng)` : 'Đã dừng phản hồi.',
+                createdAt: now,
+              },
+            ],
+          }
+        })
+        setStreamingDraft(null)
+        setDraft('')
+        setIdempotencyKey(generateIdempotencyKey())
+      } else {
+        setStreamingDraft(null)
+        setSendError(formatTutorError(error))
+      }
     } finally {
+      abortRef.current = null
       setSending(false)
     }
   }
@@ -251,22 +346,51 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
 
           {!sessionLoading && !sessionError && activeSession && (
             <div className="preview-stack" aria-live="polite">
-              {activeMessages.length === 0 ? (
+              {activeMessages.length === 0 && !streamingDraft ? (
                 <p className="caption muted">
                   Chưa có tin nhắn nào trong phiên này. Hãy đặt câu hỏi bên dưới để Sopi gợi mở.
                 </p>
               ) : (
-                activeMessages.map((item, index) => (
-                  <div
-                    key={`${item.createdAt}-${item.role}-${index}`}
-                    className={item.role === 'user' ? 'preview-bubble' : 'card preview-stack'}
-                  >
-                    {item.role === 'assistant' && item.kind === 'hint' && (
-                      <div><span className="pill">Gợi ý</span></div>
-                    )}
-                    <p><MathText text={item.content} /></p>
-                  </div>
-                ))
+                <>
+                  {activeMessages.map((item, index) => (
+                    <div
+                      key={`${item.createdAt}-${item.role}-${index}`}
+                      className={item.role === 'user' ? 'preview-bubble' : 'card preview-stack'}
+                    >
+                      {item.role === 'assistant' && item.kind === 'hint' && (
+                        <div><span className="pill">Gợi ý</span></div>
+                      )}
+                      <p><MathText text={item.content} /></p>
+                      {item.visualsJson && item.visualsJson.length > 0 && (
+                        <div className="preview-stack">
+                          {item.visualsJson.map((visual, vIndex) => (
+                            <TutorVisualItem key={`${visual.title}-${vIndex}`} visual={visual} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {streamingDraft && (
+                    <>
+                      <div className="preview-bubble">
+                        <p>{streamingDraft.userText}</p>
+                      </div>
+                      <div className="card preview-stack" role="status">
+                        {streamingDraft.kind === 'hint' && <div><span className="pill">Gợi ý</span></div>}
+                        <p>
+                          <MathText text={streamingDraft.assistantText || 'Sopi đang suy nghĩ…'} />
+                        </p>
+                        {streamingDraft.visuals.length > 0 && (
+                          <div className="preview-stack">
+                            {streamingDraft.visuals.map((visual, vIndex) => (
+                              <TutorVisualItem key={`stream-v-${vIndex}`} visual={visual} />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -299,14 +423,27 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
               placeholder="Hỏi Sopi về phần này…"
               aria-label="Tin nhắn"
             />
-            <button
-              type="submit"
-              className="btn btn-light"
-              disabled={!activeSession || sending || !draft.trim()}
-            >
-              {sending ? 'Đang gửi…' : 'Gửi'}
-            </button>
+            {sending ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => { void handleStop() }}
+              >
+                Dừng
+              </button>
+            ) : (
+              <button
+                type="submit"
+                className="btn btn-light"
+                disabled={!activeSession || !draft.trim()}
+              >
+                Gửi
+              </button>
+            )}
           </form>
+          <p className="caption muted">
+            <a href="/settings">Quản lý trí nhớ học tập của Sopi (Learner Memory)</a>
+          </p>
         </>
       )}
     </div>

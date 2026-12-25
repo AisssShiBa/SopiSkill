@@ -31,9 +31,24 @@ const wave1PlotSchema = z.strictObject({
   params: z.array(wave1PlotParamSchema).max(5).optional(),
 })
 
+const wave3FigureSchema = z.strictObject({
+  sourceId: z.string().min(1),
+  figureId: z.string().min(1),
+  caption: z.string().trim().min(1).max(500),
+})
+
+const wave3CitationSchema = z.strictObject({
+  sourceTitle: z.string().trim().min(1).max(300),
+  pageNumber: z.number().int().min(1).nullable().optional(),
+  quote: z.string().trim().min(1).max(2000),
+  verified: z.boolean().optional(),
+})
+
 const wave1LessonBlocksSchema = lessonBlocksSchema.extend({
   codeExamples: z.array(wave1CodeExampleSchema).max(10).optional(),
   plots: z.array(wave1PlotSchema).max(6).optional(),
+  figures: z.array(wave3FigureSchema).max(12).optional(),
+  citations: z.array(wave3CitationSchema).max(20).optional(),
 })
 
 const wave1LessonDetailResponseSchema = dataResponseSchema(
@@ -71,7 +86,12 @@ export async function loadLesson(lessonId: string) {
   return data
 }
 
-export async function startGeneration(courseId: string, body: GenerationRequest, idempotencyKey: string) {
+export type Wave3GenerationInput = GenerationRequest & {
+  sourceId?: string
+  selectedSectionAnchors?: string[]
+}
+
+export async function startGeneration(courseId: string, body: Wave3GenerationInput, idempotencyKey: string) {
   const { data } = await request(`/courses/${encodeURIComponent(courseId)}/generations`, generationAcceptedResponseSchema, {
     auth: true, body, idempotencyKey,
   })

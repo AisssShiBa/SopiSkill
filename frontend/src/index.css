@@ -47,6 +47,10 @@ button.preview-option { cursor: pointer; }
 .plot-tick { fill: var(--ink-2); font-size: 11px; }
 .plot-slider-field input[type='range'] { width: 100%; accent-color: var(--ember); }
 .olm-meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-md); }
+.memory-disabled { opacity: 0.65; }
+.lesson-figure-card { margin: 0; }
+.lesson-figure-img { max-width: 100%; height: auto; border-radius: var(--radius-md); display: block; }
+.lesson-citation-quote { margin: 0; padding-left: var(--space-md); border-left: 3px solid var(--ember); color: var(--ink-2); }
 .preview-auth { display: grid; gap: var(--space-lg); text-align: center; }
 .preview-auth h1, .preview-auth p { margin: 0; }
 
