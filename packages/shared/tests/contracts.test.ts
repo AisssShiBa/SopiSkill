@@ -52,6 +52,17 @@ import {
   reviewDueResponseSchema,
   reviewSubmitRequestSchema,
   reviewSubmitResponseSchema,
+  sourceTypeSchema,
+  sourceStatusSchema,
+  sourceBriefSchema,
+  sourceItemSchema,
+  sourceUploadRequestSchema,
+  sourceUploadResponseSchema,
+  sourceIngestResponseSchema,
+  learnerMemoryNoteSchema,
+  patchLearnerMemoryRequestSchema,
+  tutorVisualSchema,
+  tutorStreamEventSchema,
 } from "../dist/index.js";
 
 const USER = "550e8400-e29b-41d4-a716-446655440010";
@@ -751,5 +762,141 @@ describe("W9 Wave 1 – quiz, auth, GenUI và profile contracts", () => {
       proposal: { lessons: [{ position: 1, title: "Node", summary: "Tóm tắt" }],
         skills: [{ skillKey: "KC-01", name: "Node", prerequisites: [] }] },
     } }).success).toBe(true);
+  });
+});
+
+describe("W11 Wave 3 – Sources, Memory và SSE", () => {
+  it("source upload hợp lệ và enum/dung lượng bị chặn", () => {
+    expect(sourceTypeSchema.safeParse("pdf").success).toBe(true);
+    expect(sourceTypeSchema.safeParse("exe").success).toBe(false);
+    expect(sourceStatusSchema.safeParse("ready").success).toBe(true);
+    expect(sourceUploadRequestSchema.safeParse({
+      title: "Giáo trình", sourceType: "pdf", byteSize: 26_214_400,
+    }).success).toBe(true);
+    expect(sourceUploadRequestSchema.safeParse({
+      title: "Quá lớn", sourceType: "pdf", byteSize: 26_214_401,
+    }).success).toBe(false);
+  });
+
+  it("briefJson sections và source public DTO không lọt objectKey/sha256", () => {
+    expect(sourceBriefSchema.safeParse({
+      summary: "Tóm tắt",
+      sections: [{ anchor: "chuong-1", title: "Chương 1", pageStart: 1, pageEnd: 3 }],
+    }).success).toBe(true);
+    expect(sourceBriefSchema.safeParse({
+      summary: "Thiếu anchor",
+      sections: [{ title: "Chương 1", pageStart: 1 }],
+    }).success).toBe(false);
+
+    const publicSource = {
+      id: COURSE, title: "Nguồn công khai", sourceType: "pdf",
+      status: "ready", isPublic: true, createdAt: TIME,
+    };
+    expect(sourceItemSchema.safeParse(publicSource).success).toBe(true);
+    expect(sourceItemSchema.safeParse({ ...publicSource, objectKey: "private.pdf" }).success).toBe(false);
+    expect(sourceItemSchema.safeParse({ ...publicSource, sha256: "a".repeat(64) }).success).toBe(false);
+  });
+
+  it("PATCH memory strict, từ chối rỗng và nội dung quá dài", () => {
+    expect(patchLearnerMemoryRequestSchema.safeParse({ enabled: false }).success).toBe(true);
+    expect(patchLearnerMemoryRequestSchema.safeParse({}).success).toBe(false);
+    expect(patchLearnerMemoryRequestSchema.safeParse({ content: "x".repeat(281) }).success).toBe(false);
+    expect(patchLearnerMemoryRequestSchema.safeParse({ enabled: true, extra: true }).success).toBe(false);
+  });
+
+  it("learner memory khớp mẫu FE và source response/ingest hợp lệ", () => {
+    expect(learnerMemoryNoteSchema.safeParse({
+      id: USER, courseId: COURSE, layer: "course_pattern",
+      origin: "system_inferred", content: "Thích ví dụ trực quan",
+      confidence: 0.8, enabled: true, userLocked: false, createdAt: TIME, updatedAt: TIME,
+    }).success).toBe(true);
+    expect(sourceUploadResponseSchema.safeParse({
+      data: { sourceId: COURSE, uploadUrl: "https://example.com/upload", objectKey: "sources/test.pdf" },
+    }).success).toBe(true);
+    expect(sourceIngestResponseSchema.safeParse({
+      data: { sourceId: COURSE, status: "ingesting", jobId: JOB },
+    }).success).toBe(true);
+  });
+
+  it("selectedSectionAnchors yêu cầu sourceId", () => {
+    expect(generationRequestSchema.safeParse({
+      learningGoal: "Học Node", targetLevel: "beginner", lessonCount: 3,
+      selectedSectionAnchors: ["chuong-1"],
+    }).success).toBe(false);
+    expect(generationRequestSchema.safeParse({
+      learningGoal: "Học Node", targetLevel: "beginner", lessonCount: 3,
+      sourceId: COURSE, selectedSectionAnchors: ["chuong-1"],
+    }).success).toBe(true);
+  });
+
+  it("từng loại SSE parse đúng và union ngoài loại bị từ chối", () => {
+    const message = {
+      role: "assistant", kind: "chat", content: "Xin chào",
+      createdAt: TIME,
+    };
+    expect(tutorStreamEventSchema.safeParse({ id: 1, type: "meta", kind: "chat" }).success).toBe(true);
+    expect(tutorStreamEventSchema.safeParse({ id: 2, type: "delta", delta: "Xin " }).success).toBe(true);
+    expect(tutorStreamEventSchema.safeParse({
+      id: 3, type: "visual",
+      visual: { type: "plot", title: "Đồ thị", expression: "x", xRange: [-1, 1] },
+    }).success).toBe(true);
+    expect(tutorStreamEventSchema.safeParse({ id: 4, type: "done", message }).success).toBe(true);
+    expect(tutorStreamEventSchema.safeParse({
+      id: 5, type: "error",
+      error: { code: "REQUEST_FAILED", message: "Lỗi", details: null, requestId: USER },
+    }).success).toBe(true);
+    expect(tutorStreamEventSchema.safeParse({ id: 6, type: "unknown", delta: "x" }).success).toBe(false);
+  });
+
+  it("tutorVisual plot/code/diagram và figures/citations optional", () => {
+    expect(tutorVisualSchema.safeParse({ type: "plot", title: "Đồ thị", expression: "x", xRange: [-1, 1] }).success).toBe(true);
+    expect(tutorVisualSchema.safeParse({ type: "code", title: "Ví dụ", language: "typescript", code: "const x = 1;" }).success).toBe(true);
+    expect(tutorVisualSchema.safeParse({ type: "diagram", title: "Sơ đồ", content: "A -> B" }).success).toBe(true);
+    const oldLesson = {
+      sections: [{ heading: "Node", body: "Nội dung" }],
+      takeaway: "Ghi nhớ",
+      terms: [],
+    };
+    expect(lessonBlocksSchema.safeParse(oldLesson).success).toBe(true);
+    expect(lessonBlocksSchema.safeParse({
+      ...oldLesson,
+      figures: [{ sourceId: COURSE, figureId: "fig-1", caption: "Hình" }],
+      citations: [{ sourceTitle: "Giáo trình", pageNumber: 3, quote: "Trích dẫn" }],
+    }).success).toBe(true);
+  });
+
+  it("sentinel đáp án bị từ chối trong SSE và source DTO", () => {
+    const sentinel = "__SECRET_ANSWER__";
+    for (const field of ["answerKey", "correctOptionId", "answerPayload", "explanation"]) {
+      expect(tutorStreamEventSchema.safeParse({
+        id: 2, type: "delta", delta: "x", [field]: sentinel,
+      }).success).toBe(false);
+      expect(tutorStreamEventSchema.safeParse({
+        id: 4, type: "done",
+        message: {
+          role: "assistant", kind: "chat", content: "x", createdAt: TIME, [field]: sentinel,
+        },
+      }).success).toBe(false);
+      expect(sourceItemSchema.safeParse({
+        id: COURSE, title: "Nguồn", sourceType: "pdf", status: "ready",
+        createdAt: TIME, [field]: sentinel,
+      }).success).toBe(false);
+    }
+  });
+
+  it("figures tối đa 20 và citations quote tối đa 500", () => {
+    const base = {
+      sections: [{ heading: "Node", body: "Nội dung" }],
+      takeaway: "Ghi nhớ",
+      terms: [],
+    };
+    expect(lessonBlocksSchema.safeParse({
+      ...base,
+      figures: Array.from({ length: 21 }, (_, i) => ({ sourceId: COURSE, figureId: `fig-${i}`, caption: "Hình" })),
+    }).success).toBe(false);
+    expect(lessonBlocksSchema.safeParse({
+      ...base,
+      citations: [{ sourceTitle: "Nguồn", quote: "x".repeat(501) }],
+    }).success).toBe(false);
   });
 });
