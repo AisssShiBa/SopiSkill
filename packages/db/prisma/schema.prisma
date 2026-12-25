@@ -135,7 +135,7 @@ model UserStats {
   totalXp        Int       @default(0) @map("total_xp")
   streakDays     Int       @default(0) @map("streak_days")
   lastActiveDate DateTime? @map("last_active_date") @db.Date
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
