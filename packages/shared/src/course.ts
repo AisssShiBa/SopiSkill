@@ -91,6 +91,7 @@ export const lessonBlocksSchema = z.strictObject({
     sourceTitle: z.string().trim().min(1).max(300),
     pageNumber: z.number().int().min(1).nullable().optional(),
     quote: z.string().trim().min(1).max(500),
+    verified: z.boolean().optional(),
   })).max(20).optional(),
 });
 
