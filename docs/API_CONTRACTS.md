@@ -218,6 +218,74 @@ Thành công trả `{ "data": { "userMessage": ..., "assistantMessage": ... } }`
 |---|---|
 | `T-TUTOR-SCHEMA-*` shared strict/compatibility | Có test thật trong shared contracts |
 | `T-TUTOR-OWNERSHIP-*` route | NOT_RUN khi chưa có route; fixture/test todo trong `backend/tests/tutor-ownership.test.ts` |
+
+---
+
+## 3. Wave 3 – Sources, Learner Memory và Tutor SSE
+
+### 3.1. Mã lỗi Wave 3
+
+| HTTP | Mã lỗi | Dùng cho |
+|---|---|---|
+| 400 | `INVALID_INPUT` | UUID/query/header/body hoặc PATCH memory không hợp lệ |
+| 401 | `UNAUTHORIZED` | Thiếu hoặc sai access token |
+| 404 | `SOURCE_NOT_FOUND` | Source không tồn tại hoặc tài nguyên thuộc người dùng khác |
+| 404 | `MEMORY_NOT_FOUND` | Memory không tồn tại hoặc không thuộc người dùng |
+| 404 | `FIGURE_NOT_FOUND` | Hình không tồn tại hoặc không được phép truy cập |
+| 404 | `TUTOR_SESSION_NOT_FOUND` | Phiên Tutor không tồn tại hoặc không thuộc người dùng |
+| 409 | `IDEMPOTENCY_CONFLICT` | Cùng key nhưng payload khác hoặc scope/key chéo |
+| 413 | `PAYLOAD_TOO_LARGE` | Nguồn tải lên vượt 25 MB |
+| 415 | `UNSUPPORTED_SOURCE_TYPE` | Định dạng nguồn không thuộc pdf/docx/epub/md/txt |
+
+### 3.2. Sources
+
+| Method | Endpoint | Trạng thái | Hợp đồng |
+|---|---|---|---|
+| POST | `/sources/upload` | 201 | `sourceUploadRequestSchema`; tối đa 25 MB; trả presigned URL |
+| POST | `/sources/:sourceId/ingest` | 202 | Bắt buộc `Idempotency-Key`; scope `source-ingest` |
+| GET | `/sources?page=1&limit=20` | 200 | Chỉ source của người dùng và source công khai được phép hiển thị |
+| GET | `/sources/:sourceId` | 200 | `404 SOURCE_NOT_FOUND` kể cả source của người khác |
+| GET | `/sources/discover` | 200 | Chỉ source công khai |
+| GET | `/library/figures/:sourceId/:figureId` | 200 image/webp | Proxy MinIO sau kiểm tra owner hoặc `isPublic` |
+
+`sourceItemSchema` strict không chứa `objectKey` và `sha256`. Hai trường này chỉ được phép xuất hiện trong `sourceUploadResponseSchema` (`objectKey?`), riêng `sha256` không nằm trong bất kỳ response công khai nào. `ownerId` và `sourceId` không được client tự gán khi upload.
+
+### 3.3. Learner Memory
+
+| Method | Endpoint | Trạng thái |
+|---|---|---|
+| GET | `/me/memories` | 200 danh sách của chính user |
+| PATCH | `/me/memories/:id` | 200; body strict, ít nhất một trong `enabled`, `userLocked`, `content` |
+| DELETE | `/me/memories/:id` | 204 |
+
+`PATCH` chỉ nhận `enabled`, `userLocked`, `content`; `content` 1–280 ký tự sau trim. Người dùng khác đọc/sửa/xóa nhận `404 MEMORY_NOT_FOUND`.
+
+### 3.4. Tutor SSE
+
+`POST /tutor-sessions/:sessionId/messages/stream` trả `text/event-stream`, yêu cầu `Idempotency-Key` và hỗ trợ `Last-Event-ID`. Mỗi frame có `id` tăng dần.
+
+Union `tutorStreamEventSchema`:
+
+- `meta`: kind chat/hint.
+- `delta`: đoạn nội dung an toàn.
+- `visual`: một `tutorVisualSchema` loại `plot|code|diagram`.
+- `done`: chứa tin nhắn cuối đã lưu.
+- `error`: chứa `code/message/details/requestId` theo `errorResponseSchema`.
+
+Response SSE không được chứa `answerKey`, `correctOptionId`, `answerPayload`, `explanation`. `POST /tutor-sessions/:sessionId/stop` chỉ chủ phiên mới nhận `204`; người không sở hữu nhận `404 TUTOR_SESSION_NOT_FOUND`.
+
+### 3.5. Hợp đồng HMAC nội bộ đề xuất (chờ Đạt duyệt)
+
+Dãy ký chuẩn:
+
+`HMAC-SHA256(secret, timestamp + "\n" + METHOD + "\n" + path + "\n" + sha256(body))`
+
+Header bắt buộc:
+
+- `X-Internal-Timestamp`: epoch milliseconds hoặc ISO timestamp đã thống nhất.
+- `X-Internal-Signature`: hex HMAC-SHA256.
+
+Máy chủ kiểm tra lệch thời gian tối đa 60 giây, từ chối replay trong cửa sổ timestamp và so sánh chữ ký bằng so sánh thời gian không đổi (constant-time). Đề xuất này chưa được triển khai trong Wave 3 schema.
 | `T-TUTOR-HINT-*` | Test schema ngay; test payload LLM E2E NOT_RUN chờ route/adapter Tutor |
 | `T-TUTOR-IDEMPOTENCY-*` route | NOT_RUN chờ route; schema shared test nội dung/strict đã chạy |
 

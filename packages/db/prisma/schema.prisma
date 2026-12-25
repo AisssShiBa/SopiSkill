@@ -120,6 +120,8 @@ model User {
   generationJobs     GenerationJob[]
   tutorSessions      TutorSession[]
   tutorHintEvents    TutorHintEvent[]
+  sources            Source[]
+  learnerMemoryNotes LearnerMemoryNote[]
   reviewCards        ReviewCard[]
   learnerMistakes    LearnerMistake[]
   idempotencyKeys    IdempotencyKey[]
@@ -135,7 +137,7 @@ model UserStats {
   totalXp        Int       @default(0) @map("total_xp")
   streakDays     Int       @default(0) @map("streak_days")
   lastActiveDate DateTime? @map("last_active_date") @db.Date
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
@@ -219,13 +221,15 @@ model Course {
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner           User                  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  lessons         Lesson[]
-  skills          Skill[]
-  mappingVersions SkillMappingVersion[]
-  policyDecisions PolicyDecision[]
-  generationJobs  GenerationJob[]
-  tutorSessions   TutorSession[]
+  owner              User                  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  lessons            Lesson[]
+  skills             Skill[]
+  mappingVersions    SkillMappingVersion[]
+  policyDecisions    PolicyDecision[]
+  generationJobs     GenerationJob[]
+  tutorSessions      TutorSession[]
+  sources            CourseSource[]
+  learnerMemoryNotes LearnerMemoryNote[]
 
   @@index([ownerId, createdAt(sort: Desc)])
   @@map("courses")
@@ -241,8 +245,9 @@ model Lesson {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  course    Course     @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
   questions Question[]
+  citations LessonCitation[]
 
   @@unique([courseId, position])
   @@map("lessons")
@@ -579,15 +584,17 @@ model TutorSession {
 }
 
 model TutorMessage {
-  id             String           @id @default(uuid()) @db.Uuid
-  sessionId      String           @map("session_id") @db.Uuid
-  role           TutorRole
-  kind           TutorMessageKind @default(chat)
-  content        String           @db.Text
-  idempotencyKey String?          @map("idempotency_key") @db.Uuid
-  requestHash    String?          @map("request_hash") @db.VarChar(128)
-  replyMessageId String?          @unique @map("reply_message_id") @db.Uuid
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  id               String           @id @default(uuid()) @db.Uuid
+  sessionId        String           @map("session_id") @db.Uuid
+  role             TutorRole
+  kind             TutorMessageKind @default(chat)
+  content          String           @db.Text
+  visualsJson      Json             @default("[]") @map("visuals_json") @db.JsonB
+  capabilitiesJson Json             @default("[]") @map("capabilities_json") @db.JsonB
+  idempotencyKey   String?          @map("idempotency_key") @db.Uuid
+  requestHash      String?          @map("request_hash") @db.VarChar(128)
+  replyMessageId   String?          @unique @map("reply_message_id") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   session      TutorSession    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   replyMessage TutorMessage?   @relation("TutorReply", fields: [replyMessageId], references: [id], onDelete: Restrict)
@@ -597,6 +604,125 @@ model TutorMessage {
   @@unique([sessionId, idempotencyKey])
   @@index([sessionId, createdAt])
   @@map("tutor_messages")
+}
+
+model Source {
+  id         String   @id @default(uuid()) @db.Uuid
+  ownerId    String?  @map("owner_id") @db.Uuid
+  title      String   @db.VarChar(300)
+  sourceType String   @map("source_type") @db.VarChar(16)
+  objectKey  String   @map("object_key") @db.VarChar(512)
+  sha256     String   @db.VarChar(64)
+  byteSize   Int      @map("byte_size")
+  status     String   @default("uploaded") @db.VarChar(16)
+  isPublic   Boolean  @default(false) @map("is_public")
+  briefJson  Json?    @map("brief_json") @db.JsonB
+  errorCode  String?  @map("error_code") @db.VarChar(100)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner     User?            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  chunks    SourceChunk[]
+  figures   SourceFigure[]
+  courses   CourseSource[]
+  citations LessonCitation[]
+
+  @@unique([ownerId, sha256])
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@index([isPublic, status])
+  @@map("sources")
+}
+
+model SourceChunk {
+  id            String                      @id @default(uuid()) @db.Uuid
+  sourceId      String                      @map("source_id") @db.Uuid
+  chunkIndex    Int                         @map("chunk_index")
+  sectionAnchor String                      @map("section_anchor") @db.VarChar(200)
+  pageNumber    Int?                        @map("page_number")
+  content       String                      @db.Text
+  // Prisma Client does not read Unsupported vector/tsvector columns; use $queryRaw.
+  embedding     Unsupported("vector(384)")?
+  tsv           Unsupported("tsvector")
+  createdAt     DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  source    Source           @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  citations LessonCitation[]
+
+  @@unique([sourceId, chunkIndex])
+  @@map("source_chunks")
+}
+
+model SourceFigure {
+  id         String   @id @default(uuid()) @db.Uuid
+  sourceId   String   @map("source_id") @db.Uuid
+  figureKey  String   @map("figure_key") @db.VarChar(128)
+  pageNumber Int?     @map("page_number")
+  caption    String   @db.Text
+  objectKey  String   @map("object_key") @db.VarChar(512)
+  width      Int
+  height     Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+
+  @@unique([sourceId, figureKey])
+  @@map("source_figures")
+}
+
+model CourseSource {
+  courseId               String   @map("course_id") @db.Uuid
+  sourceId               String   @map("source_id") @db.Uuid
+  role                   String   @default("primary") @db.VarChar(16)
+  selectedSectionAnchors Json     @default("[]") @map("selected_section_anchors") @db.JsonB
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+
+  @@id([courseId, sourceId])
+  @@map("course_sources")
+}
+
+model LessonCitation {
+  id         String   @id @default(uuid()) @db.Uuid
+  lessonId   String   @map("lesson_id") @db.Uuid
+  sourceId   String   @map("source_id") @db.Uuid
+  chunkId    String   @map("chunk_id") @db.Uuid
+  pageNumber Int?     @map("page_number")
+  quote      String   @db.Text
+  verified   Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  lesson Lesson      @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+  source Source      @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  chunk  SourceChunk @relation(fields: [chunkId], references: [id], onDelete: Restrict)
+
+  @@index([lessonId])
+  @@index([chunkId])
+  @@map("lesson_citations")
+}
+
+model LearnerMemoryNote {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  courseId    String?  @map("course_id") @db.Uuid
+  layer       String   @db.VarChar(16)
+  origin      String   @db.VarChar(16)
+  content     String   @db.VarChar(280)
+  confidence  Float    @default(0.8)
+  enabled     Boolean  @default(true)
+  userLocked  Boolean  @default(false) @map("user_locked")
+  evidenceRef Json     @default("{}") @map("evidence_ref") @db.JsonB
+  dedupeKey   String?  @map("dedupe_key") @db.VarChar(128)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  course Course? @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, enabled])
+  @@map("learner_memory_notes")
 }
 
 // Server-controlled hint event; never trust a client-provided hintsUsed count.

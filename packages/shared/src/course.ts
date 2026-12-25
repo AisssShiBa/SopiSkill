@@ -14,6 +14,12 @@ export const courseStatusSchema = z.enum([
 export const createCourseRequestSchema = z.strictObject({
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().min(1).max(2000).optional(),
+  sourceId: uuidSchema.optional(),
+  selectedSectionAnchors: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
+}).superRefine((value, ctx) => {
+  if (value.selectedSectionAnchors !== undefined && value.sourceId === undefined) {
+    ctx.addIssue({ code: "custom", message: "sourceId is required when selectedSectionAnchors is provided", path: ["sourceId"] });
+  }
 });
 
 export const courseCreatedSchema = z.strictObject({
@@ -76,6 +82,17 @@ export const lessonBlocksSchema = z.strictObject({
       names.add(param.name);
     }
   })).max(6).optional(),
+  figures: z.array(z.strictObject({
+    sourceId: uuidSchema,
+    figureId: z.string().trim().min(1).max(128),
+    caption: z.string().trim().min(1).max(500),
+  })).max(20).optional(),
+  citations: z.array(z.strictObject({
+    sourceTitle: z.string().trim().min(1).max(300),
+    pageNumber: z.number().int().min(1).nullable().optional(),
+    quote: z.string().trim().min(1).max(500),
+    verified: z.boolean().optional(),
+  })).max(20).optional(),
 });
 
 export const progressSchema = z.strictObject({

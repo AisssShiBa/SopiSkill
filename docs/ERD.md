@@ -8,7 +8,7 @@
 | Phạm vi | MVP Backend-first: Auth, Course/Lesson, KC/DAG, Quiz, LearningEvent, Adaptive rule-based, Generation và Tutor |
 | Nguồn chuẩn | `packages/db/prisma/schema.prisma` |
 
-ERD logic dưới đây có **24 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
+ERD logic dưới đây có **30 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
 
 ## 1. Sơ đồ ERD
 
@@ -65,9 +65,19 @@ erDiagram
     TutorSession ||--o{ TutorHintEvent : records
     TutorMessage o|--o| TutorHintEvent : source
     QuizAttempt o|--o{ LearnerMistake : first_attempt
+    User o|--o{ Source : owns
+    Source ||--o{ SourceChunk : contains
+    Source ||--o{ SourceFigure : exposes
+    Course ||--o{ CourseSource : includes
+    Source ||--o{ CourseSource : used_by
+    Lesson ||--o{ LessonCitation : cites
+    Source ||--o{ LessonCitation : cited_source
+    SourceChunk ||--o{ LessonCitation : cited_chunk
+    User ||--o{ LearnerMemoryNote : remembers
+    Course o|--o{ LearnerMemoryNote : scopes
 ```
 
-## 2. Danh sach 22 model
+## 2. Danh sach 30 model
 
 ### 2.1 User -> `users`
 
@@ -135,7 +145,7 @@ erDiagram
 
 ### 2.17 TutorMessage -> `tutor_messages`
 
-`id UUID PK`, `sessionId`, `role TutorRole`, `kind TutorMessageKind default chat`, `content TEXT`, `idempotencyKey UUID?`, `requestHash VARCHAR(128)?`, `replyMessageId UUID? UNIQUE`, `createdAt`. Index `(sessionId, createdAt)`. Unique `(sessionId, idempotencyKey)`. NULL khong tham gia xung dot unique. `replyMessageId` tro den tin nhan assistant de replay tra dung cap `userMessage`/`assistantMessage`; quan he tu tham chieu dung RESTRICT.
+`id UUID PK`, `sessionId`, `role TutorRole`, `kind TutorMessageKind default chat`, `content TEXT`, `visualsJson JSONB NOT NULL default '[]'`, `capabilitiesJson JSONB NOT NULL default '[]'`, `idempotencyKey UUID?`, `requestHash VARCHAR(128)?`, `replyMessageId UUID? UNIQUE`, `createdAt`. Index `(sessionId, createdAt)`. Unique `(sessionId, idempotencyKey)`. NULL khong tham gia xung dot unique. `replyMessageId` tro den tin nhan assistant de replay tra dung cap `userMessage`/`assistantMessage`; quan he tu tham chieu dung RESTRICT.
 
 ### 2.18 TutorHintEvent -> `tutor_hint_events`
 
@@ -164,6 +174,30 @@ erDiagram
 ### 2.24 LearnerMistake -> `learner_mistakes`
 
 `id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `skillId UUID FK -> skills.id RESTRICT`, `questionVersionId UUID FK -> question_versions.id RESTRICT`, `firstAttemptId UUID? FK -> quiz_attempts.id RESTRICT`, `occurrenceCount Int default 1`, `consecutiveCorrect Int default 0`, `status VARCHAR(16) default open`, `lastWrongAt TIMESTAMPTZ(3)`, `resolvedAt TIMESTAMPTZ(3)?`, `createdAt/updatedAt`. Unique `(userId, questionVersionId)`; index `(userId, status)`. Status hợp lệ: `open`, `resolved`.
+
+### 2.25 LearnerMemoryNote -> `learner_memory_notes`
+
+`id UUID PK`, `userId UUID FK -> users.id RESTRICT`, `courseId UUID? FK -> courses.id RESTRICT`, `layer VARCHAR(16)`, `origin VARCHAR(16)`, `content VARCHAR(280)`, `confidence DOUBLE PRECISION default 0.8`, `enabled Boolean default true`, `userLocked Boolean default false`, `evidenceRef JSONB default '{}'`, `dedupeKey VARCHAR(128)?`, timestamps. Unique `(userId, dedupeKey)`; PostgreSQL coi NULL khác nhau, nên nhiều dòng không dedupe key vẫn hợp lệ. Index `(userId, enabled)`.
+
+### 2.26 Source -> `sources`
+
+`id UUID PK`, `ownerId UUID? FK -> users.id RESTRICT`, `title VARCHAR(300)`, `sourceType VARCHAR(16)`, `objectKey VARCHAR(512)`, `sha256 VARCHAR(64)`, `byteSize INT`, `status VARCHAR(16)`, `isPublic Boolean`, `briefJson JSONB?`, `errorCode VARCHAR(100)?`, timestamps. Owner NULL dành cho tài liệu công khai. Unique `(ownerId, sha256)` cho phép hai user cùng file; với owner NULL unique chuẩn cho phép nhiều dòng vì NULL khác nhau. Index `(ownerId, createdAt DESC)` và `(isPublic, status)`.
+
+### 2.27 SourceChunk -> `source_chunks`
+
+`id UUID PK`, `sourceId UUID FK -> sources.id RESTRICT`, `chunkIndex Int`, `sectionAnchor VARCHAR(200)`, `pageNumber Int?`, `content TEXT`, `embedding vector(384)?`, `tsv tsvector GENERATED ALWAYS AS to_tsvector('simple', content) STORED`, `createdAt`. Unique `(sourceId, chunkIndex)`. HNSW cosine index trên embedding và GIN index trên tsv. Prisma dùng `Unsupported` cho hai cột này; backend dùng `$queryRaw`.
+
+### 2.28 SourceFigure -> `source_figures`
+
+`id UUID PK`, `sourceId UUID FK -> sources.id RESTRICT`, `figureKey VARCHAR(128)`, `pageNumber Int?`, `caption TEXT`, `objectKey VARCHAR(512)`, `width Int`, `height Int`, `createdAt`. Unique `(sourceId, figureKey)`.
+
+### 2.29 CourseSource -> `course_sources`
+
+`courseId UUID FK -> courses.id RESTRICT`, `sourceId UUID FK -> sources.id RESTRICT`, `role VARCHAR(16)`, `selectedSectionAnchors JSONB`, `createdAt`; PK `(courseId, sourceId)`, role `primary|reference`.
+
+### 2.30 LessonCitation -> `lesson_citations`
+
+`id UUID PK`, `lessonId UUID FK -> lessons.id RESTRICT`, `sourceId UUID FK -> sources.id RESTRICT`, `chunkId UUID FK -> source_chunks.id RESTRICT`, `pageNumber Int?`, `quote TEXT`, `verified Boolean default false`, `createdAt`. Index `(lessonId)` và `(chunkId)`.
 
 ## 3. Ràng buộc quan trọng
 
