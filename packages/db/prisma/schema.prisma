@@ -121,6 +121,7 @@ model User {
   tutorSessions      TutorSession[]
   tutorHintEvents    TutorHintEvent[]
   sources            Source[]
+  learnerMemoryNotes LearnerMemoryNote[]
   reviewCards        ReviewCard[]
   learnerMistakes    LearnerMistake[]
   idempotencyKeys    IdempotencyKey[]
@@ -220,14 +221,15 @@ model Course {
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner           User                  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  lessons         Lesson[]
-  skills          Skill[]
-  mappingVersions SkillMappingVersion[]
-  policyDecisions PolicyDecision[]
-  generationJobs  GenerationJob[]
-  tutorSessions   TutorSession[]
-  sources         CourseSource[]
+  owner              User                  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  lessons            Lesson[]
+  skills             Skill[]
+  mappingVersions    SkillMappingVersion[]
+  policyDecisions    PolicyDecision[]
+  generationJobs     GenerationJob[]
+  tutorSessions      TutorSession[]
+  sources            CourseSource[]
+  learnerMemoryNotes LearnerMemoryNote[]
 
   @@index([ownerId, createdAt(sort: Desc)])
   @@map("courses")
@@ -582,15 +584,17 @@ model TutorSession {
 }
 
 model TutorMessage {
-  id             String           @id @default(uuid()) @db.Uuid
-  sessionId      String           @map("session_id") @db.Uuid
-  role           TutorRole
-  kind           TutorMessageKind @default(chat)
-  content        String           @db.Text
-  idempotencyKey String?          @map("idempotency_key") @db.Uuid
-  requestHash    String?          @map("request_hash") @db.VarChar(128)
-  replyMessageId String?          @unique @map("reply_message_id") @db.Uuid
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  id               String           @id @default(uuid()) @db.Uuid
+  sessionId        String           @map("session_id") @db.Uuid
+  role             TutorRole
+  kind             TutorMessageKind @default(chat)
+  content          String           @db.Text
+  visualsJson      Json             @default("[]") @map("visuals_json") @db.JsonB
+  capabilitiesJson Json             @default("[]") @map("capabilities_json") @db.JsonB
+  idempotencyKey   String?          @map("idempotency_key") @db.Uuid
+  requestHash      String?          @map("request_hash") @db.VarChar(128)
+  replyMessageId   String?          @unique @map("reply_message_id") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   session      TutorSession    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   replyMessage TutorMessage?   @relation("TutorReply", fields: [replyMessageId], references: [id], onDelete: Restrict)
@@ -696,6 +700,29 @@ model LessonCitation {
   @@index([lessonId])
   @@index([chunkId])
   @@map("lesson_citations")
+}
+
+model LearnerMemoryNote {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  courseId    String?  @map("course_id") @db.Uuid
+  layer       String   @db.VarChar(16)
+  origin      String   @db.VarChar(16)
+  content     String   @db.VarChar(280)
+  confidence  Float    @default(0.8)
+  enabled     Boolean  @default(true)
+  userLocked  Boolean  @default(false) @map("user_locked")
+  evidenceRef Json     @default("{}") @map("evidence_ref") @db.JsonB
+  dedupeKey   String?  @map("dedupe_key") @db.VarChar(128)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  course Course? @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, enabled])
+  @@map("learner_memory_notes")
 }
 
 // Server-controlled hint event; never trust a client-provided hintsUsed count.
