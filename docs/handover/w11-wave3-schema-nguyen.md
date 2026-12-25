@@ -83,6 +83,8 @@ Prisma đã format/generate. Deploy thật:
 | Seed-demo hai lần | PASS |
 | pgvector | PASS |
 
+Regression chạy lại lần 2026-12-25: backend 222 PASS/58 TODO/44 file PASS/7 file SKIP; shared 66/66; DB riêng 15/15; không có chênh lệch so với handover. Chi tiết tại [regression-log.md](../evidence/w11-wave3-schema/regression-log.md).
+
 ## 6. Thử nghiệm đỏ
 
 - Shared strict/sentinel: bỏ `strictObject` ở sự kiện SSE `delta`, chạy shared test; 1 test sentinel đỏ (field thừa được parse thành công).
