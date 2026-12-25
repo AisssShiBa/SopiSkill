@@ -8,6 +8,12 @@ export const generationRequestSchema = z.strictObject({
   learningGoal: z.string().trim().min(1).max(2000),
   targetLevel: targetLevelSchema,
   lessonCount: z.number().int().min(1).max(20),
+  sourceId: uuidSchema.optional(),
+  selectedSectionAnchors: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
+}).superRefine((value, ctx) => {
+  if (value.selectedSectionAnchors !== undefined && value.sourceId === undefined) {
+    ctx.addIssue({ code: "custom", message: "sourceId is required when selectedSectionAnchors is provided", path: ["sourceId"] });
+  }
 });
 
 export const generationJobStatusSchema = z.enum([
