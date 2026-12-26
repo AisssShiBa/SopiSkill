@@ -15,6 +15,7 @@
 | `git merge origin/main` vào `nguyen` | PASS, fast-forward |
 | `docker compose config --quiet` | PASS |
 | `docker compose up -d` | NOT_RUN hoàn chỉnh do registry pull MinIO bị từ chối |
+| `docker compose pull` sau Docker Desktop mở | NOT_RUN MinIO: `minio/minio:latest` trả `pull access denied` |
 | `docker compose up -d postgres redis` | PASS |
 | `docker compose ps` | postgres và redis đang chạy |
 | `docker compose exec -T redis redis-cli ping` | PASS, `PONG` |

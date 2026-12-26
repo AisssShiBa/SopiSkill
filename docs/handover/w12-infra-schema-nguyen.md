@@ -80,6 +80,7 @@ Không sửa production/test để ép suite xanh.
 - postgres + redis: chạy.
 - Redis: `PONG`.
 - MinIO: NOT_RUN do pull `minio/minio:latest` bị Docker registry access denied.
+- Sau Docker Desktop mở, retry `docker compose pull` vẫn bị từ chối riêng với image `minio/minio:latest`.
 - Đã thêm MinIO live healthcheck bằng `curl -f http://localhost:9000/minio/health/live`.
 - Không chạy `docker compose down -v`.
 - Khi registry phục hồi:
