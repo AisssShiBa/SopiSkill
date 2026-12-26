@@ -33,6 +33,24 @@
 | `npm run lint -w frontend` | PASS |
 | `npm run build -w frontend` | PASS |
 
+## MinIO retry 2
+
+| Lệnh | Kết quả |
+|---|---|
+| `docker version` | PASS; Docker Desktop 4.92.0, engine 29.8.0 |
+| `docker info` (Registry/Username/Mirrors) | Không có mirror; không lấy Username/Mirrors nhạy cảm |
+| `docker pull minio/minio:latest` | FAIL: `pull access denied for minio/minio, repository does not exist or may require 'docker login'` |
+| `docker pull minio/minio:RELEASE.2025-04-22T22-12-26Z` | FAIL: cùng lỗi repository/tên image không tồn tại |
+| `docker pull quay.io/minio/minio:latest` | FAIL: `401 Unauthorized` |
+| `docker images \| findstr /i minio` | Có cache `finvault-acceptance-1ff6d74814e2-minio:latest`, `finvault-acceptance-540a05ee05be-minio:latest`, `finvault-acceptance-899e74f69aa7-minio:latest` |
+| Override tạm với `finvault-acceptance-1ff6d74814e2-minio:latest` | PASS: container MinIO start |
+| `curl.exe -f -i http://127.0.0.1:9000/minio/health/live` | PASS: `HTTP/1.1 200 OK` |
+| Health Docker Compose qua override | NOT_HEALTHY: status `health: starting`, health log `/bin/sh: curl: not found` |
+
+Kết luận: nguyên nhân chủ yếu là tên image Docker Hub `minio/minio` không tồn tại/không truy cập được trên môi trường này; Quay cũng trả 401. Đây không phải lỗi `POSTGRES_PASSWORD` hoặc trạng thái Docker Desktop. Cache cục bộ có thể phục vụ HTTP, nhưng không xác nhận được `healthy` với healthcheck hiện tại vì cache không có `curl`.
+
+Không thay `compose.yaml`. File override tạm đã được xóa. Container MinIO thử nghiệm bằng cache được để nguyên trạng thái chạy.
+
 ## Backend failure
 
 - File: `backend/tests/security-route-matrix.test.ts`

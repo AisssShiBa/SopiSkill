@@ -81,7 +81,28 @@ Không sửa production/test để ép suite xanh.
 - Redis: `PONG`.
 - MinIO: NOT_RUN do pull `minio/minio:latest` bị Docker registry access denied.
 - Sau Docker Desktop mở, retry `docker compose pull` vẫn bị từ chối riêng với image `minio/minio:latest`.
+- Retry 2: `minio/minio:latest` và tag RELEASE cụ thể đều `pull access denied`; `quay.io/minio/minio:latest` trả `401 Unauthorized`.
+- Cache cục bộ có ba tag `finvault-acceptance-*-minio:latest`. Override tạm ngoài repo cho MinIO live `HTTP/1.1 200 OK`, nhưng Docker healthcheck không chuyển `healthy` vì cache không có `curl` (`/bin/sh: curl: not found`).
+- Kết luận MinIO: chưa tích tiêu chí compose gốc. Đây là live server thử nghiệm bằng cache, không phải pull/health hợp lệ qua image repository chính thức.
 - Đã thêm MinIO live healthcheck bằng `curl -f http://localhost:9000/minio/health/live`.
+- Không sửa `compose.yaml`; mọi thay đổi image chỉ là đề xuất và cần Đạt duyệt.
+
+Đề xuất một dòng nếu một registry chính thức được xác nhận có tag cụ thể:
+
+```yaml
+image: quay.io/minio/minio:<tag>
+```
+
+Hoặc Nguyên tự xác thực Docker Hub:
+
+```powershell
+docker login
+docker pull minio/minio:latest
+docker compose up -d
+docker compose ps
+```
+
+Nguyên cũng có thể nhờ Đạt chạy `docker compose up -d` và gửi `docker compose ps`; máy Đạt dùng cùng `compose.yaml`.
 - Không chạy `docker compose down -v`.
 - Khi registry phục hồi:
 
