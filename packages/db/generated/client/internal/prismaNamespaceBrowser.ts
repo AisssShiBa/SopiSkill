@@ -58,6 +58,7 @@ export const ModelName = {
   RefreshSession: 'RefreshSession',
   IdempotencyKey: 'IdempotencyKey',
   Course: 'Course',
+  CourseInterview: 'CourseInterview',
   Lesson: 'Lesson',
   Question: 'Question',
   QuestionVersion: 'QuestionVersion',
@@ -187,6 +188,19 @@ export const CourseScalarFieldEnum = {
 export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]
 
 
+export const CourseInterviewScalarFieldEnum = {
+  id: 'id',
+  courseId: 'courseId',
+  questionsJson: 'questionsJson',
+  answersJson: 'answersJson',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CourseInterviewScalarFieldEnum = (typeof CourseInterviewScalarFieldEnum)[keyof typeof CourseInterviewScalarFieldEnum]
+
+
 export const LessonScalarFieldEnum = {
   id: 'id',
   courseId: 'courseId',
@@ -284,7 +298,8 @@ export const QuizAttemptScalarFieldEnum = {
   submittedAt: 'submittedAt',
   durationMs: 'durationMs',
   attemptNumber: 'attemptNumber',
-  solutionRevealed: 'solutionRevealed'
+  solutionRevealed: 'solutionRevealed',
+  misconceptionCode: 'misconceptionCode'
 } as const
 
 export type QuizAttemptScalarFieldEnum = (typeof QuizAttemptScalarFieldEnum)[keyof typeof QuizAttemptScalarFieldEnum]

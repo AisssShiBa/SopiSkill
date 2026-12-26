@@ -53,6 +53,11 @@ export type IdempotencyKey = Prisma.IdempotencyKeyModel
  */
 export type Course = Prisma.CourseModel
 /**
+ * Model CourseInterview
+ * 
+ */
+export type CourseInterview = Prisma.CourseInterviewModel
+/**
  * Model Lesson
  * 
  */

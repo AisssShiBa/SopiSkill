@@ -51,6 +51,7 @@ export type QuizAttemptMinAggregateOutputType = {
   durationMs: number | null
   attemptNumber: number | null
   solutionRevealed: boolean | null
+  misconceptionCode: string | null
 }
 
 export type QuizAttemptMaxAggregateOutputType = {
@@ -66,6 +67,7 @@ export type QuizAttemptMaxAggregateOutputType = {
   durationMs: number | null
   attemptNumber: number | null
   solutionRevealed: boolean | null
+  misconceptionCode: string | null
 }
 
 export type QuizAttemptCountAggregateOutputType = {
@@ -81,6 +83,7 @@ export type QuizAttemptCountAggregateOutputType = {
   durationMs: number
   attemptNumber: number
   solutionRevealed: number
+  misconceptionCode: number
   _all: number
 }
 
@@ -110,6 +113,7 @@ export type QuizAttemptMinAggregateInputType = {
   durationMs?: true
   attemptNumber?: true
   solutionRevealed?: true
+  misconceptionCode?: true
 }
 
 export type QuizAttemptMaxAggregateInputType = {
@@ -125,6 +129,7 @@ export type QuizAttemptMaxAggregateInputType = {
   durationMs?: true
   attemptNumber?: true
   solutionRevealed?: true
+  misconceptionCode?: true
 }
 
 export type QuizAttemptCountAggregateInputType = {
@@ -140,6 +145,7 @@ export type QuizAttemptCountAggregateInputType = {
   durationMs?: true
   attemptNumber?: true
   solutionRevealed?: true
+  misconceptionCode?: true
   _all?: true
 }
 
@@ -242,6 +248,7 @@ export type QuizAttemptGroupByOutputType = {
   durationMs: number | null
   attemptNumber: number
   solutionRevealed: boolean
+  misconceptionCode: string | null
   _count: QuizAttemptCountAggregateOutputType | null
   _avg: QuizAttemptAvgAggregateOutputType | null
   _sum: QuizAttemptSumAggregateOutputType | null
@@ -280,6 +287,7 @@ export type QuizAttemptWhereInput = {
   durationMs?: Prisma.IntNullableFilter<"QuizAttempt"> | number | null
   attemptNumber?: Prisma.IntFilter<"QuizAttempt"> | number
   solutionRevealed?: Prisma.BoolFilter<"QuizAttempt"> | boolean
+  misconceptionCode?: Prisma.StringNullableFilter<"QuizAttempt"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   questionVersion?: Prisma.XOR<Prisma.QuestionVersionScalarRelationFilter, Prisma.QuestionVersionWhereInput>
   mappingVersion?: Prisma.XOR<Prisma.SkillMappingVersionScalarRelationFilter, Prisma.SkillMappingVersionWhereInput>
@@ -300,6 +308,7 @@ export type QuizAttemptOrderByWithRelationInput = {
   durationMs?: Prisma.SortOrderInput | Prisma.SortOrder
   attemptNumber?: Prisma.SortOrder
   solutionRevealed?: Prisma.SortOrder
+  misconceptionCode?: Prisma.SortOrderInput | Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   questionVersion?: Prisma.QuestionVersionOrderByWithRelationInput
   mappingVersion?: Prisma.SkillMappingVersionOrderByWithRelationInput
@@ -324,6 +333,7 @@ export type QuizAttemptWhereUniqueInput = Prisma.AtLeast<{
   durationMs?: Prisma.IntNullableFilter<"QuizAttempt"> | number | null
   attemptNumber?: Prisma.IntFilter<"QuizAttempt"> | number
   solutionRevealed?: Prisma.BoolFilter<"QuizAttempt"> | boolean
+  misconceptionCode?: Prisma.StringNullableFilter<"QuizAttempt"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   questionVersion?: Prisma.XOR<Prisma.QuestionVersionScalarRelationFilter, Prisma.QuestionVersionWhereInput>
   mappingVersion?: Prisma.XOR<Prisma.SkillMappingVersionScalarRelationFilter, Prisma.SkillMappingVersionWhereInput>
@@ -344,6 +354,7 @@ export type QuizAttemptOrderByWithAggregationInput = {
   durationMs?: Prisma.SortOrderInput | Prisma.SortOrder
   attemptNumber?: Prisma.SortOrder
   solutionRevealed?: Prisma.SortOrder
+  misconceptionCode?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.QuizAttemptCountOrderByAggregateInput
   _avg?: Prisma.QuizAttemptAvgOrderByAggregateInput
   _max?: Prisma.QuizAttemptMaxOrderByAggregateInput
@@ -367,6 +378,7 @@ export type QuizAttemptScalarWhereWithAggregatesInput = {
   durationMs?: Prisma.IntNullableWithAggregatesFilter<"QuizAttempt"> | number | null
   attemptNumber?: Prisma.IntWithAggregatesFilter<"QuizAttempt"> | number
   solutionRevealed?: Prisma.BoolWithAggregatesFilter<"QuizAttempt"> | boolean
+  misconceptionCode?: Prisma.StringNullableWithAggregatesFilter<"QuizAttempt"> | string | null
 }
 
 export type QuizAttemptCreateInput = {
@@ -379,6 +391,7 @@ export type QuizAttemptCreateInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   user: Prisma.UserCreateNestedOneWithoutQuizAttemptsInput
   questionVersion: Prisma.QuestionVersionCreateNestedOneWithoutQuizAttemptsInput
   mappingVersion: Prisma.SkillMappingVersionCreateNestedOneWithoutQuizAttemptsInput
@@ -399,6 +412,7 @@ export type QuizAttemptUncheckedCreateInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   learningEvent?: Prisma.LearningEventUncheckedCreateNestedOneWithoutAttemptInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutFirstAttemptInput
 }
@@ -413,6 +427,7 @@ export type QuizAttemptUpdateInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutQuizAttemptsNestedInput
   questionVersion?: Prisma.QuestionVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
   mappingVersion?: Prisma.SkillMappingVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
@@ -433,6 +448,7 @@ export type QuizAttemptUncheckedUpdateInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   learningEvent?: Prisma.LearningEventUncheckedUpdateOneWithoutAttemptNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutFirstAttemptNestedInput
 }
@@ -450,6 +466,7 @@ export type QuizAttemptCreateManyInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
 }
 
 export type QuizAttemptUpdateManyMutationInput = {
@@ -462,6 +479,7 @@ export type QuizAttemptUpdateManyMutationInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type QuizAttemptUncheckedUpdateManyInput = {
@@ -477,6 +495,7 @@ export type QuizAttemptUncheckedUpdateManyInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type QuizAttemptListRelationFilter = {
@@ -507,6 +526,7 @@ export type QuizAttemptCountOrderByAggregateInput = {
   durationMs?: Prisma.SortOrder
   attemptNumber?: Prisma.SortOrder
   solutionRevealed?: Prisma.SortOrder
+  misconceptionCode?: Prisma.SortOrder
 }
 
 export type QuizAttemptAvgOrderByAggregateInput = {
@@ -528,6 +548,7 @@ export type QuizAttemptMaxOrderByAggregateInput = {
   durationMs?: Prisma.SortOrder
   attemptNumber?: Prisma.SortOrder
   solutionRevealed?: Prisma.SortOrder
+  misconceptionCode?: Prisma.SortOrder
 }
 
 export type QuizAttemptMinOrderByAggregateInput = {
@@ -543,6 +564,7 @@ export type QuizAttemptMinOrderByAggregateInput = {
   durationMs?: Prisma.SortOrder
   attemptNumber?: Prisma.SortOrder
   solutionRevealed?: Prisma.SortOrder
+  misconceptionCode?: Prisma.SortOrder
 }
 
 export type QuizAttemptSumOrderByAggregateInput = {
@@ -727,6 +749,7 @@ export type QuizAttemptCreateWithoutUserInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   questionVersion: Prisma.QuestionVersionCreateNestedOneWithoutQuizAttemptsInput
   mappingVersion: Prisma.SkillMappingVersionCreateNestedOneWithoutQuizAttemptsInput
   learningEvent?: Prisma.LearningEventCreateNestedOneWithoutAttemptInput
@@ -745,6 +768,7 @@ export type QuizAttemptUncheckedCreateWithoutUserInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   learningEvent?: Prisma.LearningEventUncheckedCreateNestedOneWithoutAttemptInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutFirstAttemptInput
 }
@@ -791,6 +815,7 @@ export type QuizAttemptScalarWhereInput = {
   durationMs?: Prisma.IntNullableFilter<"QuizAttempt"> | number | null
   attemptNumber?: Prisma.IntFilter<"QuizAttempt"> | number
   solutionRevealed?: Prisma.BoolFilter<"QuizAttempt"> | boolean
+  misconceptionCode?: Prisma.StringNullableFilter<"QuizAttempt"> | string | null
 }
 
 export type QuizAttemptCreateWithoutQuestionVersionInput = {
@@ -803,6 +828,7 @@ export type QuizAttemptCreateWithoutQuestionVersionInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   user: Prisma.UserCreateNestedOneWithoutQuizAttemptsInput
   mappingVersion: Prisma.SkillMappingVersionCreateNestedOneWithoutQuizAttemptsInput
   learningEvent?: Prisma.LearningEventCreateNestedOneWithoutAttemptInput
@@ -821,6 +847,7 @@ export type QuizAttemptUncheckedCreateWithoutQuestionVersionInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   learningEvent?: Prisma.LearningEventUncheckedCreateNestedOneWithoutAttemptInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutFirstAttemptInput
 }
@@ -861,6 +888,7 @@ export type QuizAttemptCreateWithoutMappingVersionInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   user: Prisma.UserCreateNestedOneWithoutQuizAttemptsInput
   questionVersion: Prisma.QuestionVersionCreateNestedOneWithoutQuizAttemptsInput
   learningEvent?: Prisma.LearningEventCreateNestedOneWithoutAttemptInput
@@ -879,6 +907,7 @@ export type QuizAttemptUncheckedCreateWithoutMappingVersionInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   learningEvent?: Prisma.LearningEventUncheckedCreateNestedOneWithoutAttemptInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutFirstAttemptInput
 }
@@ -919,6 +948,7 @@ export type QuizAttemptCreateWithoutLearningEventInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   user: Prisma.UserCreateNestedOneWithoutQuizAttemptsInput
   questionVersion: Prisma.QuestionVersionCreateNestedOneWithoutQuizAttemptsInput
   mappingVersion: Prisma.SkillMappingVersionCreateNestedOneWithoutQuizAttemptsInput
@@ -938,6 +968,7 @@ export type QuizAttemptUncheckedCreateWithoutLearningEventInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutFirstAttemptInput
 }
 
@@ -967,6 +998,7 @@ export type QuizAttemptUpdateWithoutLearningEventInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutQuizAttemptsNestedInput
   questionVersion?: Prisma.QuestionVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
   mappingVersion?: Prisma.SkillMappingVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
@@ -986,6 +1018,7 @@ export type QuizAttemptUncheckedUpdateWithoutLearningEventInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutFirstAttemptNestedInput
 }
 
@@ -999,6 +1032,7 @@ export type QuizAttemptCreateWithoutLearnerMistakesInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   user: Prisma.UserCreateNestedOneWithoutQuizAttemptsInput
   questionVersion: Prisma.QuestionVersionCreateNestedOneWithoutQuizAttemptsInput
   mappingVersion: Prisma.SkillMappingVersionCreateNestedOneWithoutQuizAttemptsInput
@@ -1018,6 +1052,7 @@ export type QuizAttemptUncheckedCreateWithoutLearnerMistakesInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
   learningEvent?: Prisma.LearningEventUncheckedCreateNestedOneWithoutAttemptInput
 }
 
@@ -1047,6 +1082,7 @@ export type QuizAttemptUpdateWithoutLearnerMistakesInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutQuizAttemptsNestedInput
   questionVersion?: Prisma.QuestionVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
   mappingVersion?: Prisma.SkillMappingVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
@@ -1066,6 +1102,7 @@ export type QuizAttemptUncheckedUpdateWithoutLearnerMistakesInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   learningEvent?: Prisma.LearningEventUncheckedUpdateOneWithoutAttemptNestedInput
 }
 
@@ -1081,6 +1118,7 @@ export type QuizAttemptCreateManyUserInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
 }
 
 export type QuizAttemptUpdateWithoutUserInput = {
@@ -1093,6 +1131,7 @@ export type QuizAttemptUpdateWithoutUserInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   questionVersion?: Prisma.QuestionVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
   mappingVersion?: Prisma.SkillMappingVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
   learningEvent?: Prisma.LearningEventUpdateOneWithoutAttemptNestedInput
@@ -1111,6 +1150,7 @@ export type QuizAttemptUncheckedUpdateWithoutUserInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   learningEvent?: Prisma.LearningEventUncheckedUpdateOneWithoutAttemptNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutFirstAttemptNestedInput
 }
@@ -1127,6 +1167,7 @@ export type QuizAttemptUncheckedUpdateManyWithoutUserInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type QuizAttemptCreateManyQuestionVersionInput = {
@@ -1141,6 +1182,7 @@ export type QuizAttemptCreateManyQuestionVersionInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
 }
 
 export type QuizAttemptUpdateWithoutQuestionVersionInput = {
@@ -1153,6 +1195,7 @@ export type QuizAttemptUpdateWithoutQuestionVersionInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutQuizAttemptsNestedInput
   mappingVersion?: Prisma.SkillMappingVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
   learningEvent?: Prisma.LearningEventUpdateOneWithoutAttemptNestedInput
@@ -1171,6 +1214,7 @@ export type QuizAttemptUncheckedUpdateWithoutQuestionVersionInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   learningEvent?: Prisma.LearningEventUncheckedUpdateOneWithoutAttemptNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutFirstAttemptNestedInput
 }
@@ -1187,6 +1231,7 @@ export type QuizAttemptUncheckedUpdateManyWithoutQuestionVersionInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type QuizAttemptCreateManyMappingVersionInput = {
@@ -1201,6 +1246,7 @@ export type QuizAttemptCreateManyMappingVersionInput = {
   durationMs?: number | null
   attemptNumber?: number
   solutionRevealed?: boolean
+  misconceptionCode?: string | null
 }
 
 export type QuizAttemptUpdateWithoutMappingVersionInput = {
@@ -1213,6 +1259,7 @@ export type QuizAttemptUpdateWithoutMappingVersionInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutQuizAttemptsNestedInput
   questionVersion?: Prisma.QuestionVersionUpdateOneRequiredWithoutQuizAttemptsNestedInput
   learningEvent?: Prisma.LearningEventUpdateOneWithoutAttemptNestedInput
@@ -1231,6 +1278,7 @@ export type QuizAttemptUncheckedUpdateWithoutMappingVersionInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   learningEvent?: Prisma.LearningEventUncheckedUpdateOneWithoutAttemptNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutFirstAttemptNestedInput
 }
@@ -1247,6 +1295,7 @@ export type QuizAttemptUncheckedUpdateManyWithoutMappingVersionInput = {
   durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attemptNumber?: Prisma.IntFieldUpdateOperationsInput | number
   solutionRevealed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  misconceptionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -1293,6 +1342,7 @@ export type QuizAttemptSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   durationMs?: boolean
   attemptNumber?: boolean
   solutionRevealed?: boolean
+  misconceptionCode?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   questionVersion?: boolean | Prisma.QuestionVersionDefaultArgs<ExtArgs>
   mappingVersion?: boolean | Prisma.SkillMappingVersionDefaultArgs<ExtArgs>
@@ -1314,6 +1364,7 @@ export type QuizAttemptSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   durationMs?: boolean
   attemptNumber?: boolean
   solutionRevealed?: boolean
+  misconceptionCode?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   questionVersion?: boolean | Prisma.QuestionVersionDefaultArgs<ExtArgs>
   mappingVersion?: boolean | Prisma.SkillMappingVersionDefaultArgs<ExtArgs>
@@ -1332,6 +1383,7 @@ export type QuizAttemptSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   durationMs?: boolean
   attemptNumber?: boolean
   solutionRevealed?: boolean
+  misconceptionCode?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   questionVersion?: boolean | Prisma.QuestionVersionDefaultArgs<ExtArgs>
   mappingVersion?: boolean | Prisma.SkillMappingVersionDefaultArgs<ExtArgs>
@@ -1350,9 +1402,10 @@ export type QuizAttemptSelectScalar = {
   durationMs?: boolean
   attemptNumber?: boolean
   solutionRevealed?: boolean
+  misconceptionCode?: boolean
 }
 
-export type QuizAttemptOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "questionVersionId" | "mappingVersionId" | "idempotencyKey" | "selectedOptionId" | "isCorrect" | "hintsUsed" | "submittedAt" | "durationMs" | "attemptNumber" | "solutionRevealed", ExtArgs["result"]["quizAttempt"]>
+export type QuizAttemptOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "questionVersionId" | "mappingVersionId" | "idempotencyKey" | "selectedOptionId" | "isCorrect" | "hintsUsed" | "submittedAt" | "durationMs" | "attemptNumber" | "solutionRevealed" | "misconceptionCode", ExtArgs["result"]["quizAttempt"]>
 export type QuizAttemptInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   questionVersion?: boolean | Prisma.QuestionVersionDefaultArgs<ExtArgs>
@@ -1394,6 +1447,7 @@ export type $QuizAttemptPayload<ExtArgs extends runtime.Types.Extensions.Interna
     durationMs: number | null
     attemptNumber: number
     solutionRevealed: boolean
+    misconceptionCode: string | null
   }, ExtArgs["result"]["quizAttempt"]>
   composites: {}
 }
@@ -1834,6 +1888,7 @@ export interface QuizAttemptFieldRefs {
   readonly durationMs: Prisma.FieldRef<"QuizAttempt", 'Int'>
   readonly attemptNumber: Prisma.FieldRef<"QuizAttempt", 'Int'>
   readonly solutionRevealed: Prisma.FieldRef<"QuizAttempt", 'Boolean'>
+  readonly misconceptionCode: Prisma.FieldRef<"QuizAttempt", 'String'>
 }
     
 

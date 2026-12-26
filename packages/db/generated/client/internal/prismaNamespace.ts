@@ -404,6 +404,7 @@ export const ModelName = {
   RefreshSession: 'RefreshSession',
   IdempotencyKey: 'IdempotencyKey',
   Course: 'Course',
+  CourseInterview: 'CourseInterview',
   Lesson: 'Lesson',
   Question: 'Question',
   QuestionVersion: 'QuestionVersion',
@@ -442,7 +443,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userStats" | "userMilestone" | "notification" | "refreshSession" | "idempotencyKey" | "course" | "lesson" | "question" | "questionVersion" | "skill" | "skillMappingVersion" | "skillPrerequisite" | "questionSkill" | "quizAttempt" | "learningEvent" | "learnerSkillState" | "reviewCard" | "learnerMistake" | "policyDecision" | "generationJob" | "tutorSession" | "tutorMessage" | "source" | "sourceChunk" | "sourceFigure" | "courseSource" | "lessonCitation" | "learnerMemoryNote" | "tutorHintEvent"
+    modelProps: "user" | "userStats" | "userMilestone" | "notification" | "refreshSession" | "idempotencyKey" | "course" | "courseInterview" | "lesson" | "question" | "questionVersion" | "skill" | "skillMappingVersion" | "skillPrerequisite" | "questionSkill" | "quizAttempt" | "learningEvent" | "learnerSkillState" | "reviewCard" | "learnerMistake" | "policyDecision" | "generationJob" | "tutorSession" | "tutorMessage" | "source" | "sourceChunk" | "sourceFigure" | "courseSource" | "lessonCitation" | "learnerMemoryNote" | "tutorHintEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -961,6 +962,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.CourseCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.CourseCountAggregateOutputType> | number
+        }
+      }
+    }
+    CourseInterview: {
+      payload: Prisma.$CourseInterviewPayload<ExtArgs>
+      fields: Prisma.CourseInterviewFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CourseInterviewFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CourseInterviewFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        findFirst: {
+          args: Prisma.CourseInterviewFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CourseInterviewFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        findMany: {
+          args: Prisma.CourseInterviewFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>[]
+        }
+        create: {
+          args: Prisma.CourseInterviewCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        createMany: {
+          args: Prisma.CourseInterviewCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CourseInterviewCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>[]
+        }
+        delete: {
+          args: Prisma.CourseInterviewDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        update: {
+          args: Prisma.CourseInterviewUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        deleteMany: {
+          args: Prisma.CourseInterviewDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CourseInterviewUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CourseInterviewUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>[]
+        }
+        upsert: {
+          args: Prisma.CourseInterviewUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        aggregate: {
+          args: Prisma.CourseInterviewAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCourseInterview>
+        }
+        groupBy: {
+          args: Prisma.CourseInterviewGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CourseInterviewGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CourseInterviewCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CourseInterviewCountAggregateOutputType> | number
         }
       }
     }
@@ -2777,6 +2852,19 @@ export const CourseScalarFieldEnum = {
 export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]
 
 
+export const CourseInterviewScalarFieldEnum = {
+  id: 'id',
+  courseId: 'courseId',
+  questionsJson: 'questionsJson',
+  answersJson: 'answersJson',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CourseInterviewScalarFieldEnum = (typeof CourseInterviewScalarFieldEnum)[keyof typeof CourseInterviewScalarFieldEnum]
+
+
 export const LessonScalarFieldEnum = {
   id: 'id',
   courseId: 'courseId',
@@ -2874,7 +2962,8 @@ export const QuizAttemptScalarFieldEnum = {
   submittedAt: 'submittedAt',
   durationMs: 'durationMs',
   attemptNumber: 'attemptNumber',
-  solutionRevealed: 'solutionRevealed'
+  solutionRevealed: 'solutionRevealed',
+  misconceptionCode: 'misconceptionCode'
 } as const
 
 export type QuizAttemptScalarFieldEnum = (typeof QuizAttemptScalarFieldEnum)[keyof typeof QuizAttemptScalarFieldEnum]
@@ -3554,6 +3643,7 @@ export type GlobalOmitConfig = {
   refreshSession?: Prisma.RefreshSessionOmit
   idempotencyKey?: Prisma.IdempotencyKeyOmit
   course?: Prisma.CourseOmit
+  courseInterview?: Prisma.CourseInterviewOmit
   lesson?: Prisma.LessonOmit
   question?: Prisma.QuestionOmit
   questionVersion?: Prisma.QuestionVersionOmit

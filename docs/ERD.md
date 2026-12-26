@@ -8,7 +8,7 @@
 | Phạm vi | MVP Backend-first: Auth, Course/Lesson, KC/DAG, Quiz, LearningEvent, Adaptive rule-based, Generation và Tutor |
 | Nguồn chuẩn | `packages/db/prisma/schema.prisma` |
 
-ERD logic dưới đây có **30 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
+ERD logic dưới đây có **31 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
 
 ## 1. Sơ đồ ERD
 
@@ -36,6 +36,7 @@ erDiagram
     Course ||--o{ PolicyDecision : pertains_to
     Course ||--o{ GenerationJob : generates
     Course ||--o{ TutorSession : has
+    Course o|--o| CourseInterview : interviewed_by
 
     Lesson ||--o{ Question : includes
     Question ||--o{ QuestionVersion : has
@@ -121,7 +122,7 @@ erDiagram
 
 ### 2.11 QuizAttempt -> `quiz_attempts`
 
-`id UUID PK`, `userId`, `questionVersionId`, `mappingVersionId`, `idempotencyKey UUID`, `selectedOptionId VARCHAR(128)`, `isCorrect`, `hintsUsed`, `submittedAt`, `durationMs Int?`, `attemptNumber Int default 1`, `solutionRevealed Boolean default false`. Unique `(userId, idempotencyKey)`; index `(userId, submittedAt DESC)`, `(questionVersionId)`.
+`id UUID PK`, `userId`, `questionVersionId`, `mappingVersionId`, `idempotencyKey UUID`, `selectedOptionId VARCHAR(128)`, `isCorrect`, `hintsUsed`, `submittedAt`, `durationMs Int?`, `attemptNumber Int default 1`, `solutionRevealed Boolean default false`, `misconceptionCode VARCHAR(64)?`. Unique `(userId, idempotencyKey)`; index `(userId, submittedAt DESC)`, `(questionVersionId)`.
 
 ### 2.12 LearningEvent -> `learning_events`
 
@@ -198,6 +199,10 @@ erDiagram
 ### 2.30 LessonCitation -> `lesson_citations`
 
 `id UUID PK`, `lessonId UUID FK -> lessons.id RESTRICT`, `sourceId UUID FK -> sources.id RESTRICT`, `chunkId UUID FK -> source_chunks.id RESTRICT`, `pageNumber Int?`, `quote TEXT`, `verified Boolean default false`, `createdAt`. Index `(lessonId)` và `(chunkId)`.
+
+### 2.31 CourseInterview -> `course_interviews`
+
+`id UUID PK`, `courseId UUID UNIQUE FK -> courses.id RESTRICT`, `questionsJson JSONB default []`, `answersJson JSONB default []`, `status VARCHAR(16) default pending`, `createdAt/updatedAt TIMESTAMPTZ(3)`. `status` hợp lệ: `pending`, `completed`, `skipped`. Một khóa học tối đa một interview.
 
 ## 3. Ràng buộc quan trọng
 

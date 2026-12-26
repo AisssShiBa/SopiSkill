@@ -230,9 +230,24 @@ model Course {
   tutorSessions      TutorSession[]
   sources            CourseSource[]
   learnerMemoryNotes LearnerMemoryNote[]
+  interview          CourseInterview?
 
   @@index([ownerId, createdAt(sort: Desc)])
   @@map("courses")
+}
+
+model CourseInterview {
+  id            String   @id @default(uuid()) @db.Uuid
+  courseId      String   @unique @map("course_id") @db.Uuid
+  questionsJson Json     @default("[]") @map("questions_json") @db.JsonB
+  answersJson   Json     @default("[]") @map("answers_json") @db.JsonB
+  status        String   @default("pending") @db.VarChar(16)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@map("course_interviews")
 }
 
 model Lesson {
@@ -393,6 +408,7 @@ model QuizAttempt {
   durationMs        Int?     @map("duration_ms")
   attemptNumber     Int      @default(1) @map("attempt_number")
   solutionRevealed  Boolean  @default(false) @map("solution_revealed")
+  misconceptionCode String?  @map("misconception_code") @db.VarChar(64)
 
   user            User                @relation(fields: [userId], references: [id], onDelete: Restrict)
   questionVersion QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
