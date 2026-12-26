@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { createCourseRequestSchema } from '@sopiskill/shared'
 import { navigateTo } from '../../shared/navigation'
+import { BackLink } from '../../shared/ui/primitives'
 import { createDraft } from './api'
 
 export function DraftCourse() {
@@ -28,7 +29,7 @@ export function DraftCourse() {
     }
   }
 
-  return <section className="preview-form-page preview-stack"><a href="/">‹ Khóa học của bạn</a><h1>Tạo bản nháp</h1>
+  return <section className="preview-form-page preview-stack"><BackLink href="/" label="Khóa học của bạn" /><h1>Tạo bản nháp</h1>
     <form className="card preview-stack" onSubmit={submit}>
       <label className="field">Tên khóa học<input className="input" required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} /></label>
       <label className="field">Mô tả (tùy chọn)<textarea className="input" rows={4} maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} /></label>

@@ -303,6 +303,10 @@ SQL
   fi
 
   cat <<'SQL'
+-- Drop heavy secondary indexes during bulk load so 1M-row insert avoids random HNSW I/O thrashing
+DROP INDEX IF EXISTS source_chunks_embedding_hnsw_idx;
+DROP INDEX IF EXISTS source_chunks_tsv_gin_idx;
+
 INSERT INTO sources (id, owner_id, title, source_type, object_key, sha256, byte_size, status, is_public, brief_json, error_code, created_at, updated_at)
 SELECT id, owner_id, title, source_type, object_key, sha256, byte_size, status, is_public, brief_json, error_code, created_at, updated_at
 FROM tmp_sources
@@ -337,6 +341,12 @@ ON CONFLICT (source_id, figure_key) DO UPDATE SET
   object_key = EXCLUDED.object_key,
   width = EXCLUDED.width,
   height = EXCLUDED.height;
+
+SET LOCAL maintenance_work_mem = '1GB';
+-- Keep parallel maintenance workers at 0 so Docker's default 64MB /dev/shm is never exceeded
+SET LOCAL max_parallel_maintenance_workers = 0;
+CREATE INDEX source_chunks_tsv_gin_idx ON source_chunks USING gin (tsv);
+CREATE INDEX source_chunks_embedding_hnsw_idx ON source_chunks USING hnsw (embedding vector_cosine_ops);
 
 COMMIT;
 ANALYZE sources;

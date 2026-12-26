@@ -15,7 +15,7 @@ import { AdaptiveRecommendationPanel } from '../learning/AdaptiveOverview'
 import { loadCourseAdaptiveOverview } from '../learning/api'
 import { loadMeStats, type WeekActivityDayDTO } from '../profile/api'
 import { listCourses, loadCourse } from './api'
-import { Progress } from '../../shared/ui/primitives'
+import { BackLink, Progress } from '../../shared/ui/primitives'
 import { CourseReview } from './CourseReview'
 import { CourseData } from './CourseData'
 import { clearProposalCache } from './proposalStorage'
@@ -282,56 +282,61 @@ export function CoursePath({ courseId }: { courseId: string }) {
   const [deleting, setDeleting] = useState(false)
   const [retrying, setRetrying] = useState(false)
   return <article className="course-page preview-stack">
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-      <a href="/">‹ Khóa học của bạn</a>
-      <div style={{ display: 'flex', gap: '8px' }}>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={retrying}
-          onClick={async () => {
-            setRetrying(true)
-            try {
-              const accepted = await retryGeneration(courseId)
-              sessionStorage.setItem('sopiskill.generation.job.' + courseId, accepted.jobId)
-              window.location.href = '/new/generating/' + encodeURIComponent(accepted.jobId)
-            } catch {
-              setRetrying(false)
-            }
+    <CourseData key={revision} id={courseId} load={loadCourse} missing="Không tìm thấy khóa học">{({ course, lessons }) => {
+      const canRetry = course.status === 'failed' || course.status === 'generating'
+      return <>
+        <div className="preview-row">
+          <BackLink href="/" label="Khóa học của bạn" />
+          <div className="preview-chips">
+            {canRetry && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={retrying}
+                onClick={async () => {
+                  setRetrying(true)
+                  try {
+                    const accepted = await retryGeneration(courseId)
+                    sessionStorage.setItem('sopiskill.generation.job.' + courseId, accepted.jobId)
+                    window.location.href = '/new/generating/' + encodeURIComponent(accepted.jobId)
+                  } catch {
+                    setRetrying(false)
+                  }
+                }}
+              >
+                {retrying ? 'Đang tạo lại…' : 'Tạo lại khóa học'}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={deleting}
+              onClick={async () => {
+                setDeleting(true)
+                try {
+                  await deleteCourse(courseId)
+                  window.location.href = '/'
+                } catch {
+                  setDeleting(false)
+                }
+              }}
+            >
+              {deleting ? 'Đang xóa…' : 'Xóa khóa học'}
+            </button>
+          </div>
+        </div>
+        <CoursePathBody
+          key={`${course.id}-${revision}`}
+          initialCourse={course}
+          initialLessons={lessons}
+          jobId={jobId}
+          approvalSnapshot={approvalSnapshot}
+          onApproved={result => {
+            setApprovalSnapshot(result)
+            setRevision(value => value + 1)
           }}
-        >
-          {retrying ? 'Đang tạo lại...' : 'Tạo lại khóa học'}
-        </button>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={deleting}
-          onClick={async () => {
-            setDeleting(true)
-            try {
-              await deleteCourse(courseId)
-              window.location.href = '/'
-            } catch {
-              setDeleting(false)
-            }
-          }}
-        >
-          {deleting ? 'Đang xóa...' : 'Xóa khóa học'}
-        </button>
-      </div>
-    </div>
-    <CourseData key={revision} id={courseId} load={loadCourse} missing="Không tìm thấy khóa học">{({ course, lessons }) => (
-      <CoursePathBody
-        key={`${course.id}-${revision}`}
-        initialCourse={course}
-        initialLessons={lessons}
-        jobId={jobId}
-        approvalSnapshot={approvalSnapshot}
-        onApproved={result => {
-          setApprovalSnapshot(result)
-          setRevision(value => value + 1)
-        }}
-      />
-    )}</CourseData>
+        />
+      </>
+    }}</CourseData>
   </article>
 }

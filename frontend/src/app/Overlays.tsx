@@ -21,6 +21,7 @@ import {
   type TutorVisualDTO,
 } from '../features/tutor/api'
 import { ApiError } from '../shared/api/client'
+import { DiagramVisualSvg } from '../shared/ui/DiagramVisualSvg'
 import { FunctionPlotSvg } from '../shared/ui/FunctionPlotSvg'
 import { Dialog } from '../shared/ui/primitives'
 import { MathText } from '../shared/ui/MathText'
@@ -35,10 +36,71 @@ const titles: Record<Overlay, string> = {
   avatar: 'Đổi ảnh đại diện',
 }
 
-const QUICK_PROMPTS = [
-  'Gợi ý bước đầu cho phần đang học',
-  'Giải thích khái niệm chính trong 30 giây',
-]
+function buildDynamicSuggestions({
+  hasLesson,
+  hasQuestion,
+  courseTitle,
+  messages,
+}: {
+  hasLesson: boolean
+  hasQuestion: boolean
+  courseTitle?: string
+  messages: TutorMessageDTO[]
+}): string[] {
+  const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant')
+
+  if (lastAssistant) {
+    if (lastAssistant.kind === 'hint') {
+      return [
+        'Cho mình thêm 1 gợi ý nhỏ hơn nữa',
+        'Kiểm tra lại hướng suy luận của mình',
+        'Vẽ sơ đồ minh họa mối liên hệ ở đây',
+      ]
+    }
+    if (lastAssistant.visualsJson && lastAssistant.visualsJson.length > 0) {
+      return [
+        'Giải thích từng bước dựa trên hình/đồ thị vừa vẽ',
+        'Đặt cho mình 1 câu hỏi kiểm tra nhanh',
+        'Cho thêm 1 ví dụ thực tế tương tự',
+      ]
+    }
+    return [
+      'Vẽ sơ đồ hoặc đồ thị minh họa phần này',
+      'Cho mình 1 ví dụ ngắn dễ hiểu hơn',
+      'Đặt 1 câu hỏi nhỏ để mình tự kiểm tra',
+    ]
+  }
+
+  if (hasQuestion) {
+    return [
+      'Gợi ý hướng làm câu hỏi này mà chưa lộ đáp án',
+      'Điểm dễ nhầm nhất của câu này là gì?',
+      'Cho mình ví dụ tương tự đơn giản hơn',
+    ]
+  }
+
+  if (hasLesson) {
+    return [
+      'Gợi ý bước đầu cho phần đang học',
+      'Giải thích khái niệm chính trong 30 giây',
+      'Vẽ sơ đồ tóm tắt luồng kiến thức bài này',
+    ]
+  }
+
+  if (courseTitle) {
+    return [
+      `Tóm tắt trọng tâm cần nắm của «${courseTitle.slice(0, 42)}»`,
+      'Giải thích khái niệm chính trong 30 giây',
+      'Gợi ý kỹ năng nên ôn trước',
+    ]
+  }
+
+  return [
+    'Gợi ý bước đầu cho phần đang học',
+    'Giải thích khái niệm chính trong 30 giây',
+    'Vẽ sơ đồ tóm tắt khái niệm cốt lõi',
+  ]
+}
 
 type CoursesState = {
   loaded: boolean
@@ -69,13 +131,7 @@ function TutorVisualItem({ visual }: { visual: TutorVisualDTO }) {
       </div>
     )
   }
-  return (
-    <div className="preview-takeaway preview-stack">
-      <strong>{visual.title}</strong>
-      <pre className="course-copy">{visual.content}</pre>
-      {visual.caption && <p className="caption muted">{visual.caption}</p>}
-    </div>
-  )
+  return <DiagramVisualSvg visual={visual} />
 }
 
 function Tutor({ global, context }: { global: boolean; context?: TutorContext }) {
@@ -179,6 +235,13 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
   const activeSession = sessionState.requestKey === requestKey ? sessionState.session : null
   const activeMessages = sessionState.requestKey === requestKey ? sessionState.messages : []
   const sessionError = sessionState.requestKey === requestKey ? sessionState.error : null
+  const selectedCourseTitle = coursesState.items.find(item => item.id === activeCourseId)?.title
+  const dynamicSuggestions = buildDynamicSuggestions({
+    hasLesson: Boolean(activeLessonId),
+    hasQuestion: Boolean(activeQuestionVersionId),
+    courseTitle: selectedCourseTitle,
+    messages: activeMessages,
+  })
 
   function handleDraftChange(nextValue: string) {
     setDraft(nextValue)
@@ -407,8 +470,8 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
             <p className="card card-wrong" role="alert">{sendError}</p>
           )}
 
-          <div className="preview-chips">
-            {QUICK_PROMPTS.map(prompt => (
+          <div className="preview-chips" aria-label="Gợi ý câu hỏi nhanh">
+            {dynamicSuggestions.map(prompt => (
               <button
                 key={prompt}
                 type="button"
