@@ -12,3 +12,7 @@ coverage/
 .DS_Store
 .vscode/
 dist/
+
+# Open Library pack (download from Google Drive, do not commit)
+sopiskill-library-pack/
+sopiskill-library-pack*.tar.gz
