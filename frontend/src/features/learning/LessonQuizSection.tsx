@@ -194,6 +194,9 @@ export function LessonQuizSection({
               <div className="preview-chips">
                 <span className="eyebrow">Câu {index + 1} · v{question.versionNumber}</span>
                 <span className="pill">{QUESTION_TYPE_LABELS[question.type]}</span>
+                {effectiveAttemptNumber > 0 && (
+                  <span className="pill">Lần thử {Math.min(effectiveAttemptNumber, 2)}/2</span>
+                )}
               </div>
               <span className="caption muted">Key: {state.idempotencyKey.slice(0, 8)}…</span>
             </div>
@@ -380,24 +383,41 @@ export function LessonQuizSection({
             {state.result && (
               <div
                 role="status"
-                className={'card preview-stack ' + (state.result.isCorrect ? 'card-correct' : 'card-wrong')}
+                className={
+                  'card preview-stack ' +
+                  (state.result.isCorrect
+                    ? 'card-correct'
+                    : isFirstWrongHint
+                      ? 'quiz-hint-card'
+                      : 'card-wrong')
+                }
               >
                 <div className="preview-row">
                   <strong>
                     {state.result.isCorrect
                       ? 'Chính xác!'
                       : isFirstWrongHint
-                        ? 'Chưa chính xác (Lần thử 1/2 — Gợi ý)'
-                        : 'Chưa chính xác'}
+                        ? 'Gợi ý chẩn đoán (Lần thử 1/2)'
+                        : 'Chưa chính xác (Lần thử 2/2 — Đã mở đáp án)'}
                   </strong>
-                  <span className="pill">
-                    {state.result.skill.skillKey} · {state.result.skill.name}
-                  </span>
+                  <div className="preview-chips">
+                    {state.result.misconceptionCode && (
+                      <span className="badge badge-danger">{state.result.misconceptionCode}</span>
+                    )}
+                    <span className="pill">
+                      {state.result.skill.skillKey} · {state.result.skill.name}
+                    </span>
+                  </div>
                 </div>
                 <p>{state.result.feedback}</p>
                 {isFirstWrongHint && (
                   <p className="caption muted">
-                    Đáp án chuẩn được giữ kín ở lần thử đầu. Hãy thử lại lần 2 hoặc bấm «Hỏi Sopi về câu này» để được gợi mở từng bước.
+                    Đáp án chuẩn được giữ kín ở lần thử đầu. Hãy xem gợi ý trên rồi bấm «Thử lại (lần 2)» hoặc «Hỏi Sopi về câu này».
+                  </p>
+                )}
+                {!state.result.isCorrect && shouldRevealAnswer && (
+                  <p className="caption muted">
+                    Câu hỏi này đã được ghi nhận vào <a href="/review">Sổ lỗi sai</a> để bạn ôn lại theo lịch FSRS-6.
                   </p>
                 )}
                 {shouldRevealAnswer && answerLines.length === 1 && (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BackLink } from '../../shared/ui/primitives'
 import { listLessons, loadLesson } from '../courses/api'
 import { CourseData } from '../courses/CourseData'
 import { AdaptiveRecommendationPanel } from './AdaptiveOverview'
@@ -24,7 +25,7 @@ export function CourseLesson({
 
   return <article className="reading-column preview-stack">
     <CourseData id={lessonId} load={loadLesson} missing="Không tìm thấy bài học">{lesson => <>
-      <header className="preview-stack"><a href={'/course/' + lesson.courseId}>‹ Về lộ trình</a>
+      <header className="preview-stack"><BackLink href={'/course/' + lesson.courseId} label="Về lộ trình" />
         <p className="eyebrow">Bài {lesson.position}</p><h1 className="course-topic">{lesson.title}</h1>
       </header>
       {lesson.blocks

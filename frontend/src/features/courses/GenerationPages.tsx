@@ -4,14 +4,14 @@ import {
 } from '@sopiskill/shared'
 import { ApiError } from '../../shared/api/client'
 import { navigateTo } from '../../shared/navigation'
-import { Progress } from '../../shared/ui/primitives'
+import { BackLink, Progress } from '../../shared/ui/primitives'
 import { generateIdempotencyKey } from '../learning/api'
 import {
   clearSelectedSourceContext,
   readSelectedSourceContext,
   type SelectedSourceContext,
 } from '../resources/api'
-import { createDraft, getGenerationJob, startGeneration } from './api'
+import { createDraft, getGenerationJob, loadCourse, retryGeneration, startGeneration } from './api'
 import { saveProposalCache } from './proposalStorage'
 
 type PendingRequest = { courseId: string; key: string; input: GenerationRequest }
@@ -93,8 +93,12 @@ export function GenerationForm({ userId }: { userId: string }) {
     }
   }
 
-  return <section className="preview-form-page preview-stack"><a href="/">‹ Khóa học của bạn</a>
-    <h1>Tạo khóa học</h1>
+  return <section className="preview-form-page preview-stack">
+    <BackLink href="/" label="Khóa học của bạn" />
+    <div className="preview-row">
+      <h1>Tạo khóa học</h1>
+      <a className="btn btn-secondary btn-sm" href="/new/interview">Phỏng vấn nhanh</a>
+    </div>
     {selectedSource && (
       <div className="card preview-row" role="status">
         <div className="preview-stack">
@@ -129,22 +133,38 @@ export function GenerationForm({ userId }: { userId: string }) {
         <label className="field">Số bài học<input className="input" type="number" required min={1} max={20}
           value={count} onChange={e => setCount(e.target.value)} /></label>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="card card-wrong" role="alert">{error}</p>}
       <button className="btn btn-light" disabled={busy || !goal.trim()}>{busy ? 'Đang gửi…' : 'Tạo đề cương'}</button>
     </form>
-    <a href="/new/draft">Tạo bản nháp thủ công</a>
+    <div className="preview-chips">
+      <a className="btn btn-secondary btn-sm" href="/new/interview">Phỏng vấn cá nhân hóa lộ trình</a>
+      <a className="btn btn-secondary btn-sm" href="/new/draft">Tạo bản nháp thủ công</a>
+    </div>
   </section>
 }
 
-const jobLabels = {
-  queued: 'Đang chờ xử lý', running: 'Đang lập đề cương (Proposal & KC Graph)', succeeded: 'Đã tạo đề cương',
-  failed: 'Tạo khóa học thất bại', cancelled: 'Yêu cầu đã bị hủy',
+const jobLabels: Record<GenerationJobPublicDTO['status'], string> = {
+  queued: 'Đang chờ xử lý',
+  running: 'Đang lập đề cương (Proposal & KC Graph)',
+  succeeded: 'Đã tạo đề cương',
+  failed: 'Tạo khóa học thất bại',
+  cancelled: 'Yêu cầu đã bị hủy',
 }
+
+const GENERATION_STAGES = [
+  { key: 'queued', label: 'Tiếp nhận yêu cầu & chuẩn bị ngữ cảnh' },
+  { key: 'running', label: 'Xây dựng đồ thị kỹ năng (KC) và đề cương bài học' },
+  { key: 'succeeded', label: 'Hoàn tất đề cương sẵn sàng phê duyệt' },
+] as const
 
 export function GenerationJob({ jobId }: { jobId: string }) {
   const [job, setJob] = useState<GenerationJobPublicDTO>()
+  const [courseStatus, setCourseStatus] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [recreating, setRecreating] = useState(false)
+  const [recreateError, setRecreateError] = useState('')
+
   useEffect(() => {
     let active = true
     let timer: ReturnType<typeof setTimeout>
@@ -156,7 +176,13 @@ export function GenerationJob({ jobId }: { jobId: string }) {
         if (next.proposal) {
           saveProposalCache(next.courseId, next.proposal)
         }
+        if (next.status === 'failed' || next.status === 'cancelled') {
+          loadCourse(next.courseId)
+            .then(({ course }) => { if (active) setCourseStatus(course.status) })
+            .catch(() => { /* Keep null if course status cannot be fetched */ })
+        }
         if (next.status === 'succeeded') {
+          setCourseStatus('ready')
           navigateTo('/course/' + next.courseId, { replace: true })
         } else if (next.status === 'queued' || next.status === 'running') {
           timer = setTimeout(poll, 1500)
@@ -169,20 +195,101 @@ export function GenerationJob({ jobId }: { jobId: string }) {
     return () => { active = false; clearTimeout(timer) }
   }, [jobId, retry])
 
+  const isRunning = !job || job.status === 'queued' || job.status === 'running'
   const terminalError = job?.status === 'failed' || job?.status === 'cancelled'
+  const isCourseReady = job?.status === 'succeeded' || courseStatus === 'ready'
+  const showRecreateButton = Boolean(job && terminalError && !isCourseReady)
+  const displayProgress = job?.progress != null
+    ? (isRunning ? Math.max(job.progress, 8) : job.progress)
+    : 12
+  const activeStageIndex = !job || job.status === 'queued'
+    ? 0
+    : job.status === 'running'
+      ? 1
+      : job.status === 'succeeded'
+        ? 2
+        : 1
+
+  async function handleRecreate() {
+    if (!job || recreating || isCourseReady) return
+    setRecreating(true)
+    setRecreateError('')
+    try {
+      const accepted = await retryGeneration(job.courseId)
+      sessionStorage.setItem('sopiskill.generation.job.' + job.courseId, accepted.jobId)
+      navigateTo('/new/generating/' + encodeURIComponent(accepted.jobId), { replace: true })
+    } catch (err) {
+      setRecreateError(err instanceof ApiError ? err.message : 'Chưa tạo lại được khóa học. Vui lòng thử lại.')
+      setRecreating(false)
+    }
+  }
+
   return <section className="preview-form-page preview-stack">
-    <a href="/">‹ Khóa học của bạn</a><h1>Tiến độ tạo khóa học</h1>
+    <BackLink href="/" label="Khóa học của bạn" />
+    <h1>Tiến độ tạo khóa học</h1>
     <div className="card preview-stack">
-      <strong role={terminalError ? 'alert' : 'status'}>{job ? jobLabels[job.status] : 'Đang đọc trạng thái…'}</strong>
-      {job?.progress != null && <><Progress value={job.progress} label="Tiến độ tạo khóa học" /><span>{job.progress}%</span></>}
+      <div className="preview-row">
+        <strong role={terminalError ? 'alert' : 'status'}>
+          {job ? jobLabels[job.status] : 'Đang đọc trạng thái…'}
+        </strong>
+        {job?.progress != null && <span className="pill">{job.progress}%</span>}
+      </div>
+
+      <Progress value={displayProgress} label="Tiến độ tạo khóa học" animated={isRunning} />
+
+      <ul className="generation-stages" aria-label="Các bước xử lý">
+        {GENERATION_STAGES.map((stage, idx) => {
+          const done = !terminalError && (job?.status === 'succeeded' || idx < activeStageIndex)
+          const active = isRunning && idx === activeStageIndex
+          return (
+            <li
+              key={stage.key}
+              className={'generation-stage' + (done ? ' is-done' : active ? ' is-active' : '')}
+            >
+              <span aria-hidden="true">{done ? '✓' : active ? '●' : '○'}</span>
+              <span>{stage.label}</span>
+            </li>
+          )
+        })}
+      </ul>
+
       {job?.proposal && (
         <div className="preview-takeaway">
           <strong>Đã có bản đề cương sơ bộ</strong>
           <p>{job.proposal.lessons.length} bài học · {job.proposal.skills.length} kỹ năng (KC). Bạn sẽ xem và duyệt trước khi hệ thống sinh chi tiết bài.</p>
         </div>
       )}
-      {terminalError && <a href="/new">Tạo yêu cầu mới</a>}
-      {error && <><p role="alert">{error}</p><button className="btn btn-secondary" onClick={() => { setError(''); setRetry(retry + 1) }}>Thử lại</button></>}
+
+      {recreateError && <p className="card card-wrong" role="alert">{recreateError}</p>}
+
+      {showRecreateButton && (
+        <div className="preview-chips">
+          <button
+            type="button"
+            className="btn btn-light"
+            disabled={recreating}
+            onClick={() => { void handleRecreate() }}
+          >
+            {recreating ? 'Đang tạo lại…' : 'Tạo lại'}
+          </button>
+          <a className="btn btn-secondary" href="/new">Tạo yêu cầu mới</a>
+        </div>
+      )}
+
+      {error && (
+        <div className="preview-stack">
+          <p className="card card-wrong" role="alert">{error}</p>
+          <div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => { setError(''); setRetry(retry + 1) }}
+            >
+              Thử lại
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   </section>
 }
