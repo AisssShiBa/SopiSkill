@@ -155,6 +155,22 @@ export const submitAttemptResultSchema = z.strictObject({
 export const questionListResponseSchema = dataResponseSchema(z.array(questionPublicSchema));
 export const submitAttemptResponseSchema = dataResponseSchema(submitAttemptResultSchema);
 
+export const shortAnswerGradeSchema = z.strictObject({
+  id: uuidSchema,
+  attemptId: uuidSchema,
+  grader: z.enum(["rule", "system1", "llm", "cascade"]),
+  calibratedScore: z.number().min(0).max(1).nullable(),
+  sensorConfidence: z.number().min(0).max(1).nullable(),
+  contradictionProb: z.number().min(0).max(1).nullable(),
+  misconceptionCode: z.string().min(1).max(64).nullable(),
+  keyPointChecks: z.array(z.strictObject({
+    label: z.string().min(1),
+    matched: z.boolean(),
+  })),
+  escalatedToLlm: z.boolean(),
+  createdAt: utcTimestampSchema,
+});
+
 // Không có answerKey, correctOptionId, isCorrect trong QuestionPublicDTO.
 // Không có userId, hintsUsed, isCorrect trong SubmitAttemptRequest.
 export type QuestionPublicDTO = z.infer<typeof questionPublicSchema>;
