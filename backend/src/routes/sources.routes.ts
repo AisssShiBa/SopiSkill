@@ -170,25 +170,49 @@ sourcesRouter.post("/sources/:sourceId/ingest", requireAuth, async (req, res, ne
 
                 let briefJson = source.briefJson;
                 if (extractedText) {
-                    // 1. Ưu tiên tách theo tiêu đề Chương / Chapter / Phần / Bài
+                    // 1. Ưu tiên tách theo tiêu đề Chương / Chapter / Phần / Bài hoặc Markdown/số mục
                     let chunks = extractedText
                         .split(/(?=(?:^|\n)\s*(?:Chương|Chapter|Phần|Bài|CHƯƠNG|CHAPTER)\s+\d+[^\n]*)/)
                         .map((s) => s.trim())
                         .filter((s) => s.length > 0);
 
-                    // 2. Nếu file không có tiêu đề chương rõ ràng, tách theo ranh giới câu (~1500 ký tự)
+                    if (chunks.length <= 1) {
+                        chunks = extractedText
+                            .split(/(?=(?:^|\n)\s*(?:#{1,3}\s+\S|[IVXLCDM]+\.\s+\S|\d+\.\d*\s+[A-ZÀ-Ỹ]))/)
+                            .map((s) => s.trim())
+                            .filter((s) => s.length > 0);
+                    }
+
+                    // 2. Semantic fallback: gộp theo ranh giới đoạn văn (\n\n) tối đa ~1500 ký tự, chỉ cắt theo câu nếu 1 đoạn quá dài
                     if (chunks.length <= 1 && extractedText.length > 1500) {
+                        const paragraphs = extractedText.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
                         chunks = [];
-                        let cursor = 0;
-                        while (cursor < extractedText.length) {
-                            let end = Math.min(cursor + 1500, extractedText.length);
-                            if (end < extractedText.length) {
-                                const dot = extractedText.lastIndexOf(". ", end);
-                                if (dot > cursor + 600) end = dot + 1;
+                        let current = "";
+                        for (const para of paragraphs) {
+                            if (current && current.length + para.length + 2 > 1500) {
+                                chunks.push(current);
+                                current = "";
                             }
-                            chunks.push(extractedText.slice(cursor, end).trim());
-                            cursor = end;
+                            if (para.length > 1500) {
+                                if (current) {
+                                    chunks.push(current);
+                                    current = "";
+                                }
+                                let cursor = 0;
+                                while (cursor < para.length) {
+                                    let end = Math.min(cursor + 1500, para.length);
+                                    if (end < para.length) {
+                                        const dot = para.lastIndexOf(". ", end);
+                                        if (dot > cursor + 600) end = dot + 1;
+                                    }
+                                    chunks.push(para.slice(cursor, end).trim());
+                                    cursor = end;
+                                }
+                            } else {
+                                current = current ? `${current}\n\n${para}` : para;
+                            }
                         }
+                        if (current) chunks.push(current);
                     }
 
                     await prisma.sourceChunk.deleteMany({ where: { sourceId: source.id } });
