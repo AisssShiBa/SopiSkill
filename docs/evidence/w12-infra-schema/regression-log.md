@@ -1,0 +1,70 @@
+# W12-INFRA-SCHEMA – Regression Log
+
+| Thuộc tính | Giá trị |
+|---|---|
+| Branch | `nguyen` |
+| Ngày giờ chạy | 2026-12-26 |
+| DB test | `sopiskill_test` |
+| DB dev | `sopiskill_dev` |
+
+## Lệnh và kết quả
+
+| Lệnh | Kết quả |
+|---|---|
+| `git fetch origin` | PASS |
+| `git merge origin/main` vào `nguyen` | PASS, fast-forward |
+| `docker compose config --quiet` | PASS |
+| `docker compose up -d` | NOT_RUN hoàn chỉnh do registry pull MinIO bị từ chối |
+| `docker compose up -d postgres redis` | PASS |
+| `docker compose ps` | postgres và redis đang chạy |
+| `docker compose exec -T redis redis-cli ping` | PASS, `PONG` |
+| MinIO live probe | NOT_RUN do image `minio/minio:latest` pull bị access denied |
+| `npx prisma generate` | PASS |
+| `prisma migrate deploy` test | PASS, migration đầu và migration thứ hai |
+| `prisma migrate deploy` dev | PASS, migration đầu và migration thứ hai |
+| `seed-demo` hai lần | PASS/PASS trên `sopiskill_test` |
+| `prisma migrate diff` test/dev | NOT_EMPTY chỉ do HNSW/GIN/tsvector đã biết |
+| `npm run typecheck -w @sopiskill/shared` | PASS |
+| `npm run typecheck -w @sopiskill/db` | PASS |
+| `npm run typecheck -w backend` | PASS |
+| `npm test -w @sopiskill/shared` | PASS 71/71 |
+| `npm test -w backend -- --no-file-parallelism` | FAIL: 235 pass, 1 fail, 70 todo, 46 file pass, 1 file fail, 8 file skip |
+| `npm run lint -w frontend` | PASS |
+| `npm run build -w frontend` | PASS |
+
+## Backend failure
+
+- File: `backend/tests/security-route-matrix.test.ts`
+- Test: `every real app route belongs to exactly publicRoutes or protectedRoutes`
+- Lỗi: missing protected route `POST /api/v1/courses/not-a-uuid/retry`
+- Hành động: dừng, không sửa production hoặc test để ép xanh.
+
+## Baseline hồi quy
+
+- Baseline W11 trên `origin/main` trước W12: shared 66/66; backend 222 pass, 58 todo, 44 file pass, 7 file skip.
+- W12 hiện tại: shared 71/71; backend 235 pass, 70 todo, 46 file pass, 1 file fail, 8 file skip.
+- Shared tăng 5 test đúng contract W12.
+- Backend hiện tại thêm 11 test pass W12 và 12 route todo; suite vẫn có 1 production inventory fail.
+
+## Migration và schema diff
+
+- Migration 1: `20261226100000_add_course_interviews`
+- Migration 2: `20261226103000_add_short_answer_grades`
+- Test/dev deploy thành công.
+- `prisma migrate diff` còn:
+  - bỏ HNSW index `source_chunks_embedding_hnsw_idx`;
+  - bỏ GIN index `source_chunks_tsv_gin_idx`;
+  - lệch generated `tsvector` đã biết.
+- Không phát hiện drift mới từ hai migration W12 sau khi sửa default `updated_at`.
+- Không chạy `prisma migrate dev`, không chạy `db push`, không chạy `migrate reset`.
+
+## Thử nghiệm đỏ tạm
+
+- Shared strictObject: bỏ `strictObject` ở interview start, suite đỏ 1 test vì field thừa được parse; hoàn tác và chạy lại xanh 71/71.
+- DB interview ownership: đổi filter owner A sang owner B, test cô lập đỏ; hoàn tác và chạy lại targeted suite xanh 11 pass.
+
+## Quét an toàn
+
+- Không ghi giá trị JWT, mật khẩu thật, cookie, LLM key, private key hoặc `DATABASE_URL` đầy đủ.
+- Kết quả quét chỉ có tên trường hợp lệ: `passwordHash`, `tokenHash`, và fixture `"passwordHash": "fixture"` trong test.
+- Không phát hiện secret value thực trong diff W12.
