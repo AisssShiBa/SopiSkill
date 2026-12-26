@@ -13,6 +13,7 @@ import { lessonRouter } from "./routes/lesson.routes.js";
 import { tutorRouter } from "./routes/tutor.routes.js";
 import { meRouter } from "./routes/me.routes.js";
 import { reviewRouter } from "./routes/review.routes.js";
+import { sourcesRouter } from "./routes/sources.routes.js";
 
 export const app = express();
 
@@ -40,6 +41,7 @@ app.use("/api/v1/questions", quizAttemptRouter);
 app.use("/api/v1", tutorRouter);
 app.use("/api/v1", meRouter);
 app.use("/api/v1", reviewRouter);
+app.use("/api/v1", sourcesRouter);
 
 // Standardized 404 & error responses
 app.use(notFoundHandler);

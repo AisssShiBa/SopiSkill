@@ -1,5 +1,7 @@
 import { Router } from "express";
+import { patchLearnerMemoryRequestSchema, uuidSchema } from "@sopiskill/shared";
 import { requireAuth } from "../middlewares/auth.middleware.js";
+import { AppError, formatZodIssues } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 
 export const meRouter = Router();
@@ -162,5 +164,96 @@ meRouter.get("/notifications", requireAuth, async (req, res, next) => {
 meRouter.post("/notifications/read-all", requireAuth, async (req, res) => {
     readAllWatermark.set(req.auth!.userId, Date.now());
     res.status(204).send();
+});
+
+meRouter.get("/me/memories", requireAuth, async (req, res, next) => {
+    try {
+        const userId = req.auth!.userId;
+        const notes = await prisma.learnerMemoryNote.findMany({
+            where: { userId },
+            orderBy: { updatedAt: "desc" },
+        });
+        res.status(200).json({
+            data: notes.map((n) => ({
+                id: n.id,
+                courseId: n.courseId,
+                layer: n.layer,
+                origin: n.origin,
+                content: n.content,
+                confidence: n.confidence,
+                enabled: n.enabled,
+                userLocked: n.userLocked,
+                createdAt: n.createdAt.toISOString(),
+                updatedAt: n.updatedAt.toISOString(),
+            })),
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+meRouter.patch("/me/memories/:id", requireAuth, async (req, res, next) => {
+    try {
+        const idParsed = uuidSchema.safeParse(req.params.id);
+        if (!idParsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid memory id");
+        }
+        const bodyParsed = patchLearnerMemoryRequestSchema.safeParse(req.body);
+        if (!bodyParsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid memory patch", formatZodIssues(bodyParsed.error.issues));
+        }
+        const userId = req.auth!.userId;
+        const existing = await prisma.learnerMemoryNote.findFirst({
+            where: { id: idParsed.data, userId },
+        });
+        if (!existing) {
+            throw new AppError(404, "MEMORY_NOT_FOUND", "Không tìm thấy ghi chú trí nhớ");
+        }
+        const updated = await prisma.learnerMemoryNote.update({
+            where: { id: existing.id },
+            data: {
+                ...(bodyParsed.data.enabled !== undefined ? { enabled: bodyParsed.data.enabled } : {}),
+                ...(bodyParsed.data.userLocked !== undefined ? { userLocked: bodyParsed.data.userLocked } : {}),
+                ...(bodyParsed.data.content !== undefined
+                    ? { content: bodyParsed.data.content, origin: "user_edited" }
+                    : {}),
+            },
+        });
+        res.status(200).json({
+            data: {
+                id: updated.id,
+                courseId: updated.courseId,
+                layer: updated.layer,
+                origin: updated.origin,
+                content: updated.content,
+                confidence: updated.confidence,
+                enabled: updated.enabled,
+                userLocked: updated.userLocked,
+                createdAt: updated.createdAt.toISOString(),
+                updatedAt: updated.updatedAt.toISOString(),
+            },
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+meRouter.delete("/me/memories/:id", requireAuth, async (req, res, next) => {
+    try {
+        const idParsed = uuidSchema.safeParse(req.params.id);
+        if (!idParsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid memory id");
+        }
+        const userId = req.auth!.userId;
+        const deleted = await prisma.learnerMemoryNote.deleteMany({
+            where: { id: idParsed.data, userId },
+        });
+        if (deleted.count === 0) {
+            throw new AppError(404, "MEMORY_NOT_FOUND", "Không tìm thấy ghi chú trí nhớ");
+        }
+        res.status(204).send();
+    } catch (err) {
+        next(err);
+    }
 });
 
