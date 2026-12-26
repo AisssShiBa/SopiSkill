@@ -76,43 +76,29 @@ Không sửa production/test để ép suite xanh.
 
 ## 6. Hạ tầng
 
+- Image đã chốt: `quay.io/minio/aistor/minio:RELEASE.2026-09-19T17-05-25Z`.
 - `docker compose config --quiet`: PASS.
-- postgres + redis: chạy.
-- Redis: `PONG`.
-- MinIO: NOT_RUN do pull `minio/minio:latest` bị Docker registry access denied.
-- Sau Docker Desktop mở, retry `docker compose pull` vẫn bị từ chối riêng với image `minio/minio:latest`.
-- Retry 2: `minio/minio:latest` và tag RELEASE cụ thể đều `pull access denied`; `quay.io/minio/minio:latest` trả `401 Unauthorized`.
-- Cache cục bộ có ba tag `finvault-acceptance-*-minio:latest`. Override tạm ngoài repo cho MinIO live `HTTP/1.1 200 OK`, nhưng Docker healthcheck không chuyển `healthy` vì cache không có `curl` (`/bin/sh: curl: not found`).
-- Sau khi Nguyên chạy `docker login`, retry `latest` và tag RELEASE vẫn bị từ chối: repository `minio/minio` không tồn tại/không truy cập được.
-- Chạy cache `finvault-acceptance-540a05ee05be-minio:latest` bằng override tạm có `wget` healthcheck: container chuyển `healthy` và live probe trả `HTTP/1.1 200 OK`.
-- Kết luận MinIO: chưa tích tiêu chí compose gốc. Đây là live server thử nghiệm bằng cache, không phải pull/health hợp lệ qua image repository chính thức.
-- Đã thêm MinIO live healthcheck bằng `curl -f http://localhost:9000/minio/health/live`.
-- Không sửa `compose.yaml`; mọi thay đổi image chỉ là đề xuất và cần Đạt duyệt.
+- `docker compose pull`: PASS.
+- `docker compose up -d`: PASS.
+- `docker compose ps`: postgres `healthy`, redis `healthy`, minio `healthy`.
+- `docker compose exec -T redis redis-cli ping`: `PONG`.
+- `curl.exe -f -i http://127.0.0.1:9000/minio/health/live`: `HTTP/1.1 200 OK`.
+- Image không có wget, có `/usr/bin/curl`; healthcheck cuối dùng curl.
+- `docker compose logs --tail=50 minio`: AIStor khởi động thành công nhưng cảnh báo không có license hợp lệ, đang offline và tất cả S3 operations bị từ chối. Healthcheck pass không có nghĩa là S3 API đã được cấp phép.
+- Cảnh báo nhóm: chạy `docker compose pull && docker compose up -d minio` sau khi merge.
+- AIStor chỉ dùng dev, không dùng production; lưu ý AGPL-3.0 và telemetry mặc định. Không dùng image community cũ từ mirror; CVE-2026-40344 chỉ liên quan bản community cũ theo thông tin nhóm cung cấp.
+- Lịch sử: `minio/minio` Docker Hub không pull được sau login; `quay.io/minio/minio` trả 401. Cache thử nghiệm trước đó đã được thay bằng image AIStor trên compose gốc.
 
-Đề xuất một dòng nếu một registry chính thức được xác nhận có tag cụ thể:
+MinIO hiện đã healthy bằng compose gốc; đạt tiêu chí 1 về pull/start/health. Muốn sử dụng S3 operations cần license hợp lệ được cấp ngoài repo và cấu hình theo quy trình nhóm; không commit license hoặc secret.
 
-```yaml
-image: quay.io/minio/minio:<tag>
-```
-
-Hoặc Nguyên tự xác thực Docker Hub:
-
-```powershell
-docker login
-docker pull minio/minio:latest
-docker compose up -d
-docker compose ps
-```
-
-Nguyên cũng có thể nhờ Đạt chạy `docker compose up -d` và gửi `docker compose ps`; máy Đạt dùng cùng `compose.yaml`.
-- Không chạy `docker compose down -v`.
-- Khi registry phục hồi:
+Không chạy `docker compose down -v`. Các lệnh kiểm tra lại:
 
 ```powershell
 docker compose pull
-docker compose up -d
+docker compose up -d minio
 docker compose ps
 docker compose exec -T redis redis-cli ping
+curl.exe -f -i http://127.0.0.1:9000/minio/health/live
 ```
 
 ## 7. Cần Đạt và Hữu biết

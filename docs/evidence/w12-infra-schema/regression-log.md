@@ -63,6 +63,24 @@ Không thay `compose.yaml`. File override tạm đã được xóa. Container Mi
 
 Đăng nhập không thay đổi kết luận: Docker Hub không cung cấp repository `minio/minio` khả dụng cho máy này. MinIO được xác nhận live và healthy chỉ bằng cache cục bộ qua file override tạm, không bằng image `minio/minio:latest` trong `compose.yaml`.
 
+## MinIO image chốt
+
+Đã áp dụng quyết định của nhóm: đổi image thành `quay.io/minio/aistor/minio:RELEASE.2026-09-19T17-05-25Z`. Image không có `wget`; `docker compose exec -T minio sh -c 'command -v wget; command -v curl'` xác nhận có `/usr/bin/curl`, nên healthcheck dùng `curl`.
+
+| Lệnh | Kết quả |
+|---|---|
+| `docker compose config --quiet` | PASS, không có output |
+| `docker compose pull` | PASS; AIStor ghim đúng tag đã pull |
+| `docker compose up -d` | PASS; postgres, redis, minio chạy |
+| `docker compose ps` | PASS; postgres `healthy`, redis `healthy`, minio `healthy` |
+| `docker compose exec -T redis redis-cli ping` | PASS: `PONG` |
+| `curl.exe -f -i http://127.0.0.1:9000/minio/health/live` | PASS: `HTTP/1.1 200 OK`, server `MinIO AIStor` |
+| `docker compose logs --tail=50 minio` | Server khởi động và validate pool thành công; cảnh báo không có license hợp lệ, offline mode, mọi S3 operations bị từ chối |
+
+Compose gốc được dùng để pull/start/probe; override ngoài repo đã xóa. Healthcheck cuối dùng `curl -f http://localhost:9000/minio/health/live`.
+
+Lưu ý vận hành theo quyết định nhóm: AIStor chỉ dùng dev, không dùng production; xem xét AGPL-3.0 và telemetry mặc định trước khi triển khai. Image community cũ từ mirror không được dùng; CVE-2026-40344 chỉ liên quan bản community cũ theo thông tin nhóm cung cấp. Chưa có license trong môi trường này nên dù healthcheck pass, thao tác S3 không hoạt động cho tới khi có license hợp lệ.
+
 ## Backend failure
 
 - File: `backend/tests/security-route-matrix.test.ts`
