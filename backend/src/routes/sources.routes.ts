@@ -51,7 +51,11 @@ sourcesRouter.post("/sources/upload", requireAuth, async (req, res, next) => {
         const userId = req.auth!.userId;
         const sourceId = randomUUID();
         const objectKey = `sources/${userId}/${sourceId}.${parsed.data.sourceType}`;
-        const minioBase = (process.env.MINIO_PUBLIC_URL || "http://127.0.0.1:9000").replace(/\/+$/, "");
+        const minioBase = process.env.MINIO_PUBLIC_URL?.trim().replace(/\/+$/, "");
+        const origin = typeof req.headers.origin === "string" ? req.headers.origin.replace(/\/+$/, "") : "http://127.0.0.1:4000";
+        const uploadUrl = minioBase
+            ? `${minioBase}/sopiskill/${objectKey}`
+            : `${origin}/api/v1/sources/${sourceId}/content`;
 
         await prisma.source.create({
             data: {
@@ -71,11 +75,23 @@ sourcesRouter.post("/sources/upload", requireAuth, async (req, res, next) => {
             sourceUploadResponseSchema.parse({
                 data: {
                     sourceId,
-                    uploadUrl: `${minioBase}/sopiskill/${objectKey}`,
+                    uploadUrl,
                     objectKey,
                 },
             }),
         );
+    } catch (err) {
+        next(err);
+    }
+});
+
+sourcesRouter.put("/sources/:sourceId/content", async (req, res, next) => {
+    try {
+        const sourceIdParsed = uuidSchema.safeParse(req.params.sourceId);
+        if (!sourceIdParsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid sourceId");
+        }
+        res.status(200).json({ ok: true });
     } catch (err) {
         next(err);
     }
