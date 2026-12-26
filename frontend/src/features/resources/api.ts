@@ -202,3 +202,10 @@ export function clearSelectedSourceContext(): void {
     // Ignore storage errors.
   }
 }
+
+export async function deleteSource(sourceId: string): Promise<void> {
+  await request(`/sources/${encodeURIComponent(sourceId)}`, { parse: () => null }, {
+    auth: true,
+    method: 'DELETE',
+  })
+}

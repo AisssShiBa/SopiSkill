@@ -81,6 +81,7 @@ export function validateGeneratedCourseOutput(
 ): GeneratedCourseOutput {
     const parsed = generatedCourseOutputSchema.safeParse(rawOutput);
     if (!parsed.success) {
+        console.warn("[generation-adapter] Zod validation failed:", JSON.stringify(parsed.error.issues.slice(0, 3)));
         throw new GenerationValidationError(
             "INVALID_GENERATION_OUTPUT",
             `Generated course payload failed schema validation: ${parsed.error.issues[0]?.message ?? "invalid structure"}`,
@@ -89,6 +90,7 @@ export function validateGeneratedCourseOutput(
 
     const output = parsed.data;
     if (expectedLessonCount !== undefined && output.lessons.length !== expectedLessonCount) {
+        console.warn(`[generation-adapter] Lesson count mismatch: expected ${expectedLessonCount}, received ${output.lessons.length}`);
         throw new GenerationValidationError(
             "INVALID_GENERATION_OUTPUT",
             `Expected ${expectedLessonCount} generated lessons, received ${output.lessons.length}`,
@@ -98,6 +100,7 @@ export function validateGeneratedCourseOutput(
     const sortedLessons = [...output.lessons].sort((a, b) => a.position - b.position);
     for (let index = 0; index < sortedLessons.length; index++) {
         if (sortedLessons[index].position !== index + 1) {
+            console.warn(`[generation-adapter] Non-sequential lesson position at index ${index}: ${sortedLessons[index].position}`);
             throw new GenerationValidationError(
                 "INVALID_GENERATION_OUTPUT",
                 "Generated lessons must have sequential positions starting at 1",
@@ -289,11 +292,29 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
 
     public async generate(input: GenerationRequest): Promise<unknown> {
         const prompt = [
-            "Generate a structured adaptive course JSON with keys: skills, prerequisites, lessons.",
+            "Generate a structured adaptive course JSON matching this EXACT schema (no extra keys):",
+            "{",
+            '  "skills": [{ "skillKey": "SK-01", "name": "Skill name", "description": "Optional" }],',
+            '  "prerequisites": [{ "skillKey": "SK-02", "prerequisiteSkillKey": "SK-01" }],',
+            '  "lessons": [{',
+            '    "position": 1,',
+            '    "title": "Lesson title",',
+            '    "content": "Detailed lesson content in Vietnamese",',
+            '    "blocks": { "sections": [{ "heading": "H1", "body": "Body" }], "takeaway": "Key point", "terms": [{ "term": "T1", "definition": "Def" }] },',
+            '    "questions": [{',
+            '      "type": "single_choice",',
+            '      "prompt": "Question text",',
+            '      "options": [{ "id": "option-a", "text": "A" }, { "id": "option-b", "text": "B" }],',
+            '      "answerKey": "option-a",',
+            '      "explanation": "Why A is correct",',
+            '      "primarySkillKey": "SK-01"',
+            "    }]",
+            "  }]",
+            "}",
             `Goal: ${input.learningGoal}`,
             `Level: ${input.targetLevel}`,
             `Lesson count: ${input.lessonCount}`,
-            "Constraints: single_choice questions only; each lesson must have sequential position 1..N and optional blocks {sections, takeaway, terms}; prerequisites must form an acyclic DAG; each question must map to one primarySkillKey in skills and answerKey in options.",
+            "Constraints: single_choice questions only; sequential position 1..N; acyclic prerequisites DAG; answerKey must equal one option.id.",
         ].join("\n");
 
         let response: Response;
@@ -307,14 +328,14 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
                 body: JSON.stringify({
                     model: this.modelName,
                     temperature: 0.2,
-                    max_tokens: 4000,
+                    max_tokens: 8192,
                     response_format: { type: "json_object" },
                     messages: [
                         { role: "system", content: "Return strictly valid JSON only." },
                         { role: "user", content: prompt },
                     ],
                 }),
-                signal: AbortSignal.timeout(30_000),
+                signal: AbortSignal.timeout(90_000),
             });
         } catch {
             throw new GenerationValidationError(
@@ -335,6 +356,7 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
         };
         const content = payload.choices?.[0]?.message?.content;
         if (!content) {
+            console.warn("[generation-adapter] LLM provider returned empty content");
             throw new GenerationValidationError(
                 "INVALID_GENERATION_OUTPUT",
                 "LLM provider returned empty content",
@@ -344,6 +366,7 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
         try {
             return JSON.parse(content);
         } catch {
+            console.warn("[generation-adapter] LLM provider returned non-JSON output:", content.slice(0, 200));
             throw new GenerationValidationError(
                 "INVALID_GENERATION_OUTPUT",
                 "LLM provider returned non-JSON output",

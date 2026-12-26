@@ -275,6 +275,14 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
         setStreamingDraft(null)
         setDraft('')
         setIdempotencyKey(generateIdempotencyKey())
+        // Đồng bộ lại từ DB để hiện câu trả lời đầy đủ nếu server đã lưu xong
+        if (sessionState.session?.id) {
+          void loadTutorSession(sessionState.session.id).then(detail => {
+            setSessionState(prev =>
+              prev.requestKey === requestKey ? { ...prev, messages: detail.messages } : prev,
+            )
+          }).catch(() => undefined)
+        }
       } else {
         setStreamingDraft(null)
         setSendError(formatTutorError(error))

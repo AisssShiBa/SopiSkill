@@ -109,3 +109,16 @@ export async function approveCourse(courseId: string) {
   })
   return data
 }
+
+export async function deleteCourse(courseId: string) {
+  await request(`/courses/${encodeURIComponent(courseId)}`, { parse: () => null }, {
+    auth: true, method: 'DELETE',
+  })
+}
+
+export async function retryGeneration(courseId: string) {
+  const { data } = await request(`/courses/${encodeURIComponent(courseId)}/retry`, generationAcceptedResponseSchema, {
+    auth: true, method: 'POST',
+  })
+  return data
+}

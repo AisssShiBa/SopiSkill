@@ -133,6 +133,36 @@ export type TutorSession = Prisma.TutorSessionModel
  */
 export type TutorMessage = Prisma.TutorMessageModel
 /**
+ * Model Source
+ * 
+ */
+export type Source = Prisma.SourceModel
+/**
+ * Model SourceChunk
+ * 
+ */
+export type SourceChunk = Prisma.SourceChunkModel
+/**
+ * Model SourceFigure
+ * 
+ */
+export type SourceFigure = Prisma.SourceFigureModel
+/**
+ * Model CourseSource
+ * 
+ */
+export type CourseSource = Prisma.CourseSourceModel
+/**
+ * Model LessonCitation
+ * 
+ */
+export type LessonCitation = Prisma.LessonCitationModel
+/**
+ * Model LearnerMemoryNote
+ * 
+ */
+export type LearnerMemoryNote = Prisma.LearnerMemoryNoteModel
+/**
  * Model TutorHintEvent
  * 
  */

@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: process.env.VITE_API_TARGET ?? 'http://localhost:4100',
+        target: process.env.VITE_API_TARGET ?? 'http://127.0.0.1:4000',
         changeOrigin: false,
       },
     },

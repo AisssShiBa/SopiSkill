@@ -54,6 +54,8 @@ export type TutorMessageCountAggregateOutputType = {
   role: number
   kind: number
   content: number
+  visualsJson: number
+  capabilitiesJson: number
   idempotencyKey: number
   requestHash: number
   replyMessageId: number
@@ -92,6 +94,8 @@ export type TutorMessageCountAggregateInputType = {
   role?: true
   kind?: true
   content?: true
+  visualsJson?: true
+  capabilitiesJson?: true
   idempotencyKey?: true
   requestHash?: true
   replyMessageId?: true
@@ -177,6 +181,8 @@ export type TutorMessageGroupByOutputType = {
   role: $Enums.TutorRole
   kind: $Enums.TutorMessageKind
   content: string
+  visualsJson: runtime.JsonValue
+  capabilitiesJson: runtime.JsonValue
   idempotencyKey: string | null
   requestHash: string | null
   replyMessageId: string | null
@@ -210,6 +216,8 @@ export type TutorMessageWhereInput = {
   role?: Prisma.EnumTutorRoleFilter<"TutorMessage"> | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFilter<"TutorMessage"> | $Enums.TutorMessageKind
   content?: Prisma.StringFilter<"TutorMessage"> | string
+  visualsJson?: Prisma.JsonFilter<"TutorMessage">
+  capabilitiesJson?: Prisma.JsonFilter<"TutorMessage">
   idempotencyKey?: Prisma.UuidNullableFilter<"TutorMessage"> | string | null
   requestHash?: Prisma.StringNullableFilter<"TutorMessage"> | string | null
   replyMessageId?: Prisma.UuidNullableFilter<"TutorMessage"> | string | null
@@ -226,6 +234,8 @@ export type TutorMessageOrderByWithRelationInput = {
   role?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  visualsJson?: Prisma.SortOrder
+  capabilitiesJson?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   requestHash?: Prisma.SortOrderInput | Prisma.SortOrder
   replyMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -247,6 +257,8 @@ export type TutorMessageWhereUniqueInput = Prisma.AtLeast<{
   role?: Prisma.EnumTutorRoleFilter<"TutorMessage"> | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFilter<"TutorMessage"> | $Enums.TutorMessageKind
   content?: Prisma.StringFilter<"TutorMessage"> | string
+  visualsJson?: Prisma.JsonFilter<"TutorMessage">
+  capabilitiesJson?: Prisma.JsonFilter<"TutorMessage">
   idempotencyKey?: Prisma.UuidNullableFilter<"TutorMessage"> | string | null
   requestHash?: Prisma.StringNullableFilter<"TutorMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"TutorMessage"> | Date | string
@@ -262,6 +274,8 @@ export type TutorMessageOrderByWithAggregationInput = {
   role?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  visualsJson?: Prisma.SortOrder
+  capabilitiesJson?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   requestHash?: Prisma.SortOrderInput | Prisma.SortOrder
   replyMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -280,6 +294,8 @@ export type TutorMessageScalarWhereWithAggregatesInput = {
   role?: Prisma.EnumTutorRoleWithAggregatesFilter<"TutorMessage"> | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindWithAggregatesFilter<"TutorMessage"> | $Enums.TutorMessageKind
   content?: Prisma.StringWithAggregatesFilter<"TutorMessage"> | string
+  visualsJson?: Prisma.JsonWithAggregatesFilter<"TutorMessage">
+  capabilitiesJson?: Prisma.JsonWithAggregatesFilter<"TutorMessage">
   idempotencyKey?: Prisma.UuidNullableWithAggregatesFilter<"TutorMessage"> | string | null
   requestHash?: Prisma.StringNullableWithAggregatesFilter<"TutorMessage"> | string | null
   replyMessageId?: Prisma.UuidNullableWithAggregatesFilter<"TutorMessage"> | string | null
@@ -291,6 +307,8 @@ export type TutorMessageCreateInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   createdAt?: Date | string
@@ -306,6 +324,8 @@ export type TutorMessageUncheckedCreateInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   replyMessageId?: string | null
@@ -319,6 +339,8 @@ export type TutorMessageUpdateInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -334,6 +356,8 @@ export type TutorMessageUncheckedUpdateInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   replyMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -348,6 +372,8 @@ export type TutorMessageCreateManyInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   replyMessageId?: string | null
@@ -359,6 +385,8 @@ export type TutorMessageUpdateManyMutationInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -370,6 +398,8 @@ export type TutorMessageUncheckedUpdateManyInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   replyMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -402,6 +432,8 @@ export type TutorMessageCountOrderByAggregateInput = {
   role?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  visualsJson?: Prisma.SortOrder
+  capabilitiesJson?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   requestHash?: Prisma.SortOrder
   replyMessageId?: Prisma.SortOrder
@@ -551,6 +583,8 @@ export type TutorMessageCreateWithoutSessionInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   createdAt?: Date | string
@@ -564,6 +598,8 @@ export type TutorMessageUncheckedCreateWithoutSessionInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   replyMessageId?: string | null
@@ -607,6 +643,8 @@ export type TutorMessageScalarWhereInput = {
   role?: Prisma.EnumTutorRoleFilter<"TutorMessage"> | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFilter<"TutorMessage"> | $Enums.TutorMessageKind
   content?: Prisma.StringFilter<"TutorMessage"> | string
+  visualsJson?: Prisma.JsonFilter<"TutorMessage">
+  capabilitiesJson?: Prisma.JsonFilter<"TutorMessage">
   idempotencyKey?: Prisma.UuidNullableFilter<"TutorMessage"> | string | null
   requestHash?: Prisma.StringNullableFilter<"TutorMessage"> | string | null
   replyMessageId?: Prisma.UuidNullableFilter<"TutorMessage"> | string | null
@@ -618,6 +656,8 @@ export type TutorMessageCreateWithoutRepliedFromInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   createdAt?: Date | string
@@ -632,6 +672,8 @@ export type TutorMessageUncheckedCreateWithoutRepliedFromInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   replyMessageId?: string | null
@@ -649,6 +691,8 @@ export type TutorMessageCreateWithoutReplyMessageInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   createdAt?: Date | string
@@ -663,6 +707,8 @@ export type TutorMessageUncheckedCreateWithoutReplyMessageInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   createdAt?: Date | string
@@ -691,6 +737,8 @@ export type TutorMessageUpdateWithoutRepliedFromInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -705,6 +753,8 @@ export type TutorMessageUncheckedUpdateWithoutRepliedFromInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   replyMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -728,6 +778,8 @@ export type TutorMessageUpdateWithoutReplyMessageInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -742,6 +794,8 @@ export type TutorMessageUncheckedUpdateWithoutReplyMessageInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -754,6 +808,8 @@ export type TutorMessageCreateWithoutHintEventInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   createdAt?: Date | string
@@ -768,6 +824,8 @@ export type TutorMessageUncheckedCreateWithoutHintEventInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   replyMessageId?: string | null
@@ -796,6 +854,8 @@ export type TutorMessageUpdateWithoutHintEventInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -810,6 +870,8 @@ export type TutorMessageUncheckedUpdateWithoutHintEventInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   replyMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -822,6 +884,8 @@ export type TutorMessageCreateManySessionInput = {
   role: $Enums.TutorRole
   kind?: $Enums.TutorMessageKind
   content: string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: string | null
   requestHash?: string | null
   replyMessageId?: string | null
@@ -833,6 +897,8 @@ export type TutorMessageUpdateWithoutSessionInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -846,6 +912,8 @@ export type TutorMessageUncheckedUpdateWithoutSessionInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   replyMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -859,6 +927,8 @@ export type TutorMessageUncheckedUpdateManyWithoutSessionInput = {
   role?: Prisma.EnumTutorRoleFieldUpdateOperationsInput | $Enums.TutorRole
   kind?: Prisma.EnumTutorMessageKindFieldUpdateOperationsInput | $Enums.TutorMessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  visualsJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  capabilitiesJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   replyMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -873,6 +943,8 @@ export type TutorMessageSelect<ExtArgs extends runtime.Types.Extensions.Internal
   role?: boolean
   kind?: boolean
   content?: boolean
+  visualsJson?: boolean
+  capabilitiesJson?: boolean
   idempotencyKey?: boolean
   requestHash?: boolean
   replyMessageId?: boolean
@@ -889,6 +961,8 @@ export type TutorMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   role?: boolean
   kind?: boolean
   content?: boolean
+  visualsJson?: boolean
+  capabilitiesJson?: boolean
   idempotencyKey?: boolean
   requestHash?: boolean
   replyMessageId?: boolean
@@ -903,6 +977,8 @@ export type TutorMessageSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   role?: boolean
   kind?: boolean
   content?: boolean
+  visualsJson?: boolean
+  capabilitiesJson?: boolean
   idempotencyKey?: boolean
   requestHash?: boolean
   replyMessageId?: boolean
@@ -917,13 +993,15 @@ export type TutorMessageSelectScalar = {
   role?: boolean
   kind?: boolean
   content?: boolean
+  visualsJson?: boolean
+  capabilitiesJson?: boolean
   idempotencyKey?: boolean
   requestHash?: boolean
   replyMessageId?: boolean
   createdAt?: boolean
 }
 
-export type TutorMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "role" | "kind" | "content" | "idempotencyKey" | "requestHash" | "replyMessageId" | "createdAt", ExtArgs["result"]["tutorMessage"]>
+export type TutorMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "role" | "kind" | "content" | "visualsJson" | "capabilitiesJson" | "idempotencyKey" | "requestHash" | "replyMessageId" | "createdAt", ExtArgs["result"]["tutorMessage"]>
 export type TutorMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.TutorSessionDefaultArgs<ExtArgs>
   replyMessage?: boolean | Prisma.TutorMessage$replyMessageArgs<ExtArgs>
@@ -953,6 +1031,8 @@ export type $TutorMessagePayload<ExtArgs extends runtime.Types.Extensions.Intern
     role: $Enums.TutorRole
     kind: $Enums.TutorMessageKind
     content: string
+    visualsJson: runtime.JsonValue
+    capabilitiesJson: runtime.JsonValue
     idempotencyKey: string | null
     requestHash: string | null
     replyMessageId: string | null
@@ -1389,6 +1469,8 @@ export interface TutorMessageFieldRefs {
   readonly role: Prisma.FieldRef<"TutorMessage", 'TutorRole'>
   readonly kind: Prisma.FieldRef<"TutorMessage", 'TutorMessageKind'>
   readonly content: Prisma.FieldRef<"TutorMessage", 'String'>
+  readonly visualsJson: Prisma.FieldRef<"TutorMessage", 'Json'>
+  readonly capabilitiesJson: Prisma.FieldRef<"TutorMessage", 'Json'>
   readonly idempotencyKey: Prisma.FieldRef<"TutorMessage", 'String'>
   readonly requestHash: Prisma.FieldRef<"TutorMessage", 'String'>
   readonly replyMessageId: Prisma.FieldRef<"TutorMessage", 'String'>

@@ -205,6 +205,8 @@ export type CourseWhereInput = {
   policyDecisions?: Prisma.PolicyDecisionListRelationFilter
   generationJobs?: Prisma.GenerationJobListRelationFilter
   tutorSessions?: Prisma.TutorSessionListRelationFilter
+  sources?: Prisma.CourseSourceListRelationFilter
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteListRelationFilter
 }
 
 export type CourseOrderByWithRelationInput = {
@@ -222,6 +224,8 @@ export type CourseOrderByWithRelationInput = {
   policyDecisions?: Prisma.PolicyDecisionOrderByRelationAggregateInput
   generationJobs?: Prisma.GenerationJobOrderByRelationAggregateInput
   tutorSessions?: Prisma.TutorSessionOrderByRelationAggregateInput
+  sources?: Prisma.CourseSourceOrderByRelationAggregateInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteOrderByRelationAggregateInput
 }
 
 export type CourseWhereUniqueInput = Prisma.AtLeast<{
@@ -242,6 +246,8 @@ export type CourseWhereUniqueInput = Prisma.AtLeast<{
   policyDecisions?: Prisma.PolicyDecisionListRelationFilter
   generationJobs?: Prisma.GenerationJobListRelationFilter
   tutorSessions?: Prisma.TutorSessionListRelationFilter
+  sources?: Prisma.CourseSourceListRelationFilter
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteListRelationFilter
 }, "id">
 
 export type CourseOrderByWithAggregationInput = {
@@ -284,6 +290,8 @@ export type CourseCreateInput = {
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUncheckedCreateInput = {
@@ -300,6 +308,8 @@ export type CourseUncheckedCreateInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUpdateInput = {
@@ -316,6 +326,8 @@ export type CourseUpdateInput = {
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateInput = {
@@ -332,6 +344,8 @@ export type CourseUncheckedUpdateInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseCreateManyInput = {
@@ -406,6 +420,11 @@ export type CourseMinOrderByAggregateInput = {
 export type CourseScalarRelationFilter = {
   is?: Prisma.CourseWhereInput
   isNot?: Prisma.CourseWhereInput
+}
+
+export type CourseNullableScalarRelationFilter = {
+  is?: Prisma.CourseWhereInput | null
+  isNot?: Prisma.CourseWhereInput | null
 }
 
 export type CourseCreateNestedManyWithoutOwnerInput = {
@@ -538,6 +557,36 @@ export type CourseUpdateOneRequiredWithoutTutorSessionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CourseUpdateToOneWithWhereWithoutTutorSessionsInput, Prisma.CourseUpdateWithoutTutorSessionsInput>, Prisma.CourseUncheckedUpdateWithoutTutorSessionsInput>
 }
 
+export type CourseCreateNestedOneWithoutSourcesInput = {
+  create?: Prisma.XOR<Prisma.CourseCreateWithoutSourcesInput, Prisma.CourseUncheckedCreateWithoutSourcesInput>
+  connectOrCreate?: Prisma.CourseCreateOrConnectWithoutSourcesInput
+  connect?: Prisma.CourseWhereUniqueInput
+}
+
+export type CourseUpdateOneRequiredWithoutSourcesNestedInput = {
+  create?: Prisma.XOR<Prisma.CourseCreateWithoutSourcesInput, Prisma.CourseUncheckedCreateWithoutSourcesInput>
+  connectOrCreate?: Prisma.CourseCreateOrConnectWithoutSourcesInput
+  upsert?: Prisma.CourseUpsertWithoutSourcesInput
+  connect?: Prisma.CourseWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CourseUpdateToOneWithWhereWithoutSourcesInput, Prisma.CourseUpdateWithoutSourcesInput>, Prisma.CourseUncheckedUpdateWithoutSourcesInput>
+}
+
+export type CourseCreateNestedOneWithoutLearnerMemoryNotesInput = {
+  create?: Prisma.XOR<Prisma.CourseCreateWithoutLearnerMemoryNotesInput, Prisma.CourseUncheckedCreateWithoutLearnerMemoryNotesInput>
+  connectOrCreate?: Prisma.CourseCreateOrConnectWithoutLearnerMemoryNotesInput
+  connect?: Prisma.CourseWhereUniqueInput
+}
+
+export type CourseUpdateOneWithoutLearnerMemoryNotesNestedInput = {
+  create?: Prisma.XOR<Prisma.CourseCreateWithoutLearnerMemoryNotesInput, Prisma.CourseUncheckedCreateWithoutLearnerMemoryNotesInput>
+  connectOrCreate?: Prisma.CourseCreateOrConnectWithoutLearnerMemoryNotesInput
+  upsert?: Prisma.CourseUpsertWithoutLearnerMemoryNotesInput
+  disconnect?: Prisma.CourseWhereInput | boolean
+  delete?: Prisma.CourseWhereInput | boolean
+  connect?: Prisma.CourseWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CourseUpdateToOneWithWhereWithoutLearnerMemoryNotesInput, Prisma.CourseUpdateWithoutLearnerMemoryNotesInput>, Prisma.CourseUncheckedUpdateWithoutLearnerMemoryNotesInput>
+}
+
 export type CourseCreateWithoutOwnerInput = {
   id?: string
   title: string
@@ -551,6 +600,8 @@ export type CourseCreateWithoutOwnerInput = {
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUncheckedCreateWithoutOwnerInput = {
@@ -566,6 +617,8 @@ export type CourseUncheckedCreateWithoutOwnerInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
 }
 
 export type CourseCreateOrConnectWithoutOwnerInput = {
@@ -620,6 +673,8 @@ export type CourseCreateWithoutLessonsInput = {
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUncheckedCreateWithoutLessonsInput = {
@@ -635,6 +690,8 @@ export type CourseUncheckedCreateWithoutLessonsInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
 }
 
 export type CourseCreateOrConnectWithoutLessonsInput = {
@@ -666,6 +723,8 @@ export type CourseUpdateWithoutLessonsInput = {
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateWithoutLessonsInput = {
@@ -681,6 +740,8 @@ export type CourseUncheckedUpdateWithoutLessonsInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseCreateWithoutSkillsInput = {
@@ -696,6 +757,8 @@ export type CourseCreateWithoutSkillsInput = {
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUncheckedCreateWithoutSkillsInput = {
@@ -711,6 +774,8 @@ export type CourseUncheckedCreateWithoutSkillsInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
 }
 
 export type CourseCreateOrConnectWithoutSkillsInput = {
@@ -742,6 +807,8 @@ export type CourseUpdateWithoutSkillsInput = {
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateWithoutSkillsInput = {
@@ -757,6 +824,8 @@ export type CourseUncheckedUpdateWithoutSkillsInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseCreateWithoutMappingVersionsInput = {
@@ -772,6 +841,8 @@ export type CourseCreateWithoutMappingVersionsInput = {
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUncheckedCreateWithoutMappingVersionsInput = {
@@ -787,6 +858,8 @@ export type CourseUncheckedCreateWithoutMappingVersionsInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
 }
 
 export type CourseCreateOrConnectWithoutMappingVersionsInput = {
@@ -818,6 +891,8 @@ export type CourseUpdateWithoutMappingVersionsInput = {
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateWithoutMappingVersionsInput = {
@@ -833,6 +908,8 @@ export type CourseUncheckedUpdateWithoutMappingVersionsInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseCreateWithoutPolicyDecisionsInput = {
@@ -848,6 +925,8 @@ export type CourseCreateWithoutPolicyDecisionsInput = {
   mappingVersions?: Prisma.SkillMappingVersionCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUncheckedCreateWithoutPolicyDecisionsInput = {
@@ -863,6 +942,8 @@ export type CourseUncheckedCreateWithoutPolicyDecisionsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUncheckedCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
 }
 
 export type CourseCreateOrConnectWithoutPolicyDecisionsInput = {
@@ -894,6 +975,8 @@ export type CourseUpdateWithoutPolicyDecisionsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateWithoutPolicyDecisionsInput = {
@@ -909,6 +992,8 @@ export type CourseUncheckedUpdateWithoutPolicyDecisionsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUncheckedUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseCreateWithoutGenerationJobsInput = {
@@ -924,6 +1009,8 @@ export type CourseCreateWithoutGenerationJobsInput = {
   mappingVersions?: Prisma.SkillMappingVersionCreateNestedManyWithoutCourseInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUncheckedCreateWithoutGenerationJobsInput = {
@@ -939,6 +1026,8 @@ export type CourseUncheckedCreateWithoutGenerationJobsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUncheckedCreateNestedManyWithoutCourseInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
 }
 
 export type CourseCreateOrConnectWithoutGenerationJobsInput = {
@@ -970,6 +1059,8 @@ export type CourseUpdateWithoutGenerationJobsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUpdateManyWithoutCourseNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateWithoutGenerationJobsInput = {
@@ -985,6 +1076,8 @@ export type CourseUncheckedUpdateWithoutGenerationJobsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUncheckedUpdateManyWithoutCourseNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseCreateWithoutTutorSessionsInput = {
@@ -1000,6 +1093,8 @@ export type CourseCreateWithoutTutorSessionsInput = {
   mappingVersions?: Prisma.SkillMappingVersionCreateNestedManyWithoutCourseInput
   policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
 }
 
 export type CourseUncheckedCreateWithoutTutorSessionsInput = {
@@ -1015,6 +1110,8 @@ export type CourseUncheckedCreateWithoutTutorSessionsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUncheckedCreateNestedManyWithoutCourseInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
 }
 
 export type CourseCreateOrConnectWithoutTutorSessionsInput = {
@@ -1046,6 +1143,8 @@ export type CourseUpdateWithoutTutorSessionsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUpdateManyWithoutCourseNestedInput
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateWithoutTutorSessionsInput = {
@@ -1061,6 +1160,176 @@ export type CourseUncheckedUpdateWithoutTutorSessionsInput = {
   mappingVersions?: Prisma.SkillMappingVersionUncheckedUpdateManyWithoutCourseNestedInput
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
+}
+
+export type CourseCreateWithoutSourcesInput = {
+  id?: string
+  title: string
+  description?: string | null
+  status?: $Enums.CourseStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutCoursesInput
+  lessons?: Prisma.LessonCreateNestedManyWithoutCourseInput
+  skills?: Prisma.SkillCreateNestedManyWithoutCourseInput
+  mappingVersions?: Prisma.SkillMappingVersionCreateNestedManyWithoutCourseInput
+  policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
+  tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutCourseInput
+}
+
+export type CourseUncheckedCreateWithoutSourcesInput = {
+  id?: string
+  ownerId: string
+  title: string
+  description?: string | null
+  status?: $Enums.CourseStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lessons?: Prisma.LessonUncheckedCreateNestedManyWithoutCourseInput
+  skills?: Prisma.SkillUncheckedCreateNestedManyWithoutCourseInput
+  mappingVersions?: Prisma.SkillMappingVersionUncheckedCreateNestedManyWithoutCourseInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
+  tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutCourseInput
+}
+
+export type CourseCreateOrConnectWithoutSourcesInput = {
+  where: Prisma.CourseWhereUniqueInput
+  create: Prisma.XOR<Prisma.CourseCreateWithoutSourcesInput, Prisma.CourseUncheckedCreateWithoutSourcesInput>
+}
+
+export type CourseUpsertWithoutSourcesInput = {
+  update: Prisma.XOR<Prisma.CourseUpdateWithoutSourcesInput, Prisma.CourseUncheckedUpdateWithoutSourcesInput>
+  create: Prisma.XOR<Prisma.CourseCreateWithoutSourcesInput, Prisma.CourseUncheckedCreateWithoutSourcesInput>
+  where?: Prisma.CourseWhereInput
+}
+
+export type CourseUpdateToOneWithWhereWithoutSourcesInput = {
+  where?: Prisma.CourseWhereInput
+  data: Prisma.XOR<Prisma.CourseUpdateWithoutSourcesInput, Prisma.CourseUncheckedUpdateWithoutSourcesInput>
+}
+
+export type CourseUpdateWithoutSourcesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutCoursesNestedInput
+  lessons?: Prisma.LessonUpdateManyWithoutCourseNestedInput
+  skills?: Prisma.SkillUpdateManyWithoutCourseNestedInput
+  mappingVersions?: Prisma.SkillMappingVersionUpdateManyWithoutCourseNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
+  tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
+}
+
+export type CourseUncheckedUpdateWithoutSourcesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lessons?: Prisma.LessonUncheckedUpdateManyWithoutCourseNestedInput
+  skills?: Prisma.SkillUncheckedUpdateManyWithoutCourseNestedInput
+  mappingVersions?: Prisma.SkillMappingVersionUncheckedUpdateManyWithoutCourseNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
+  tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
+}
+
+export type CourseCreateWithoutLearnerMemoryNotesInput = {
+  id?: string
+  title: string
+  description?: string | null
+  status?: $Enums.CourseStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutCoursesInput
+  lessons?: Prisma.LessonCreateNestedManyWithoutCourseInput
+  skills?: Prisma.SkillCreateNestedManyWithoutCourseInput
+  mappingVersions?: Prisma.SkillMappingVersionCreateNestedManyWithoutCourseInput
+  policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutCourseInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutCourseInput
+  tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceCreateNestedManyWithoutCourseInput
+}
+
+export type CourseUncheckedCreateWithoutLearnerMemoryNotesInput = {
+  id?: string
+  ownerId: string
+  title: string
+  description?: string | null
+  status?: $Enums.CourseStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lessons?: Prisma.LessonUncheckedCreateNestedManyWithoutCourseInput
+  skills?: Prisma.SkillUncheckedCreateNestedManyWithoutCourseInput
+  mappingVersions?: Prisma.SkillMappingVersionUncheckedCreateNestedManyWithoutCourseInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutCourseInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutCourseInput
+  tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutCourseInput
+  sources?: Prisma.CourseSourceUncheckedCreateNestedManyWithoutCourseInput
+}
+
+export type CourseCreateOrConnectWithoutLearnerMemoryNotesInput = {
+  where: Prisma.CourseWhereUniqueInput
+  create: Prisma.XOR<Prisma.CourseCreateWithoutLearnerMemoryNotesInput, Prisma.CourseUncheckedCreateWithoutLearnerMemoryNotesInput>
+}
+
+export type CourseUpsertWithoutLearnerMemoryNotesInput = {
+  update: Prisma.XOR<Prisma.CourseUpdateWithoutLearnerMemoryNotesInput, Prisma.CourseUncheckedUpdateWithoutLearnerMemoryNotesInput>
+  create: Prisma.XOR<Prisma.CourseCreateWithoutLearnerMemoryNotesInput, Prisma.CourseUncheckedCreateWithoutLearnerMemoryNotesInput>
+  where?: Prisma.CourseWhereInput
+}
+
+export type CourseUpdateToOneWithWhereWithoutLearnerMemoryNotesInput = {
+  where?: Prisma.CourseWhereInput
+  data: Prisma.XOR<Prisma.CourseUpdateWithoutLearnerMemoryNotesInput, Prisma.CourseUncheckedUpdateWithoutLearnerMemoryNotesInput>
+}
+
+export type CourseUpdateWithoutLearnerMemoryNotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutCoursesNestedInput
+  lessons?: Prisma.LessonUpdateManyWithoutCourseNestedInput
+  skills?: Prisma.SkillUpdateManyWithoutCourseNestedInput
+  mappingVersions?: Prisma.SkillMappingVersionUpdateManyWithoutCourseNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
+  tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+}
+
+export type CourseUncheckedUpdateWithoutLearnerMemoryNotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lessons?: Prisma.LessonUncheckedUpdateManyWithoutCourseNestedInput
+  skills?: Prisma.SkillUncheckedUpdateManyWithoutCourseNestedInput
+  mappingVersions?: Prisma.SkillMappingVersionUncheckedUpdateManyWithoutCourseNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
+  tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseCreateManyOwnerInput = {
@@ -1085,6 +1354,8 @@ export type CourseUpdateWithoutOwnerInput = {
   policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateWithoutOwnerInput = {
@@ -1100,6 +1371,8 @@ export type CourseUncheckedUpdateWithoutOwnerInput = {
   policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutCourseNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutCourseNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutCourseNestedInput
+  sources?: Prisma.CourseSourceUncheckedUpdateManyWithoutCourseNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutCourseNestedInput
 }
 
 export type CourseUncheckedUpdateManyWithoutOwnerInput = {
@@ -1123,6 +1396,8 @@ export type CourseCountOutputType = {
   policyDecisions: number
   generationJobs: number
   tutorSessions: number
+  sources: number
+  learnerMemoryNotes: number
 }
 
 export type CourseCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1132,6 +1407,8 @@ export type CourseCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   policyDecisions?: boolean | CourseCountOutputTypeCountPolicyDecisionsArgs
   generationJobs?: boolean | CourseCountOutputTypeCountGenerationJobsArgs
   tutorSessions?: boolean | CourseCountOutputTypeCountTutorSessionsArgs
+  sources?: boolean | CourseCountOutputTypeCountSourcesArgs
+  learnerMemoryNotes?: boolean | CourseCountOutputTypeCountLearnerMemoryNotesArgs
 }
 
 /**
@@ -1186,6 +1463,20 @@ export type CourseCountOutputTypeCountTutorSessionsArgs<ExtArgs extends runtime.
   where?: Prisma.TutorSessionWhereInput
 }
 
+/**
+ * CourseCountOutputType without action
+ */
+export type CourseCountOutputTypeCountSourcesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CourseSourceWhereInput
+}
+
+/**
+ * CourseCountOutputType without action
+ */
+export type CourseCountOutputTypeCountLearnerMemoryNotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LearnerMemoryNoteWhereInput
+}
+
 
 export type CourseSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1202,6 +1493,8 @@ export type CourseSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   policyDecisions?: boolean | Prisma.Course$policyDecisionsArgs<ExtArgs>
   generationJobs?: boolean | Prisma.Course$generationJobsArgs<ExtArgs>
   tutorSessions?: boolean | Prisma.Course$tutorSessionsArgs<ExtArgs>
+  sources?: boolean | Prisma.Course$sourcesArgs<ExtArgs>
+  learnerMemoryNotes?: boolean | Prisma.Course$learnerMemoryNotesArgs<ExtArgs>
   _count?: boolean | Prisma.CourseCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["course"]>
 
@@ -1246,6 +1539,8 @@ export type CourseInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   policyDecisions?: boolean | Prisma.Course$policyDecisionsArgs<ExtArgs>
   generationJobs?: boolean | Prisma.Course$generationJobsArgs<ExtArgs>
   tutorSessions?: boolean | Prisma.Course$tutorSessionsArgs<ExtArgs>
+  sources?: boolean | Prisma.Course$sourcesArgs<ExtArgs>
+  learnerMemoryNotes?: boolean | Prisma.Course$learnerMemoryNotesArgs<ExtArgs>
   _count?: boolean | Prisma.CourseCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CourseIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1265,6 +1560,8 @@ export type $CoursePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     policyDecisions: Prisma.$PolicyDecisionPayload<ExtArgs>[]
     generationJobs: Prisma.$GenerationJobPayload<ExtArgs>[]
     tutorSessions: Prisma.$TutorSessionPayload<ExtArgs>[]
+    sources: Prisma.$CourseSourcePayload<ExtArgs>[]
+    learnerMemoryNotes: Prisma.$LearnerMemoryNotePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1675,6 +1972,8 @@ export interface Prisma__CourseClient<T, Null = never, ExtArgs extends runtime.T
   policyDecisions<T extends Prisma.Course$policyDecisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Course$policyDecisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PolicyDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   generationJobs<T extends Prisma.Course$generationJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Course$generationJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GenerationJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tutorSessions<T extends Prisma.Course$tutorSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Course$tutorSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TutorSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  sources<T extends Prisma.Course$sourcesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Course$sourcesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CourseSourcePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  learnerMemoryNotes<T extends Prisma.Course$learnerMemoryNotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Course$learnerMemoryNotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LearnerMemoryNotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2253,6 +2552,54 @@ export type Course$tutorSessionsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.TutorSessionScalarFieldEnum | Prisma.TutorSessionScalarFieldEnum[]
+}
+
+/**
+ * Course.sources
+ */
+export type Course$sourcesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CourseSource
+   */
+  select?: Prisma.CourseSourceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CourseSource
+   */
+  omit?: Prisma.CourseSourceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CourseSourceInclude<ExtArgs> | null
+  where?: Prisma.CourseSourceWhereInput
+  orderBy?: Prisma.CourseSourceOrderByWithRelationInput | Prisma.CourseSourceOrderByWithRelationInput[]
+  cursor?: Prisma.CourseSourceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CourseSourceScalarFieldEnum | Prisma.CourseSourceScalarFieldEnum[]
+}
+
+/**
+ * Course.learnerMemoryNotes
+ */
+export type Course$learnerMemoryNotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LearnerMemoryNote
+   */
+  select?: Prisma.LearnerMemoryNoteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LearnerMemoryNote
+   */
+  omit?: Prisma.LearnerMemoryNoteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LearnerMemoryNoteInclude<ExtArgs> | null
+  where?: Prisma.LearnerMemoryNoteWhereInput
+  orderBy?: Prisma.LearnerMemoryNoteOrderByWithRelationInput | Prisma.LearnerMemoryNoteOrderByWithRelationInput[]
+  cursor?: Prisma.LearnerMemoryNoteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LearnerMemoryNoteScalarFieldEnum | Prisma.LearnerMemoryNoteScalarFieldEnum[]
 }
 
 /**

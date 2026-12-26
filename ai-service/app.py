@@ -8,6 +8,7 @@ import zipfile
 from typing import List, Optional
 
 import defusedxml.ElementTree as ET
+from pypdf import PdfReader
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -64,8 +65,14 @@ def _extract_docx_safe(raw: bytes) -> str:
             raise HTTPException(status_code=400, detail="Invalid DOCX: missing word/document.xml")
         xml_bytes = zf.read("word/document.xml")
     root = ET.fromstring(xml_bytes)
-    texts = [el.text for el in root.iter() if el.tag.endswith("}t") and el.text]
-    return " ".join(texts).strip()
+    paragraphs = []
+    for p in root.iter():
+        if p.tag.endswith("}p"):
+            parts = [el.text for el in p.iter() if el.tag.endswith("}t") and el.text]
+            line = "".join(parts).strip()
+            if line:
+                paragraphs.append(line)
+    return "\n".join(paragraphs).strip()
 
 
 def _hashing_embed(text: str, dim: int) -> List[float]:
@@ -107,6 +114,9 @@ async def extract(
         text = raw.decode("utf-8", errors="replace").strip()
     elif lower.endswith(".docx"):
         text = _extract_docx_safe(raw)
+    elif lower.endswith(".pdf"):
+        reader = PdfReader(io.BytesIO(raw))
+        text = "\n\n".join((page.extract_text() or "").strip() for page in reader.pages).strip()
     else:
         raise HTTPException(status_code=400, detail="Unsupported file format")
 
