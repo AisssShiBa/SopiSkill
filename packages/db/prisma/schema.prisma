@@ -410,16 +410,34 @@ model QuizAttempt {
   solutionRevealed  Boolean  @default(false) @map("solution_revealed")
   misconceptionCode String?  @map("misconception_code") @db.VarChar(64)
 
-  user            User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  questionVersion QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
-  mappingVersion  SkillMappingVersion @relation(fields: [mappingVersionId], references: [id], onDelete: Restrict)
-  learningEvent   LearningEvent?
-  learnerMistakes LearnerMistake[]
+  user             User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  questionVersion  QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  mappingVersion   SkillMappingVersion @relation(fields: [mappingVersionId], references: [id], onDelete: Restrict)
+  learningEvent    LearningEvent?
+  learnerMistakes  LearnerMistake[]
+  shortAnswerGrade ShortAnswerGrade?
 
   @@unique([userId, idempotencyKey])
   @@index([userId, submittedAt(sort: Desc)])
   @@index([questionVersionId])
   @@map("quiz_attempts")
+}
+
+model ShortAnswerGrade {
+  id                String   @id @default(uuid()) @db.Uuid
+  attemptId         String   @unique @map("attempt_id") @db.Uuid
+  grader            String   @db.VarChar(16)
+  calibratedScore   Float?   @map("calibrated_score") @db.DoublePrecision
+  sensorConfidence  Float?   @map("sensor_confidence") @db.DoublePrecision
+  contradictionProb Float?   @map("contradiction_prob") @db.DoublePrecision
+  misconceptionCode String?  @map("misconception_code") @db.VarChar(64)
+  keyPointChecks    Json     @default("[]") @map("key_point_checks") @db.JsonB
+  escalatedToLlm    Boolean  @default(false) @map("escalated_to_llm")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  attempt QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+
+  @@map("short_answer_grades")
 }
 
 // Immutable evidence per attempt (1:0..1 in MVP).

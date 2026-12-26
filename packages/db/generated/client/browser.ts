@@ -98,6 +98,11 @@ export type QuestionSkill = Prisma.QuestionSkillModel
  */
 export type QuizAttempt = Prisma.QuizAttemptModel
 /**
+ * Model ShortAnswerGrade
+ * 
+ */
+export type ShortAnswerGrade = Prisma.ShortAnswerGradeModel
+/**
  * Model LearningEvent
  * 
  */

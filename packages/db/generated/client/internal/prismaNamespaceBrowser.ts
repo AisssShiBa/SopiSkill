@@ -67,6 +67,7 @@ export const ModelName = {
   SkillPrerequisite: 'SkillPrerequisite',
   QuestionSkill: 'QuestionSkill',
   QuizAttempt: 'QuizAttempt',
+  ShortAnswerGrade: 'ShortAnswerGrade',
   LearningEvent: 'LearningEvent',
   LearnerSkillState: 'LearnerSkillState',
   ReviewCard: 'ReviewCard',
@@ -303,6 +304,22 @@ export const QuizAttemptScalarFieldEnum = {
 } as const
 
 export type QuizAttemptScalarFieldEnum = (typeof QuizAttemptScalarFieldEnum)[keyof typeof QuizAttemptScalarFieldEnum]
+
+
+export const ShortAnswerGradeScalarFieldEnum = {
+  id: 'id',
+  attemptId: 'attemptId',
+  grader: 'grader',
+  calibratedScore: 'calibratedScore',
+  sensorConfidence: 'sensorConfidence',
+  contradictionProb: 'contradictionProb',
+  misconceptionCode: 'misconceptionCode',
+  keyPointChecks: 'keyPointChecks',
+  escalatedToLlm: 'escalatedToLlm',
+  createdAt: 'createdAt'
+} as const
+
+export type ShortAnswerGradeScalarFieldEnum = (typeof ShortAnswerGradeScalarFieldEnum)[keyof typeof ShortAnswerGradeScalarFieldEnum]
 
 
 export const LearningEventScalarFieldEnum = {
