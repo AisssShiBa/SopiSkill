@@ -51,6 +51,18 @@ Kết luận: nguyên nhân chủ yếu là tên image Docker Hub `minio/minio` 
 
 Không thay `compose.yaml`. File override tạm đã được xóa. Container MinIO thử nghiệm bằng cache được để nguyên trạng thái chạy.
 
+## MinIO retry sau khi đăng nhập
+
+| Lệnh | Kết quả |
+|---|---|
+| Nguyên thực hiện `docker login` | Được báo đã đăng nhập ở phía Docker Desktop |
+| `docker pull minio/minio:latest` sau login | FAIL: `pull access denied for minio/minio, repository does not exist or may require 'docker login'` |
+| `docker pull minio/minio:RELEASE.2025-04-22T22-12-26Z` sau login | FAIL: cùng lỗi repository/tên image không tồn tại |
+| Override tạm cache `finvault-acceptance-540a05ee05be-minio:latest` với `wget` healthcheck | PASS: container MinIO chuyển `healthy` |
+| `curl.exe -f -i http://127.0.0.1:9000/minio/health/live` qua cache | PASS: `HTTP/1.1 200 OK` |
+
+Đăng nhập không thay đổi kết luận: Docker Hub không cung cấp repository `minio/minio` khả dụng cho máy này. MinIO được xác nhận live và healthy chỉ bằng cache cục bộ qua file override tạm, không bằng image `minio/minio:latest` trong `compose.yaml`.
+
 ## Backend failure
 
 - File: `backend/tests/security-route-matrix.test.ts`

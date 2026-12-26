@@ -83,6 +83,8 @@ Không sửa production/test để ép suite xanh.
 - Sau Docker Desktop mở, retry `docker compose pull` vẫn bị từ chối riêng với image `minio/minio:latest`.
 - Retry 2: `minio/minio:latest` và tag RELEASE cụ thể đều `pull access denied`; `quay.io/minio/minio:latest` trả `401 Unauthorized`.
 - Cache cục bộ có ba tag `finvault-acceptance-*-minio:latest`. Override tạm ngoài repo cho MinIO live `HTTP/1.1 200 OK`, nhưng Docker healthcheck không chuyển `healthy` vì cache không có `curl` (`/bin/sh: curl: not found`).
+- Sau khi Nguyên chạy `docker login`, retry `latest` và tag RELEASE vẫn bị từ chối: repository `minio/minio` không tồn tại/không truy cập được.
+- Chạy cache `finvault-acceptance-540a05ee05be-minio:latest` bằng override tạm có `wget` healthcheck: container chuyển `healthy` và live probe trả `HTTP/1.1 200 OK`.
 - Kết luận MinIO: chưa tích tiêu chí compose gốc. Đây là live server thử nghiệm bằng cache, không phải pull/health hợp lệ qua image repository chính thức.
 - Đã thêm MinIO live healthcheck bằng `curl -f http://localhost:9000/minio/health/live`.
 - Không sửa `compose.yaml`; mọi thay đổi image chỉ là đề xuất và cần Đạt duyệt.
