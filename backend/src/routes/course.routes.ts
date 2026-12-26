@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { generationAcceptedResponseSchema } from "@sopiskill/shared";
+import {
+    generationAcceptedResponseSchema,
+    interviewAnswerRequestSchema,
+    interviewAnswerResponseSchema,
+    interviewStartResponseSchema,
+} from "@sopiskill/shared";
 import { startCourseGeneration } from "../services/generation.service.js";
 
 import {
@@ -23,6 +28,84 @@ import { prisma } from "../lib/prisma.js";
 export const courseRouter = Router();
 
 courseRouter.use(requireAuth);
+
+courseRouter.post("/:courseId/interview/start", async (req, res, next) => {
+    try {
+        const parsed = uuidSchema.safeParse(req.params.courseId);
+        if (!parsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid courseId");
+        }
+        const userId = req.auth!.userId;
+        const course = await prisma.course.findFirst({
+            where: { id: parsed.data, ownerId: userId },
+            select: { id: true, title: true },
+        });
+        if (!course) {
+            throw new AppError(404, "COURSE_NOT_FOUND", "Không tìm thấy khóa học");
+        }
+        const existing = await prisma.courseInterview.findUnique({
+            where: { courseId: course.id },
+            select: { questionsJson: true },
+        });
+        if (existing && Array.isArray(existing.questionsJson) && existing.questionsJson.length >= 3) {
+            res.status(200).json(interviewStartResponseSchema.parse({
+                data: { questions: existing.questionsJson },
+            }));
+            return;
+        }
+        const questions = [
+            { id: randomUUID(), prompt: `Mục tiêu chính của bạn khi học "${course.title}" là gì?` },
+            { id: randomUUID(), prompt: "Bạn đã có kiến thức nền tảng nào liên quan đến chủ đề này chưa?" },
+            { id: randomUUID(), prompt: "Bạn muốn ưu tiên thực hành bài tập hay nắm vững lý thuyết trước?" },
+        ];
+        await prisma.courseInterview.upsert({
+            where: { courseId: course.id },
+            create: { courseId: course.id, questionsJson: questions, answersJson: [], status: "pending" },
+            update: { questionsJson: questions, status: "pending" },
+        });
+        res.status(201).json(interviewStartResponseSchema.parse({ data: { questions } }));
+    } catch (err) {
+        next(err);
+    }
+});
+
+courseRouter.post("/:courseId/interview/answer", async (req, res, next) => {
+    try {
+        const parsedId = uuidSchema.safeParse(req.params.courseId);
+        if (!parsedId.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid courseId");
+        }
+        const body = interviewAnswerRequestSchema.safeParse(req.body);
+        if (!body.success) {
+            throw new AppError(400, "INVALID_INPUT", body.error.issues[0]?.message ?? "Invalid interview answers");
+        }
+        const userId = req.auth!.userId;
+        const course = await prisma.course.findFirst({
+            where: { id: parsedId.data, ownerId: userId },
+            select: { id: true },
+        });
+        if (!course) {
+            throw new AppError(404, "COURSE_NOT_FOUND", "Không tìm thấy khóa học");
+        }
+        const status = body.data.skip === true ? "skipped" : "completed";
+        await prisma.courseInterview.upsert({
+            where: { courseId: course.id },
+            create: {
+                courseId: course.id,
+                questionsJson: [],
+                answersJson: body.data.answers,
+                status,
+            },
+            update: {
+                answersJson: body.data.answers,
+                status,
+            },
+        });
+        res.status(200).json(interviewAnswerResponseSchema.parse({ data: { status } }));
+    } catch (err) {
+        next(err);
+    }
+});
 
 courseRouter.post("/:courseId/retry", async (req, res, next) => {
     try {
