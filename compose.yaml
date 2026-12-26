@@ -43,6 +43,11 @@ services:
       - "127.0.0.1:9001:9001"
     volumes:
       - sopiskill_minio:/data
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   sopiskill_pgdata:
