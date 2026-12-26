@@ -1037,3 +1037,25 @@ Mỗi user chỉ có tối đa một thẻ `lesson_recall` theo kỹ năng cho m
 | Migration `review_cards`/`learner_mistakes` | Có migration riêng |
 | Shared/Zod knowledge map và review | Có contract test |
 | Route knowledge map/due/submit | NOT_RUN, chờ W10-WAVE2-BE |
+
+## 11. Wave 4/W12 – Course Interview và Short-Answer Grading
+
+### 11.1. `POST /api/v1/courses/:courseId/interview/start`
+
+- Trả `3–5` câu hỏi interview công khai.
+- Mỗi câu có `id` UUID và `prompt` tối đa 500 ký tự.
+- Route/backend thuộc W12-BE-ALGO của Đạt.
+
+### 11.2. `POST /api/v1/courses/:courseId/interview/answer`
+
+- Body tối đa 5 câu trả lời, mỗi `text` tối đa 500 ký tự.
+- `skip` là optional; response `status` chỉ nhận `completed|skipped`.
+- Route/backend thuộc W12-BE-ALGO của Đạt.
+
+### 11.3. Mã lỗi đề xuất chờ Đạt duyệt
+
+| HTTP | Code | Điều kiện |
+|---|---|---|
+| 404 | `INTERVIEW_NOT_FOUND` | Không tìm thấy interview thuộc course hoặc khóa học thuộc người khác |
+
+Mã lỗi trên là đề xuất cho W12 schema; chưa phải hợp đồng đã duyệt và route chưa được triển khai trong nhiệm vụ này.

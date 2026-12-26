@@ -77,6 +77,11 @@ export type IdempotencyKey = Prisma.IdempotencyKeyModel
  */
 export type Course = Prisma.CourseModel
 /**
+ * Model CourseInterview
+ * 
+ */
+export type CourseInterview = Prisma.CourseInterviewModel
+/**
  * Model Lesson
  * 
  */
@@ -116,6 +121,11 @@ export type QuestionSkill = Prisma.QuestionSkillModel
  * 
  */
 export type QuizAttempt = Prisma.QuizAttemptModel
+/**
+ * Model ShortAnswerGrade
+ * 
+ */
+export type ShortAnswerGrade = Prisma.ShortAnswerGradeModel
 /**
  * Model LearningEvent
  * 

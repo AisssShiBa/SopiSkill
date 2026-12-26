@@ -404,6 +404,7 @@ export const ModelName = {
   RefreshSession: 'RefreshSession',
   IdempotencyKey: 'IdempotencyKey',
   Course: 'Course',
+  CourseInterview: 'CourseInterview',
   Lesson: 'Lesson',
   Question: 'Question',
   QuestionVersion: 'QuestionVersion',
@@ -412,6 +413,7 @@ export const ModelName = {
   SkillPrerequisite: 'SkillPrerequisite',
   QuestionSkill: 'QuestionSkill',
   QuizAttempt: 'QuizAttempt',
+  ShortAnswerGrade: 'ShortAnswerGrade',
   LearningEvent: 'LearningEvent',
   LearnerSkillState: 'LearnerSkillState',
   ReviewCard: 'ReviewCard',
@@ -442,7 +444,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userStats" | "userMilestone" | "notification" | "refreshSession" | "idempotencyKey" | "course" | "lesson" | "question" | "questionVersion" | "skill" | "skillMappingVersion" | "skillPrerequisite" | "questionSkill" | "quizAttempt" | "learningEvent" | "learnerSkillState" | "reviewCard" | "learnerMistake" | "policyDecision" | "generationJob" | "tutorSession" | "tutorMessage" | "source" | "sourceChunk" | "sourceFigure" | "courseSource" | "lessonCitation" | "learnerMemoryNote" | "tutorHintEvent"
+    modelProps: "user" | "userStats" | "userMilestone" | "notification" | "refreshSession" | "idempotencyKey" | "course" | "courseInterview" | "lesson" | "question" | "questionVersion" | "skill" | "skillMappingVersion" | "skillPrerequisite" | "questionSkill" | "quizAttempt" | "shortAnswerGrade" | "learningEvent" | "learnerSkillState" | "reviewCard" | "learnerMistake" | "policyDecision" | "generationJob" | "tutorSession" | "tutorMessage" | "source" | "sourceChunk" | "sourceFigure" | "courseSource" | "lessonCitation" | "learnerMemoryNote" | "tutorHintEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -961,6 +963,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.CourseCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.CourseCountAggregateOutputType> | number
+        }
+      }
+    }
+    CourseInterview: {
+      payload: Prisma.$CourseInterviewPayload<ExtArgs>
+      fields: Prisma.CourseInterviewFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CourseInterviewFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CourseInterviewFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        findFirst: {
+          args: Prisma.CourseInterviewFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CourseInterviewFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        findMany: {
+          args: Prisma.CourseInterviewFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>[]
+        }
+        create: {
+          args: Prisma.CourseInterviewCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        createMany: {
+          args: Prisma.CourseInterviewCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CourseInterviewCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>[]
+        }
+        delete: {
+          args: Prisma.CourseInterviewDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        update: {
+          args: Prisma.CourseInterviewUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        deleteMany: {
+          args: Prisma.CourseInterviewDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CourseInterviewUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CourseInterviewUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>[]
+        }
+        upsert: {
+          args: Prisma.CourseInterviewUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourseInterviewPayload>
+        }
+        aggregate: {
+          args: Prisma.CourseInterviewAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCourseInterview>
+        }
+        groupBy: {
+          args: Prisma.CourseInterviewGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CourseInterviewGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CourseInterviewCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CourseInterviewCountAggregateOutputType> | number
         }
       }
     }
@@ -1553,6 +1629,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.QuizAttemptCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.QuizAttemptCountAggregateOutputType> | number
+        }
+      }
+    }
+    ShortAnswerGrade: {
+      payload: Prisma.$ShortAnswerGradePayload<ExtArgs>
+      fields: Prisma.ShortAnswerGradeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ShortAnswerGradeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ShortAnswerGradeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>
+        }
+        findFirst: {
+          args: Prisma.ShortAnswerGradeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ShortAnswerGradeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>
+        }
+        findMany: {
+          args: Prisma.ShortAnswerGradeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>[]
+        }
+        create: {
+          args: Prisma.ShortAnswerGradeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>
+        }
+        createMany: {
+          args: Prisma.ShortAnswerGradeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ShortAnswerGradeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>[]
+        }
+        delete: {
+          args: Prisma.ShortAnswerGradeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>
+        }
+        update: {
+          args: Prisma.ShortAnswerGradeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>
+        }
+        deleteMany: {
+          args: Prisma.ShortAnswerGradeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ShortAnswerGradeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ShortAnswerGradeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>[]
+        }
+        upsert: {
+          args: Prisma.ShortAnswerGradeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShortAnswerGradePayload>
+        }
+        aggregate: {
+          args: Prisma.ShortAnswerGradeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateShortAnswerGrade>
+        }
+        groupBy: {
+          args: Prisma.ShortAnswerGradeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShortAnswerGradeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ShortAnswerGradeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShortAnswerGradeCountAggregateOutputType> | number
         }
       }
     }
@@ -2777,6 +2927,19 @@ export const CourseScalarFieldEnum = {
 export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]
 
 
+export const CourseInterviewScalarFieldEnum = {
+  id: 'id',
+  courseId: 'courseId',
+  questionsJson: 'questionsJson',
+  answersJson: 'answersJson',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CourseInterviewScalarFieldEnum = (typeof CourseInterviewScalarFieldEnum)[keyof typeof CourseInterviewScalarFieldEnum]
+
+
 export const LessonScalarFieldEnum = {
   id: 'id',
   courseId: 'courseId',
@@ -2874,10 +3037,27 @@ export const QuizAttemptScalarFieldEnum = {
   submittedAt: 'submittedAt',
   durationMs: 'durationMs',
   attemptNumber: 'attemptNumber',
-  solutionRevealed: 'solutionRevealed'
+  solutionRevealed: 'solutionRevealed',
+  misconceptionCode: 'misconceptionCode'
 } as const
 
 export type QuizAttemptScalarFieldEnum = (typeof QuizAttemptScalarFieldEnum)[keyof typeof QuizAttemptScalarFieldEnum]
+
+
+export const ShortAnswerGradeScalarFieldEnum = {
+  id: 'id',
+  attemptId: 'attemptId',
+  grader: 'grader',
+  calibratedScore: 'calibratedScore',
+  sensorConfidence: 'sensorConfidence',
+  contradictionProb: 'contradictionProb',
+  misconceptionCode: 'misconceptionCode',
+  keyPointChecks: 'keyPointChecks',
+  escalatedToLlm: 'escalatedToLlm',
+  createdAt: 'createdAt'
+} as const
+
+export type ShortAnswerGradeScalarFieldEnum = (typeof ShortAnswerGradeScalarFieldEnum)[keyof typeof ShortAnswerGradeScalarFieldEnum]
 
 
 export const LearningEventScalarFieldEnum = {
@@ -3300,20 +3480,6 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
- * Reference to a field of type 'MasteryStatus'
- */
-export type EnumMasteryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MasteryStatus'>
-    
-
-
-/**
- * Reference to a field of type 'MasteryStatus[]'
- */
-export type ListEnumMasteryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MasteryStatus[]'>
-    
-
-
-/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3324,6 +3490,20 @@ export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
  * Reference to a field of type 'Float[]'
  */
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+/**
+ * Reference to a field of type 'MasteryStatus'
+ */
+export type EnumMasteryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MasteryStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'MasteryStatus[]'
+ */
+export type ListEnumMasteryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MasteryStatus[]'>
     
 
 
@@ -3554,6 +3734,7 @@ export type GlobalOmitConfig = {
   refreshSession?: Prisma.RefreshSessionOmit
   idempotencyKey?: Prisma.IdempotencyKeyOmit
   course?: Prisma.CourseOmit
+  courseInterview?: Prisma.CourseInterviewOmit
   lesson?: Prisma.LessonOmit
   question?: Prisma.QuestionOmit
   questionVersion?: Prisma.QuestionVersionOmit
@@ -3562,6 +3743,7 @@ export type GlobalOmitConfig = {
   skillPrerequisite?: Prisma.SkillPrerequisiteOmit
   questionSkill?: Prisma.QuestionSkillOmit
   quizAttempt?: Prisma.QuizAttemptOmit
+  shortAnswerGrade?: Prisma.ShortAnswerGradeOmit
   learningEvent?: Prisma.LearningEventOmit
   learnerSkillState?: Prisma.LearnerSkillStateOmit
   reviewCard?: Prisma.ReviewCardOmit

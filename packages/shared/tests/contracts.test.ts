@@ -63,6 +63,10 @@ import {
   patchLearnerMemoryRequestSchema,
   tutorVisualSchema,
   tutorStreamEventSchema,
+  interviewStartResponseSchema,
+  interviewAnswerRequestSchema,
+  interviewAnswerResponseSchema,
+  shortAnswerGradeSchema,
 } from "../dist/index.js";
 
 const USER = "550e8400-e29b-41d4-a716-446655440010";
@@ -897,6 +901,87 @@ describe("W11 Wave 3 – Sources, Memory và SSE", () => {
     expect(lessonBlocksSchema.safeParse({
       ...base,
       citations: [{ sourceTitle: "Nguồn", quote: "x".repeat(501) }],
+    }).success).toBe(false);
+  });
+});
+
+describe("W12 Wave 4 – Interview và Short-Answer Grade", () => {
+  it("interview start trả 3–5 câu hỏi strict và giới hạn prompt", () => {
+    const questions = Array.from({ length: 3 }, (_, i) => ({
+      id: i === 0 ? QUESTION : i === 1 ? ATTEMPT : POLICY,
+      prompt: `Câu hỏi ${i + 1}`,
+    }));
+    expect(interviewStartResponseSchema.safeParse({ data: { questions } }).success).toBe(true);
+    expect(interviewStartResponseSchema.safeParse({
+      data: { questions: [{ id: QUESTION, prompt: "x".repeat(501) }] },
+    }).success).toBe(false);
+    expect(interviewStartResponseSchema.safeParse({
+      data: { questions: [...questions, { id: USER, prompt: "Thêm" }].slice(0, 1) },
+    }).success).toBe(false);
+    expect(interviewStartResponseSchema.safeParse({
+      data: { questions, answerKey: "__SECRET_ANSWER__" },
+    }).success).toBe(false);
+  });
+
+  it("interview answer tối đa 5 câu, text tối đa 500 và field thừa bị chặn", () => {
+    expect(interviewAnswerRequestSchema.safeParse({
+      answers: [{ questionId: QUESTION, text: "Trả lời ngắn" }],
+    }).success).toBe(true);
+    expect(interviewAnswerRequestSchema.safeParse({
+      answers: [{ questionId: QUESTION, text: "x".repeat(501) }],
+    }).success).toBe(false);
+    expect(interviewAnswerRequestSchema.safeParse({
+      answers: [{ questionId: QUESTION, text: "ok", ownerId: USER }],
+    }).success).toBe(false);
+    expect(interviewAnswerRequestSchema.safeParse({ answers: [], skip: true }).success).toBe(true);
+    expect(interviewAnswerRequestSchema.safeParse({ answers: [] }).success).toBe(false);
+  });
+
+  it("interview answer response chỉ nhận completed hoặc skipped", () => {
+    expect(interviewAnswerResponseSchema.safeParse({ data: { status: "completed" } }).success).toBe(true);
+    expect(interviewAnswerResponseSchema.safeParse({ data: { status: "skipped" } }).success).toBe(true);
+    expect(interviewAnswerResponseSchema.safeParse({ data: { status: "pending" } }).success).toBe(false);
+  });
+
+  it("short answer grade khớp enum và score 0–1", () => {
+    const grade = {
+      id: ATTEMPT,
+      attemptId: ATTEMPT,
+      grader: "cascade",
+      calibratedScore: 0.75,
+      sensorConfidence: 0.9,
+      contradictionProb: 0.1,
+      misconceptionCode: "mis-node-pointer",
+      keyPointChecks: [{ label: "Nêu con trỏ", matched: true }],
+      escalatedToLlm: true,
+      createdAt: TIME,
+    };
+    expect(shortAnswerGradeSchema.safeParse(grade).success).toBe(true);
+    expect(shortAnswerGradeSchema.safeParse({ ...grade, grader: "human" }).success).toBe(false);
+    expect(shortAnswerGradeSchema.safeParse({ ...grade, calibratedScore: 1.01 }).success).toBe(false);
+    expect(shortAnswerGradeSchema.safeParse({ ...grade, sensorConfidence: -0.01 }).success).toBe(false);
+  });
+
+  it("legacy response và sentinel đáp án vẫn tương thích không lộ lời giải", () => {
+    const legacy = {
+      attemptId: ATTEMPT,
+      questionId: QUESTION,
+      questionVersionId: QUESTION_VERSION,
+      isCorrect: false,
+      correctOptionId: "option-a",
+      explanation: "Đáp án",
+      feedback: "Ôn lại",
+      skill: { id: SKILL, skillKey: "KC-01", name: "Node" },
+      masteryStatus: "learning",
+      submittedAt: TIME,
+    };
+    expect(submitAttemptResultSchema.safeParse(legacy).success).toBe(true);
+    expect(submitAttemptResultSchema.safeParse({
+      ...legacy,
+      solutionRevealed: false,
+      correctOptionId: "option-a",
+      correctAnswer: { type: "short", text: "__SECRET_ANSWER__" },
+      explanation: "__SECRET_ANSWER__",
     }).success).toBe(false);
   });
 });
