@@ -199,6 +199,8 @@ export type UserWhereInput = {
   generationJobs?: Prisma.GenerationJobListRelationFilter
   tutorSessions?: Prisma.TutorSessionListRelationFilter
   tutorHintEvents?: Prisma.TutorHintEventListRelationFilter
+  sources?: Prisma.SourceListRelationFilter
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteListRelationFilter
   reviewCards?: Prisma.ReviewCardListRelationFilter
   learnerMistakes?: Prisma.LearnerMistakeListRelationFilter
   idempotencyKeys?: Prisma.IdempotencyKeyListRelationFilter
@@ -223,6 +225,8 @@ export type UserOrderByWithRelationInput = {
   generationJobs?: Prisma.GenerationJobOrderByRelationAggregateInput
   tutorSessions?: Prisma.TutorSessionOrderByRelationAggregateInput
   tutorHintEvents?: Prisma.TutorHintEventOrderByRelationAggregateInput
+  sources?: Prisma.SourceOrderByRelationAggregateInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteOrderByRelationAggregateInput
   reviewCards?: Prisma.ReviewCardOrderByRelationAggregateInput
   learnerMistakes?: Prisma.LearnerMistakeOrderByRelationAggregateInput
   idempotencyKeys?: Prisma.IdempotencyKeyOrderByRelationAggregateInput
@@ -250,6 +254,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   generationJobs?: Prisma.GenerationJobListRelationFilter
   tutorSessions?: Prisma.TutorSessionListRelationFilter
   tutorHintEvents?: Prisma.TutorHintEventListRelationFilter
+  sources?: Prisma.SourceListRelationFilter
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteListRelationFilter
   reviewCards?: Prisma.ReviewCardListRelationFilter
   learnerMistakes?: Prisma.LearnerMistakeListRelationFilter
   idempotencyKeys?: Prisma.IdempotencyKeyListRelationFilter
@@ -298,6 +304,8 @@ export type UserCreateInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -322,6 +330,8 @@ export type UserUncheckedCreateInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -346,6 +356,8 @@ export type UserUpdateInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -370,6 +382,8 @@ export type UserUncheckedUpdateInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -435,6 +449,11 @@ export type UserMinOrderByAggregateInput = {
 export type UserScalarRelationFilter = {
   is?: Prisma.UserWhereInput
   isNot?: Prisma.UserWhereInput
+}
+
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -645,6 +664,36 @@ export type UserUpdateOneRequiredWithoutTutorSessionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTutorSessionsInput, Prisma.UserUpdateWithoutTutorSessionsInput>, Prisma.UserUncheckedUpdateWithoutTutorSessionsInput>
 }
 
+export type UserCreateNestedOneWithoutSourcesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSourcesInput, Prisma.UserUncheckedCreateWithoutSourcesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSourcesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutSourcesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSourcesInput, Prisma.UserUncheckedCreateWithoutSourcesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSourcesInput
+  upsert?: Prisma.UserUpsertWithoutSourcesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSourcesInput, Prisma.UserUpdateWithoutSourcesInput>, Prisma.UserUncheckedUpdateWithoutSourcesInput>
+}
+
+export type UserCreateNestedOneWithoutLearnerMemoryNotesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLearnerMemoryNotesInput, Prisma.UserUncheckedCreateWithoutLearnerMemoryNotesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLearnerMemoryNotesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutLearnerMemoryNotesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLearnerMemoryNotesInput, Prisma.UserUncheckedCreateWithoutLearnerMemoryNotesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLearnerMemoryNotesInput
+  upsert?: Prisma.UserUpsertWithoutLearnerMemoryNotesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutLearnerMemoryNotesInput, Prisma.UserUpdateWithoutLearnerMemoryNotesInput>, Prisma.UserUncheckedUpdateWithoutLearnerMemoryNotesInput>
+}
+
 export type UserCreateNestedOneWithoutTutorHintEventsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutTutorHintEventsInput, Prisma.UserUncheckedCreateWithoutTutorHintEventsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutTutorHintEventsInput
@@ -675,6 +724,8 @@ export type UserCreateWithoutStatsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -698,6 +749,8 @@ export type UserUncheckedCreateWithoutStatsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -737,6 +790,8 @@ export type UserUpdateWithoutStatsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -760,6 +815,8 @@ export type UserUncheckedUpdateWithoutStatsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -783,6 +840,8 @@ export type UserCreateWithoutMilestonesInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -806,6 +865,8 @@ export type UserUncheckedCreateWithoutMilestonesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -845,6 +906,8 @@ export type UserUpdateWithoutMilestonesInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -868,6 +931,8 @@ export type UserUncheckedUpdateWithoutMilestonesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -891,6 +956,8 @@ export type UserCreateWithoutNotificationsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -914,6 +981,8 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -953,6 +1022,8 @@ export type UserUpdateWithoutNotificationsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -976,6 +1047,8 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -998,6 +1071,8 @@ export type UserCreateWithoutRefreshSessionsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -1021,6 +1096,8 @@ export type UserUncheckedCreateWithoutRefreshSessionsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -1060,6 +1137,8 @@ export type UserUpdateWithoutRefreshSessionsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -1083,6 +1162,8 @@ export type UserUncheckedUpdateWithoutRefreshSessionsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -1107,6 +1188,8 @@ export type UserCreateWithoutIdempotencyKeysInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
@@ -1130,6 +1213,8 @@ export type UserUncheckedCreateWithoutIdempotencyKeysInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
@@ -1169,6 +1254,8 @@ export type UserUpdateWithoutIdempotencyKeysInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
@@ -1192,6 +1279,8 @@ export type UserUncheckedUpdateWithoutIdempotencyKeysInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
@@ -1214,6 +1303,8 @@ export type UserCreateWithoutCoursesInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -1237,6 +1328,8 @@ export type UserUncheckedCreateWithoutCoursesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -1276,6 +1369,8 @@ export type UserUpdateWithoutCoursesInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -1299,6 +1394,8 @@ export type UserUncheckedUpdateWithoutCoursesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -1322,6 +1419,8 @@ export type UserCreateWithoutQuizAttemptsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -1345,6 +1444,8 @@ export type UserUncheckedCreateWithoutQuizAttemptsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -1384,6 +1485,8 @@ export type UserUpdateWithoutQuizAttemptsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -1407,6 +1510,8 @@ export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -1430,6 +1535,8 @@ export type UserCreateWithoutLearningEventsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -1453,6 +1560,8 @@ export type UserUncheckedCreateWithoutLearningEventsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -1492,6 +1601,8 @@ export type UserUpdateWithoutLearningEventsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -1515,6 +1626,8 @@ export type UserUncheckedUpdateWithoutLearningEventsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -1538,6 +1651,8 @@ export type UserCreateWithoutLearnerSkillStatesInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -1561,6 +1676,8 @@ export type UserUncheckedCreateWithoutLearnerSkillStatesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -1600,6 +1717,8 @@ export type UserUpdateWithoutLearnerSkillStatesInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -1623,6 +1742,8 @@ export type UserUncheckedUpdateWithoutLearnerSkillStatesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -1647,6 +1768,8 @@ export type UserCreateWithoutReviewCardsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
   stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
@@ -1670,6 +1793,8 @@ export type UserUncheckedCreateWithoutReviewCardsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
   stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
@@ -1709,6 +1834,8 @@ export type UserUpdateWithoutReviewCardsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
   stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
@@ -1732,6 +1859,8 @@ export type UserUncheckedUpdateWithoutReviewCardsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
   stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
@@ -1755,6 +1884,8 @@ export type UserCreateWithoutLearnerMistakesInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
   stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
@@ -1778,6 +1909,8 @@ export type UserUncheckedCreateWithoutLearnerMistakesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
   stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
@@ -1817,6 +1950,8 @@ export type UserUpdateWithoutLearnerMistakesInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
   stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
@@ -1840,6 +1975,8 @@ export type UserUncheckedUpdateWithoutLearnerMistakesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
   stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
@@ -1862,6 +1999,8 @@ export type UserCreateWithoutPolicyDecisionsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -1885,6 +2024,8 @@ export type UserUncheckedCreateWithoutPolicyDecisionsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -1924,6 +2065,8 @@ export type UserUpdateWithoutPolicyDecisionsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -1947,6 +2090,8 @@ export type UserUncheckedUpdateWithoutPolicyDecisionsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -1970,6 +2115,8 @@ export type UserCreateWithoutGenerationJobsInput = {
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -1993,6 +2140,8 @@ export type UserUncheckedCreateWithoutGenerationJobsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -2032,6 +2181,8 @@ export type UserUpdateWithoutGenerationJobsInput = {
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -2055,6 +2206,8 @@ export type UserUncheckedUpdateWithoutGenerationJobsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -2078,6 +2231,8 @@ export type UserCreateWithoutTutorSessionsInput = {
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -2101,6 +2256,8 @@ export type UserUncheckedCreateWithoutTutorSessionsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -2140,6 +2297,8 @@ export type UserUpdateWithoutTutorSessionsInput = {
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -2163,6 +2322,240 @@ export type UserUncheckedUpdateWithoutTutorSessionsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
+  stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
+  milestones?: Prisma.UserMilestoneUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutSourcesInput = {
+  id?: string
+  email: string
+  displayName?: string | null
+  passwordHash: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  courses?: Prisma.CourseCreateNestedManyWithoutOwnerInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  learningEvents?: Prisma.LearningEventCreateNestedManyWithoutUserInput
+  learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutUserInput
+  policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
+  tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
+  tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
+  stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
+  milestones?: Prisma.UserMilestoneCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutSourcesInput = {
+  id?: string
+  email: string
+  displayName?: string | null
+  passwordHash: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  courses?: Prisma.CourseUncheckedCreateNestedManyWithoutOwnerInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutUserInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutUserInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
+  tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
+  stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
+  milestones?: Prisma.UserMilestoneUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutSourcesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutSourcesInput, Prisma.UserUncheckedCreateWithoutSourcesInput>
+}
+
+export type UserUpsertWithoutSourcesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutSourcesInput, Prisma.UserUncheckedUpdateWithoutSourcesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutSourcesInput, Prisma.UserUncheckedCreateWithoutSourcesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutSourcesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutSourcesInput, Prisma.UserUncheckedUpdateWithoutSourcesInput>
+}
+
+export type UserUpdateWithoutSourcesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  courses?: Prisma.CourseUpdateManyWithoutOwnerNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  learningEvents?: Prisma.LearningEventUpdateManyWithoutUserNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutUserNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
+  tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
+  stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
+  milestones?: Prisma.UserMilestoneUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutSourcesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  courses?: Prisma.CourseUncheckedUpdateManyWithoutOwnerNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutUserNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutUserNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
+  tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
+  reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
+  stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
+  milestones?: Prisma.UserMilestoneUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutLearnerMemoryNotesInput = {
+  id?: string
+  email: string
+  displayName?: string | null
+  passwordHash: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  courses?: Prisma.CourseCreateNestedManyWithoutOwnerInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  learningEvents?: Prisma.LearningEventCreateNestedManyWithoutUserInput
+  learnerSkillStates?: Prisma.LearnerSkillStateCreateNestedManyWithoutUserInput
+  policyDecisions?: Prisma.PolicyDecisionCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
+  tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
+  tutorHintEvents?: Prisma.TutorHintEventCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
+  learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
+  stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
+  milestones?: Prisma.UserMilestoneCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutLearnerMemoryNotesInput = {
+  id?: string
+  email: string
+  displayName?: string | null
+  passwordHash: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  courses?: Prisma.CourseUncheckedCreateNestedManyWithoutOwnerInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  learningEvents?: Prisma.LearningEventUncheckedCreateNestedManyWithoutUserInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedCreateNestedManyWithoutUserInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
+  tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
+  learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
+  stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
+  milestones?: Prisma.UserMilestoneUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutLearnerMemoryNotesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutLearnerMemoryNotesInput, Prisma.UserUncheckedCreateWithoutLearnerMemoryNotesInput>
+}
+
+export type UserUpsertWithoutLearnerMemoryNotesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutLearnerMemoryNotesInput, Prisma.UserUncheckedUpdateWithoutLearnerMemoryNotesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutLearnerMemoryNotesInput, Prisma.UserUncheckedCreateWithoutLearnerMemoryNotesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutLearnerMemoryNotesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutLearnerMemoryNotesInput, Prisma.UserUncheckedUpdateWithoutLearnerMemoryNotesInput>
+}
+
+export type UserUpdateWithoutLearnerMemoryNotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  courses?: Prisma.CourseUpdateManyWithoutOwnerNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  learningEvents?: Prisma.LearningEventUpdateManyWithoutUserNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUpdateManyWithoutUserNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
+  tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
+  learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
+  stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
+  milestones?: Prisma.UserMilestoneUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutLearnerMemoryNotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  courses?: Prisma.CourseUncheckedUpdateManyWithoutOwnerNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  learningEvents?: Prisma.LearningEventUncheckedUpdateManyWithoutUserNestedInput
+  learnerSkillStates?: Prisma.LearnerSkillStateUncheckedUpdateManyWithoutUserNestedInput
+  policyDecisions?: Prisma.PolicyDecisionUncheckedUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
+  tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
+  tutorHintEvents?: Prisma.TutorHintEventUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -2186,6 +2579,8 @@ export type UserCreateWithoutTutorHintEventsInput = {
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutUserInput
@@ -2209,6 +2604,8 @@ export type UserUncheckedCreateWithoutTutorHintEventsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutUserInput
   tutorSessions?: Prisma.TutorSessionUncheckedCreateNestedManyWithoutUserInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedCreateNestedManyWithoutUserInput
   reviewCards?: Prisma.ReviewCardUncheckedCreateNestedManyWithoutUserInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedCreateNestedManyWithoutUserInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutUserInput
@@ -2248,6 +2645,8 @@ export type UserUpdateWithoutTutorHintEventsInput = {
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutUserNestedInput
@@ -2271,6 +2670,8 @@ export type UserUncheckedUpdateWithoutTutorHintEventsInput = {
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutUserNestedInput
   tutorSessions?: Prisma.TutorSessionUncheckedUpdateManyWithoutUserNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  learnerMemoryNotes?: Prisma.LearnerMemoryNoteUncheckedUpdateManyWithoutUserNestedInput
   reviewCards?: Prisma.ReviewCardUncheckedUpdateManyWithoutUserNestedInput
   learnerMistakes?: Prisma.LearnerMistakeUncheckedUpdateManyWithoutUserNestedInput
   idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutUserNestedInput
@@ -2294,6 +2695,8 @@ export type UserCountOutputType = {
   generationJobs: number
   tutorSessions: number
   tutorHintEvents: number
+  sources: number
+  learnerMemoryNotes: number
   reviewCards: number
   learnerMistakes: number
   idempotencyKeys: number
@@ -2311,6 +2714,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   generationJobs?: boolean | UserCountOutputTypeCountGenerationJobsArgs
   tutorSessions?: boolean | UserCountOutputTypeCountTutorSessionsArgs
   tutorHintEvents?: boolean | UserCountOutputTypeCountTutorHintEventsArgs
+  sources?: boolean | UserCountOutputTypeCountSourcesArgs
+  learnerMemoryNotes?: boolean | UserCountOutputTypeCountLearnerMemoryNotesArgs
   reviewCards?: boolean | UserCountOutputTypeCountReviewCardsArgs
   learnerMistakes?: boolean | UserCountOutputTypeCountLearnerMistakesArgs
   idempotencyKeys?: boolean | UserCountOutputTypeCountIdempotencyKeysArgs
@@ -2394,6 +2799,20 @@ export type UserCountOutputTypeCountTutorHintEventsArgs<ExtArgs extends runtime.
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountSourcesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SourceWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountLearnerMemoryNotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LearnerMemoryNoteWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountReviewCardsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ReviewCardWhereInput
 }
@@ -2443,6 +2862,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   generationJobs?: boolean | Prisma.User$generationJobsArgs<ExtArgs>
   tutorSessions?: boolean | Prisma.User$tutorSessionsArgs<ExtArgs>
   tutorHintEvents?: boolean | Prisma.User$tutorHintEventsArgs<ExtArgs>
+  sources?: boolean | Prisma.User$sourcesArgs<ExtArgs>
+  learnerMemoryNotes?: boolean | Prisma.User$learnerMemoryNotesArgs<ExtArgs>
   reviewCards?: boolean | Prisma.User$reviewCardsArgs<ExtArgs>
   learnerMistakes?: boolean | Prisma.User$learnerMistakesArgs<ExtArgs>
   idempotencyKeys?: boolean | Prisma.User$idempotencyKeysArgs<ExtArgs>
@@ -2490,6 +2911,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   generationJobs?: boolean | Prisma.User$generationJobsArgs<ExtArgs>
   tutorSessions?: boolean | Prisma.User$tutorSessionsArgs<ExtArgs>
   tutorHintEvents?: boolean | Prisma.User$tutorHintEventsArgs<ExtArgs>
+  sources?: boolean | Prisma.User$sourcesArgs<ExtArgs>
+  learnerMemoryNotes?: boolean | Prisma.User$learnerMemoryNotesArgs<ExtArgs>
   reviewCards?: boolean | Prisma.User$reviewCardsArgs<ExtArgs>
   learnerMistakes?: boolean | Prisma.User$learnerMistakesArgs<ExtArgs>
   idempotencyKeys?: boolean | Prisma.User$idempotencyKeysArgs<ExtArgs>
@@ -2513,6 +2936,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     generationJobs: Prisma.$GenerationJobPayload<ExtArgs>[]
     tutorSessions: Prisma.$TutorSessionPayload<ExtArgs>[]
     tutorHintEvents: Prisma.$TutorHintEventPayload<ExtArgs>[]
+    sources: Prisma.$SourcePayload<ExtArgs>[]
+    learnerMemoryNotes: Prisma.$LearnerMemoryNotePayload<ExtArgs>[]
     reviewCards: Prisma.$ReviewCardPayload<ExtArgs>[]
     learnerMistakes: Prisma.$LearnerMistakePayload<ExtArgs>[]
     idempotencyKeys: Prisma.$IdempotencyKeyPayload<ExtArgs>[]
@@ -2930,6 +3355,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   generationJobs<T extends Prisma.User$generationJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$generationJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GenerationJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tutorSessions<T extends Prisma.User$tutorSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$tutorSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TutorSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tutorHintEvents<T extends Prisma.User$tutorHintEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$tutorHintEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TutorHintEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  sources<T extends Prisma.User$sourcesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sourcesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SourcePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  learnerMemoryNotes<T extends Prisma.User$learnerMemoryNotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$learnerMemoryNotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LearnerMemoryNotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reviewCards<T extends Prisma.User$reviewCardsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reviewCardsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewCardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   learnerMistakes<T extends Prisma.User$learnerMistakesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$learnerMistakesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LearnerMistakePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   idempotencyKeys<T extends Prisma.User$idempotencyKeysArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$idempotencyKeysArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IdempotencyKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -3577,6 +4004,54 @@ export type User$tutorHintEventsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.TutorHintEventScalarFieldEnum | Prisma.TutorHintEventScalarFieldEnum[]
+}
+
+/**
+ * User.sources
+ */
+export type User$sourcesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Source
+   */
+  select?: Prisma.SourceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Source
+   */
+  omit?: Prisma.SourceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SourceInclude<ExtArgs> | null
+  where?: Prisma.SourceWhereInput
+  orderBy?: Prisma.SourceOrderByWithRelationInput | Prisma.SourceOrderByWithRelationInput[]
+  cursor?: Prisma.SourceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SourceScalarFieldEnum | Prisma.SourceScalarFieldEnum[]
+}
+
+/**
+ * User.learnerMemoryNotes
+ */
+export type User$learnerMemoryNotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LearnerMemoryNote
+   */
+  select?: Prisma.LearnerMemoryNoteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LearnerMemoryNote
+   */
+  omit?: Prisma.LearnerMemoryNoteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LearnerMemoryNoteInclude<ExtArgs> | null
+  where?: Prisma.LearnerMemoryNoteWhereInput
+  orderBy?: Prisma.LearnerMemoryNoteOrderByWithRelationInput | Prisma.LearnerMemoryNoteOrderByWithRelationInput[]
+  cursor?: Prisma.LearnerMemoryNoteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LearnerMemoryNoteScalarFieldEnum | Prisma.LearnerMemoryNoteScalarFieldEnum[]
 }
 
 /**

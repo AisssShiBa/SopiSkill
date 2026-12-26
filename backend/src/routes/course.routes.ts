@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { generationAcceptedResponseSchema } from "@sopiskill/shared";
+import { startCourseGeneration } from "../services/generation.service.js";
 
 import {
     createCourseHandler,
@@ -13,10 +16,91 @@ import { getCourseSkillGraphHandler } from "../controllers/knowledge.controller.
 import { getCourseLearnerStateHandler, getNextActionHandler } from "../controllers/learner-state.controller.js";
 import { listCourseLessonsHandler } from "../controllers/lesson.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
+import { uuidSchema } from "@sopiskill/shared";
+import { AppError } from "../lib/errors.js";
+import { prisma } from "../lib/prisma.js";
 
 export const courseRouter = Router();
 
 courseRouter.use(requireAuth);
+
+courseRouter.post("/:courseId/retry", async (req, res, next) => {
+    try {
+        const parsed = uuidSchema.safeParse(req.params.courseId);
+        if (!parsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid courseId");
+        }
+        const userId = req.auth!.userId;
+        const course = await prisma.course.findFirst({
+            where: { id: parsed.data, ownerId: userId },
+            select: { id: true, status: true, title: true },
+        });
+        if (!course) {
+            throw new AppError(404, "COURSE_NOT_FOUND", "Không tìm thấy khóa học");
+        }
+        if (course.status !== "failed" && course.status !== "generating") {
+            throw new AppError(409, "COURSE_STATE_CONFLICT", "Chỉ có thể tạo lại khóa học đang ở trạng thái thất bại hoặc đang kẹt tạo");
+        }
+        const lastJob = await prisma.generationJob.findFirst({
+            where: { courseId: course.id, userId },
+            orderBy: { createdAt: "desc" },
+            select: { learningGoal: true, targetLevel: true, lessonCount: true },
+        });
+        await prisma.course.update({
+            where: { id: course.id },
+            data: { status: "draft" },
+        });
+        const accepted = await startCourseGeneration({
+            userId,
+            courseId: course.id,
+            idempotencyKey: randomUUID(),
+            learningGoal: lastJob?.learningGoal ?? course.title,
+            targetLevel: lastJob?.targetLevel ?? "beginner",
+            lessonCount: lastJob?.lessonCount ?? 3,
+        });
+        res.status(202).json(generationAcceptedResponseSchema.parse({ data: accepted }));
+    } catch (err) {
+        next(err);
+    }
+});
+
+courseRouter.delete("/:courseId", async (req, res, next) => {
+    try {
+        const parsed = uuidSchema.safeParse(req.params.courseId);
+        if (!parsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid courseId");
+        }
+        const userId = req.auth!.userId;
+        const course = await prisma.course.findFirst({
+            where: { id: parsed.data, ownerId: userId },
+            select: { id: true },
+        });
+        if (!course) {
+            throw new AppError(404, "COURSE_NOT_FOUND", "Không tìm thấy khóa học");
+        }
+        await prisma.$transaction(async (tx) => {
+            await tx.tutorHintEvent.deleteMany({ where: { session: { courseId: course.id } } });
+            await tx.tutorMessage.deleteMany({ where: { session: { courseId: course.id } } });
+            await tx.tutorSession.deleteMany({ where: { courseId: course.id } });
+            await tx.policyDecision.deleteMany({ where: { courseId: course.id } });
+            await tx.learnerSkillState.deleteMany({ where: { skill: { courseId: course.id } } });
+            await tx.learningEvent.deleteMany({ where: { skill: { courseId: course.id } } });
+            await tx.quizAttempt.deleteMany({ where: { questionVersion: { question: { lesson: { courseId: course.id } } } } });
+            await tx.questionSkill.deleteMany({ where: { questionVersion: { question: { lesson: { courseId: course.id } } } } });
+            await tx.questionVersion.deleteMany({ where: { question: { lesson: { courseId: course.id } } } });
+            await tx.question.deleteMany({ where: { lesson: { courseId: course.id } } });
+            await tx.skillPrerequisite.deleteMany({ where: { mappingVersion: { courseId: course.id } } });
+            await tx.skillMappingVersion.deleteMany({ where: { courseId: course.id } });
+            await tx.skill.deleteMany({ where: { courseId: course.id } });
+            await tx.lesson.deleteMany({ where: { courseId: course.id } });
+            await tx.generationJob.deleteMany({ where: { courseId: course.id } });
+            await tx.course.delete({ where: { id: course.id } });
+        });
+        res.status(204).send();
+    } catch (err) {
+        next(err);
+    }
+});
 
 // COURSE-01: POST /api/v1/courses
 courseRouter.post("/", createCourseHandler);

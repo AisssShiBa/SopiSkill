@@ -74,6 +74,12 @@ export const ModelName = {
   GenerationJob: 'GenerationJob',
   TutorSession: 'TutorSession',
   TutorMessage: 'TutorMessage',
+  Source: 'Source',
+  SourceChunk: 'SourceChunk',
+  SourceFigure: 'SourceFigure',
+  CourseSource: 'CourseSource',
+  LessonCitation: 'LessonCitation',
+  LearnerMemoryNote: 'LearnerMemoryNote',
   TutorHintEvent: 'TutorHintEvent'
 } as const
 
@@ -415,6 +421,8 @@ export const TutorMessageScalarFieldEnum = {
   role: 'role',
   kind: 'kind',
   content: 'content',
+  visualsJson: 'visualsJson',
+  capabilitiesJson: 'capabilitiesJson',
   idempotencyKey: 'idempotencyKey',
   requestHash: 'requestHash',
   replyMessageId: 'replyMessageId',
@@ -422,6 +430,97 @@ export const TutorMessageScalarFieldEnum = {
 } as const
 
 export type TutorMessageScalarFieldEnum = (typeof TutorMessageScalarFieldEnum)[keyof typeof TutorMessageScalarFieldEnum]
+
+
+export const SourceScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  title: 'title',
+  sourceType: 'sourceType',
+  objectKey: 'objectKey',
+  sha256: 'sha256',
+  byteSize: 'byteSize',
+  status: 'status',
+  isPublic: 'isPublic',
+  briefJson: 'briefJson',
+  errorCode: 'errorCode',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SourceScalarFieldEnum = (typeof SourceScalarFieldEnum)[keyof typeof SourceScalarFieldEnum]
+
+
+export const SourceChunkScalarFieldEnum = {
+  id: 'id',
+  sourceId: 'sourceId',
+  chunkIndex: 'chunkIndex',
+  sectionAnchor: 'sectionAnchor',
+  pageNumber: 'pageNumber',
+  content: 'content',
+  createdAt: 'createdAt'
+} as const
+
+export type SourceChunkScalarFieldEnum = (typeof SourceChunkScalarFieldEnum)[keyof typeof SourceChunkScalarFieldEnum]
+
+
+export const SourceFigureScalarFieldEnum = {
+  id: 'id',
+  sourceId: 'sourceId',
+  figureKey: 'figureKey',
+  pageNumber: 'pageNumber',
+  caption: 'caption',
+  objectKey: 'objectKey',
+  width: 'width',
+  height: 'height',
+  createdAt: 'createdAt'
+} as const
+
+export type SourceFigureScalarFieldEnum = (typeof SourceFigureScalarFieldEnum)[keyof typeof SourceFigureScalarFieldEnum]
+
+
+export const CourseSourceScalarFieldEnum = {
+  courseId: 'courseId',
+  sourceId: 'sourceId',
+  role: 'role',
+  selectedSectionAnchors: 'selectedSectionAnchors',
+  createdAt: 'createdAt'
+} as const
+
+export type CourseSourceScalarFieldEnum = (typeof CourseSourceScalarFieldEnum)[keyof typeof CourseSourceScalarFieldEnum]
+
+
+export const LessonCitationScalarFieldEnum = {
+  id: 'id',
+  lessonId: 'lessonId',
+  sourceId: 'sourceId',
+  chunkId: 'chunkId',
+  pageNumber: 'pageNumber',
+  quote: 'quote',
+  verified: 'verified',
+  createdAt: 'createdAt'
+} as const
+
+export type LessonCitationScalarFieldEnum = (typeof LessonCitationScalarFieldEnum)[keyof typeof LessonCitationScalarFieldEnum]
+
+
+export const LearnerMemoryNoteScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  courseId: 'courseId',
+  layer: 'layer',
+  origin: 'origin',
+  content: 'content',
+  confidence: 'confidence',
+  enabled: 'enabled',
+  userLocked: 'userLocked',
+  evidenceRef: 'evidenceRef',
+  dedupeKey: 'dedupeKey',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LearnerMemoryNoteScalarFieldEnum = (typeof LearnerMemoryNoteScalarFieldEnum)[keyof typeof LearnerMemoryNoteScalarFieldEnum]
 
 
 export const TutorHintEventScalarFieldEnum = {

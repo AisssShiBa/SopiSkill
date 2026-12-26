@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import { Router } from "express";
+import { createHash, createHmac, randomUUID } from "node:crypto";
+import express, { Router } from "express";
 import {
     idempotencyKeySchema,
     sourceDetailResponseSchema,
@@ -15,6 +15,39 @@ import { prisma } from "../lib/prisma.js";
 import { runIdempotentOperation } from "../services/idempotency.service.js";
 
 export const sourcesRouter = Router();
+const uploadedBuffers = new Map<string, Buffer>();
+
+async function extractViaAiService(filename: string, raw: Buffer): Promise<string | null> {
+    const baseUrl = (process.env.AI_SERVICE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+    const secret = process.env.AI_SERVICE_HMAC_SECRET || "sopiskill-internal-dev-secret";
+    const bodyStr = JSON.stringify({
+        filename,
+        content_base64: raw.toString("base64"),
+    });
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const bodySha = createHash("sha256").update(bodyStr).digest("hex");
+    const signature = createHmac("sha256", secret)
+        .update(`${timestamp}\nPOST\n/extract\n${bodySha}`)
+        .digest("hex");
+
+    try {
+        const res = await fetch(`${baseUrl}/extract`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Internal-Timestamp": timestamp,
+                "X-Internal-Signature": signature,
+            },
+            body: bodyStr,
+            signal: AbortSignal.timeout(15_000),
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as { text?: string };
+        return typeof data.text === "string" && data.text.trim().length > 0 ? data.text.trim() : null;
+    } catch {
+        return null;
+    }
+}
 
 function toSourceDto(s: {
     id: string;
@@ -85,11 +118,17 @@ sourcesRouter.post("/sources/upload", requireAuth, async (req, res, next) => {
     }
 });
 
-sourcesRouter.put("/sources/:sourceId/content", async (req, res, next) => {
+sourcesRouter.put(
+    "/sources/:sourceId/content",
+    express.raw({ type: "*/*", limit: "26mb" }),
+    async (req, res, next) => {
     try {
         const sourceIdParsed = uuidSchema.safeParse(req.params.sourceId);
         if (!sourceIdParsed.success) {
             throw new AppError(400, "INVALID_INPUT", "Invalid sourceId");
+        }
+        if (Buffer.isBuffer(req.body)) {
+            uploadedBuffers.set(sourceIdParsed.data.toLowerCase(), req.body);
         }
         res.status(200).json({ ok: true });
     } catch (err) {
@@ -124,12 +163,63 @@ sourcesRouter.post("/sources/:sourceId/ingest", requireAuth, async (req, res, ne
                     throw new AppError(404, "SOURCE_NOT_FOUND", "Không tìm thấy tài liệu");
                 }
 
-                const briefJson = source.briefJson ?? {
-                    summary: `Tóm tắt tài liệu "${source.title}".`,
-                    sections: [
-                        { anchor: "sec-1", title: "Phần 1: Tổng quan", pageStart: 1, pageEnd: 3 },
-                    ],
-                };
+                const rawBuf = uploadedBuffers.get(source.id);
+                const extractedText = rawBuf
+                    ? await extractViaAiService(`${source.title}.${source.sourceType}`, rawBuf)
+                    : null;
+
+                let briefJson = source.briefJson;
+                if (extractedText) {
+                    // 1. Ưu tiên tách theo tiêu đề Chương / Chapter / Phần / Bài
+                    let chunks = extractedText
+                        .split(/(?=(?:^|\n)\s*(?:Chương|Chapter|Phần|Bài|CHƯƠNG|CHAPTER)\s+\d+[^\n]*)/)
+                        .map((s) => s.trim())
+                        .filter((s) => s.length > 0);
+
+                    // 2. Nếu file không có tiêu đề chương rõ ràng, tách theo ranh giới câu (~1500 ký tự)
+                    if (chunks.length <= 1 && extractedText.length > 1500) {
+                        chunks = [];
+                        let cursor = 0;
+                        while (cursor < extractedText.length) {
+                            let end = Math.min(cursor + 1500, extractedText.length);
+                            if (end < extractedText.length) {
+                                const dot = extractedText.lastIndexOf(". ", end);
+                                if (dot > cursor + 600) end = dot + 1;
+                            }
+                            chunks.push(extractedText.slice(cursor, end).trim());
+                            cursor = end;
+                        }
+                    }
+
+                    await prisma.sourceChunk.deleteMany({ where: { sourceId: source.id } });
+                    await Promise.all(
+                        chunks.map((content, idx) =>
+                            prisma.$executeRaw`
+                                INSERT INTO "source_chunks" ("id", "source_id", "chunk_index", "section_anchor", "content")
+                                VALUES (${randomUUID()}::uuid, ${source.id}::uuid, ${idx}, ${`sec-${idx + 1}`}, ${content})
+                            `,
+                        ),
+                    );
+                    briefJson = {
+                        summary: extractedText.slice(0, 300),
+                        sections: chunks.slice(0, 20).map((c, idx) => {
+                            const firstLine = c.split(/\r?\n/)[0]?.trim() || c.slice(0, 70);
+                            return {
+                                anchor: `sec-${idx + 1}`,
+                                title: firstLine.slice(0, 100),
+                                pageStart: idx + 1,
+                                pageEnd: idx + 1,
+                            };
+                        }),
+                    };
+                } else if (!briefJson) {
+                    briefJson = {
+                        summary: `Tóm tắt tài liệu "${source.title}".`,
+                        sections: [
+                            { anchor: "sec-1", title: "Phần 1: Tổng quan", pageStart: 1, pageEnd: 3 },
+                        ],
+                    };
+                }
 
                 await prisma.source.update({
                     where: { id: source.id },
@@ -211,6 +301,33 @@ sourcesRouter.get("/sources/:sourceId", requireAuth, async (req, res, next) => {
             throw new AppError(404, "SOURCE_NOT_FOUND", "Không tìm thấy tài liệu");
         }
         res.status(200).json(sourceDetailResponseSchema.parse({ data: toSourceDto(source) }));
+    } catch (err) {
+        next(err);
+    }
+});
+
+sourcesRouter.delete("/sources/:sourceId", requireAuth, async (req, res, next) => {
+    try {
+        const sourceIdParsed = uuidSchema.safeParse(req.params.sourceId);
+        if (!sourceIdParsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid sourceId");
+        }
+        const userId = req.auth!.userId;
+        const source = await prisma.source.findFirst({
+            where: { id: sourceIdParsed.data, ownerId: userId },
+            select: { id: true },
+        });
+        if (!source) {
+            throw new AppError(404, "SOURCE_NOT_FOUND", "Không tìm thấy tài liệu");
+        }
+        await prisma.$transaction(async (tx) => {
+            await tx.lessonCitation.deleteMany({ where: { sourceId: source.id } });
+            await tx.courseSource.deleteMany({ where: { sourceId: source.id } });
+            await tx.sourceFigure.deleteMany({ where: { sourceId: source.id } });
+            await tx.sourceChunk.deleteMany({ where: { sourceId: source.id } });
+            await tx.source.delete({ where: { id: source.id } });
+        });
+        res.status(204).send();
     } catch (err) {
         next(err);
     }

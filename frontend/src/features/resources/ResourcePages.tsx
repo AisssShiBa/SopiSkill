@@ -4,6 +4,7 @@ import { navigateTo } from '../../shared/navigation'
 import { generateIdempotencyKey } from '../learning/api'
 import {
   ALLOWED_SOURCE_EXTENSIONS,
+  deleteSource,
   discoverPublicSources,
   listSources,
   loadSourceDetail,
@@ -299,7 +300,7 @@ export function Sources() {
                   </>
                 )}
 
-                <div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     className="btn btn-light btn-sm"
@@ -311,6 +312,19 @@ export function Sources() {
                 </div>
               </div>
             )}
+
+            <div style={{ marginTop: '8px' }}>
+              <button
+                type="button"
+                className="btn btn-light btn-sm"
+                onClick={async () => {
+                  await deleteSource(source.id)
+                  setSources(prev => prev.filter(item => item.id !== source.id))
+                }}
+              >
+                Xóa tài liệu
+              </button>
+            </div>
           </article>
         )
       })}
