@@ -114,6 +114,7 @@ sourcesRouter.post("/sources/upload", requireAuth, async (req, res, next) => {
             }),
         );
     } catch (err) {
+        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -132,6 +133,7 @@ sourcesRouter.put(
         }
         res.status(200).json({ ok: true });
     } catch (err) {
+        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -216,18 +218,17 @@ sourcesRouter.post("/sources/:sourceId/ingest", requireAuth, async (req, res, ne
                     }
 
                     await prisma.sourceChunk.deleteMany({ where: { sourceId: source.id } });
-                    await Promise.all(
-                        chunks.map((content, idx) =>
-                            prisma.$executeRaw`
-                                INSERT INTO "source_chunks" ("id", "source_id", "chunk_index", "section_anchor", "content")
-                                VALUES (${randomUUID()}::uuid, ${source.id}::uuid, ${idx}, ${`sec-${idx + 1}`}, ${content})
-                            `,
-                        ),
-                    );
+                    for (let idx = 0; idx < chunks.length; idx++) {
+                        await prisma.$executeRaw`
+                            INSERT INTO "source_chunks" ("id", "source_id", "chunk_index", "section_anchor", "content")
+                            VALUES (${randomUUID()}::uuid, ${source.id}::uuid, ${idx}, ${`sec-${idx + 1}`}, ${chunks[idx].replace(/\u0000/g, "")})
+                        `;
+                    }
                     briefJson = {
-                        summary: extractedText.slice(0, 300),
+                        summary: extractedText.replace(/\u0000/g, "").slice(0, 300),
                         sections: chunks.slice(0, 20).map((c, idx) => {
-                            const firstLine = c.split(/\r?\n/)[0]?.trim() || c.slice(0, 70);
+                            const cleanChunk = c.replace(/\u0000/g, "");
+                            const firstLine = cleanChunk.split(/\r?\n/)[0]?.trim() || cleanChunk.slice(0, 70);
                             return {
                                 anchor: `sec-${idx + 1}`,
                                 title: firstLine.slice(0, 100),
@@ -267,6 +268,7 @@ sourcesRouter.post("/sources/:sourceId/ingest", requireAuth, async (req, res, ne
 
         res.status(statusCode).json(body);
     } catch (err) {
+        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -285,6 +287,7 @@ sourcesRouter.get("/sources/discover", requireAuth, async (_req, res, next) => {
             }),
         );
     } catch (err) {
+        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -304,6 +307,7 @@ sourcesRouter.get("/sources", requireAuth, async (req, res, next) => {
             }),
         );
     } catch (err) {
+        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -326,6 +330,7 @@ sourcesRouter.get("/sources/:sourceId", requireAuth, async (req, res, next) => {
         }
         res.status(200).json(sourceDetailResponseSchema.parse({ data: toSourceDto(source) }));
     } catch (err) {
+        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -352,6 +357,107 @@ sourcesRouter.delete("/sources/:sourceId", requireAuth, async (req, res, next) =
             await tx.source.delete({ where: { id: source.id } });
         });
         res.status(204).send();
+    } catch (err) {
+        console.error("[sources/ingest] error:", err);
+        next(err);
+    }
+});
+
+sourcesRouter.post("/sources/:sourceId/interview-questions", requireAuth, async (req, res, next) => {
+    try {
+        const sourceIdParsed = uuidSchema.safeParse(req.params.sourceId);
+        if (!sourceIdParsed.success) {
+            throw new AppError(400, "INVALID_INPUT", "Invalid sourceId");
+        }
+        const userId = req.auth!.userId;
+        const source = await prisma.source.findFirst({
+            where: { id: sourceIdParsed.data, OR: [{ ownerId: userId }, { isPublic: true }] },
+            select: { id: true, title: true },
+        });
+        if (!source) {
+            throw new AppError(404, "SOURCE_NOT_FOUND", "Không tìm thấy tài liệu");
+        }
+        const anchors = Array.isArray((req.body as { sectionAnchors?: unknown })?.sectionAnchors)
+            ? ((req.body as { sectionAnchors: unknown[] }).sectionAnchors.filter((a): a is string => typeof a === "string"))
+            : [];
+        const chunks = anchors.length > 0
+            ? await prisma.$queryRaw<Array<{ content: string }>>`
+                SELECT "content" FROM "source_chunks"
+                WHERE "source_id" = ${source.id}::uuid AND "section_anchor" = ANY(${anchors}::text[])
+                ORDER BY "chunk_index" ASC LIMIT 5
+              `
+            : await prisma.$queryRaw<Array<{ content: string }>>`
+                SELECT "content" FROM "source_chunks"
+                WHERE "source_id" = ${source.id}::uuid
+                ORDER BY "chunk_index" ASC LIMIT 5
+              `;
+
+        let questions: Array<{ id: string; prompt: string; choices: string[] }> = [
+            {
+                id: randomUUID(),
+                prompt: `Bạn muốn tập trung vào phần kiến thức nào nhất trong tài liệu "${source.title}"?`,
+                choices: ["Nắm vững khái niệm cốt lõi", "Tập trung giải bài tập & công thức", "Ôn tập tổng hợp toàn bộ tài liệu"],
+            },
+            {
+                id: randomUUID(),
+                prompt: "Mức độ hiểu biết hiện tại của bạn về nội dung này?",
+                choices: ["Mới bắt đầu từ đầu", "Đã biết cơ bản, cần hệ thống lại", "Muốn đào sâu các phần nâng cao"],
+            },
+            {
+                id: randomUUID(),
+                prompt: "Bạn muốn cách trình bày bài học như thế nào?",
+                choices: ["Ngắn gọn, đi thẳng vào ví dụ", "Giải thích chi tiết từng bước", "Nhiều câu hỏi thực hành kiểm tra"],
+            },
+        ];
+        const apiKey = process.env.LLM_API_KEY?.trim();
+        const baseUrl = (process.env.LLM_BASE_URL ?? "https://api.deepseek.com/v1").replace(/\/$/, "");
+        if (chunks.length > 0 && apiKey && process.env.LLM_PROVIDER !== "mock") {
+            try {
+                const snippet = chunks.map((c) => c.content.slice(0, 500)).join("\n---\n");
+                const resp = await fetch(`${baseUrl}/chat/completions`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        temperature: 0.3,
+                        max_tokens: 700,
+                        messages: [
+                            {
+                                role: "system",
+                                content: 'Return ONLY a JSON object: {"questions":[{"prompt":"...","choices":["A","B","C"]}]} with 3 short Vietnamese multiple-choice diagnostic questions (each with 3 concise choices) tailored specifically to the provided document excerpts, helping understand what the learner already knows and wants to focus on.',
+                            },
+                            { role: "user", content: `Document: ${source.title}\nExcerpts:\n${snippet}` },
+                        ],
+                    }),
+                    signal: AbortSignal.timeout(15_000),
+                });
+                if (resp.ok) {
+                    const json = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
+                    const raw = json.choices?.[0]?.message?.content ?? "";
+                    const clean = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+                    const parsedJson = JSON.parse(clean) as { questions?: unknown };
+                    if (Array.isArray(parsedJson.questions) && parsedJson.questions.length >= 3) {
+                        questions = parsedJson.questions.slice(0, 3).map((q) => {
+                            if (typeof q === "string") {
+                                return { id: randomUUID(), prompt: q.slice(0, 500), choices: ["Mới tìm hiểu", "Đã biết cơ bản", "Muốn luyện sâu"] };
+                            }
+                            const obj = q as { prompt?: unknown; choices?: unknown };
+                            const ch = Array.isArray(obj.choices)
+                                ? obj.choices.slice(0, 4).map((c) => String(c).slice(0, 200)).filter(Boolean)
+                                : [];
+                            return {
+                                id: randomUUID(),
+                                prompt: String(obj.prompt ?? "").slice(0, 500),
+                                choices: ch.length >= 2 ? ch : ["Mới tìm hiểu", "Đã biết cơ bản", "Muốn luyện sâu"],
+                            };
+                        });
+                    }
+                }
+            } catch {
+                // Fallback to default questions
+            }
+        }
+        res.json({ data: { questions } });
     } catch (err) {
         next(err);
     }
@@ -382,6 +488,7 @@ sourcesRouter.get("/library/figures/:sourceId/:figureId", requireAuth, async (re
         res.setHeader("Content-Type", "image/webp");
         res.status(200).send(tinyWebp);
     } catch (err) {
+        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });

@@ -307,11 +307,25 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
         },
         controller.signal,
       )
+      const isPendingSync = turn.assistantMessage.content === 'Đã dừng phản hồi.';
+      const displayAssistant = isPendingSync
+        ? { ...turn.assistantMessage, content: 'Đang suy nghĩ...' }
+        : turn.assistantMessage;
       setSessionState(prev =>
         prev.requestKey === requestKey
-          ? { ...prev, messages: [...prev.messages, turn.userMessage, turn.assistantMessage] }
+          ? { ...prev, messages: [...prev.messages, turn.userMessage, displayAssistant] }
           : prev,
       )
+      if (isPendingSync && sessionState.session?.id) {
+        const sid = sessionState.session.id
+        window.setTimeout(() => {
+          void loadTutorSession(sid).then(detail => {
+            setSessionState(prev =>
+              prev.requestKey === requestKey ? { ...prev, messages: detail.messages } : prev,
+            )
+          }).catch(() => undefined)
+        }, 1500)
+      }
       setStreamingDraft(null)
       setDraft('')
       setIdempotencyKey(generateIdempotencyKey())
@@ -431,7 +445,15 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
                       {item.role === 'assistant' && item.kind === 'hint' && (
                         <div><span className="pill">Gợi ý</span></div>
                       )}
-                      <p><MathText text={item.content} /></p>
+                      <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                        {item.content.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+                          part.startsWith('**') && part.endsWith('**') ? (
+                            <strong key={idx}><MathText text={part.slice(2, -2)} /></strong>
+                          ) : (
+                            <MathText key={idx} text={part} />
+                          ),
+                        )}
+                      </p>
                       {item.visualsJson && item.visualsJson.length > 0 && (
                         <div className="preview-stack">
                           {item.visualsJson.map((visual, vIndex) => (

@@ -53,11 +53,58 @@ courseRouter.post("/:courseId/interview/start", async (req, res, next) => {
             }));
             return;
         }
-        const questions = [
+        let questions = [
             { id: randomUUID(), prompt: `Mục tiêu chính của bạn khi học "${course.title}" là gì?` },
             { id: randomUUID(), prompt: "Bạn đã có kiến thức nền tảng nào liên quan đến chủ đề này chưa?" },
             { id: randomUUID(), prompt: "Bạn muốn ưu tiên thực hành bài tập hay nắm vững lý thuyết trước?" },
         ];
+
+        const chunks = await prisma.$queryRaw<Array<{ content: string }>>`
+            SELECT sc.content
+            FROM "course_sources" cs
+            JOIN "source_chunks" sc ON sc.source_id = cs.source_id
+            WHERE cs.course_id = ${course.id}::uuid
+            ORDER BY sc.chunk_index ASC
+            LIMIT 4
+        `;
+        const apiKey = process.env.LLM_API_KEY?.trim();
+        const baseUrl = (process.env.LLM_BASE_URL ?? "https://api.deepseek.com/v1").replace(/\/$/, "");
+        if (chunks.length > 0 && apiKey && process.env.LLM_PROVIDER !== "mock") {
+            try {
+                const snippet = chunks.map((c) => c.content.slice(0, 400)).join("\n---\n");
+                const resp = await fetch(`${baseUrl}/chat/completions`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        temperature: 0.3,
+                        max_tokens: 400,
+                        messages: [
+                            {
+                                role: "system",
+                                content: 'Return ONLY a JSON object: {"questions":["q1","q2","q3"]} with 3 short Vietnamese diagnostic questions tailored to the document so we know what the learner already knows and wants to focus on.',
+                            },
+                            { role: "user", content: `Course: ${course.title}\nDocument excerpts:\n${snippet}` },
+                        ],
+                    }),
+                    signal: AbortSignal.timeout(15_000),
+                });
+                if (resp.ok) {
+                    const json = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
+                    const raw = json.choices?.[0]?.message?.content ?? "";
+                    const clean = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+                    const parsedJson = JSON.parse(clean) as { questions?: unknown };
+                    if (Array.isArray(parsedJson.questions) && parsedJson.questions.length >= 3) {
+                        questions = parsedJson.questions.slice(0, 3).map((q) => ({
+                            id: randomUUID(),
+                            prompt: String(q).slice(0, 500),
+                        }));
+                    }
+                }
+            } catch {
+                // Fallback to default questions
+            }
+        }
         await prisma.courseInterview.upsert({
             where: { courseId: course.id },
             create: { courseId: course.id, questionsJson: questions, answersJson: [], status: "pending" },

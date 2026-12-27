@@ -23,16 +23,19 @@ const generatedPrerequisiteSchema = z.strictObject({
 const generatedQuestionSchema = z.strictObject({
     type: questionTypeSchema.default("single_choice"),
     prompt: z.string().trim().min(1),
-    options: z.array(optionPublicSchema).min(2).refine(
+    options: z.array(optionPublicSchema).refine(
         (options) => new Set(options.map((option) => option.id)).size === options.length,
         { message: "Option IDs must be unique within a generated question" },
-    ),
-    answerKey: z.string().min(1).max(128),
+    ).optional().default([]),
+    answerKey: z.string().min(1).max(500),
+    pairs: z.array(z.any()).optional(),
+    blanks: z.array(z.any()).optional(),
+    acceptedAnswers: z.array(z.string()).optional(),
     explanation: z.string().trim().min(1).nullable().optional(),
-    primarySkillKey: z.string().trim().min(1).max(100),
+    primarySkillKey: z.string().trim().min(1).max(100).optional().default("SK-01"),
     secondarySkillKeys: z.array(z.string().trim().min(1).max(100)).optional(),
 }).refine(
-    (question) => question.options.some((option) => option.id === question.answerKey),
+    (question) => question.type !== "single_choice" || (question.options.length >= 2 && question.options.some((option) => option.id === question.answerKey)),
     { message: "answerKey must match one of the generated option IDs", path: ["answerKey"] },
 );
 
@@ -75,11 +78,67 @@ export interface CourseGenerationAdapter {
  * Validates raw adapter output against both the structural Zod contract
  * and semantic invariants (sequential lesson positions, skill references, DAG acyclicity).
  */
+function normalizeRawCourseOutput(rawOutput: unknown): unknown {
+    if (!rawOutput || typeof rawOutput !== "object") return rawOutput;
+    const data = rawOutput as Record<string, unknown>;
+    const skills = Array.isArray(data.skills) ? data.skills : [];
+    const fallbackSkillKey =
+        (skills[0] && typeof skills[0] === "object" && typeof (skills[0] as Record<string, unknown>).skillKey === "string"
+            ? String((skills[0] as Record<string, unknown>).skillKey)
+            : "SK-01");
+
+    const lessons = Array.isArray(data.lessons)
+        ? data.lessons.map((lesson, idx) => {
+            if (!lesson || typeof lesson !== "object") return lesson;
+            const l = lesson as Record<string, unknown>;
+            const questions = Array.isArray(l.questions)
+                ? l.questions.map((q) => {
+                    if (!q || typeof q !== "object") return q;
+                    const item = { ...(q as Record<string, unknown>) };
+                    const qType = typeof item.type === "string" ? item.type : "single_choice";
+                    item.type = qType;
+                    if (!Array.isArray(item.options) || qType !== "single_choice") item.options = [];
+                    if (typeof item.primarySkillKey !== "string" || !item.primarySkillKey.trim()) {
+                        item.primarySkillKey = fallbackSkillKey;
+                    }
+                    if (typeof item.answerKey !== "string" || !item.answerKey.trim()) {
+                        if (qType === "match") {
+                            item.answerKey = "match";
+                        } else if (Array.isArray(item.acceptedAnswers) && item.acceptedAnswers.length > 0) {
+                            item.answerKey = String(item.acceptedAnswers[0]);
+                        } else {
+                            item.answerKey = "answer";
+                        }
+                    }
+                    if (qType === "single_choice" && Array.isArray(item.options) && item.options.length > 0) {
+                        const opts = item.options as Array<{ id?: string; text?: string }>;
+                        if (!opts.some((o) => o?.id === item.answerKey)) {
+                            const byText = opts.find((o) => o?.text === item.answerKey);
+                            if (byText?.id) item.answerKey = byText.id;
+                        }
+                    }
+                    return item;
+                })
+                : [];
+            return {
+                ...l,
+                position: typeof l.position === "number" ? l.position : idx + 1,
+                questions,
+            };
+        })
+        : data.lessons;
+
+    return {
+        ...data,
+        lessons,
+    };
+}
+
 export function validateGeneratedCourseOutput(
     rawOutput: unknown,
     expectedLessonCount?: number,
 ): GeneratedCourseOutput {
-    const parsed = generatedCourseOutputSchema.safeParse(rawOutput);
+    const parsed = generatedCourseOutputSchema.safeParse(normalizeRawCourseOutput(rawOutput));
     if (!parsed.success) {
         console.warn("[generation-adapter] Zod validation failed:", JSON.stringify(parsed.error.issues.slice(0, 3)));
         throw new GenerationValidationError(
@@ -314,7 +373,7 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
             `Goal: ${input.learningGoal}`,
             `Level: ${input.targetLevel}`,
             `Lesson count: ${input.lessonCount}`,
-            "Constraints: single_choice questions only; sequential position 1..N; acyclic prerequisites DAG; answerKey must equal one option.id.",
+            "Constraints: generate 3-4 questions per lesson; mix question types (single_choice, blank, short, match); sequential position 1..N; acyclic prerequisites DAG; for single_choice, answerKey must equal one option.id; for match, include \"pairs\": [{\"left\":\"A\",\"right\":\"1\"},{\"left\":\"B\",\"right\":\"2\"}] (at least 2 pairs); for blank, include ___ in prompt.",
         ].join("\n");
 
         let response: Response;
@@ -328,14 +387,14 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
                 body: JSON.stringify({
                     model: this.modelName,
                     temperature: 0.2,
-                    max_tokens: 8192,
-                    response_format: { type: "json_object" },
+                    max_tokens: 16384,
+                    ...((process.env.LLM_MODEL ?? "").includes("reasoner") ? {} : { response_format: { type: "json_object" } }),
                     messages: [
                         { role: "system", content: "Return strictly valid JSON only." },
                         { role: "user", content: prompt },
                     ],
                 }),
-                signal: AbortSignal.timeout(90_000),
+                signal: AbortSignal.timeout(240_000),
             });
         } catch {
             throw new GenerationValidationError(
@@ -345,6 +404,8 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
         }
 
         if (!response.ok) {
+            const errBody = typeof response.text === "function" ? await response.text().catch(() => "") : "";
+            console.warn(`[generation-adapter] LLM provider HTTP ${response.status}: ${errBody.slice(0, 300)}`);
             throw new GenerationValidationError(
                 "LLM_PROVIDER_ERROR",
                 `LLM provider returned HTTP ${response.status}`,
@@ -364,7 +425,8 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
         }
 
         try {
-            return JSON.parse(content);
+            const cleanJson = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+            return JSON.parse(cleanJson);
         } catch {
             console.warn("[generation-adapter] LLM provider returned non-JSON output:", content.slice(0, 200));
             throw new GenerationValidationError(

@@ -163,7 +163,7 @@ function DueReviewDeck({
     <section className="preview-stack" aria-label="Thẻ ôn tập Active Recall đến hạn">
       <div className="preview-row">
         <h2>Thẻ ôn tập đến hạn ({cards.length})</h2>
-        <span className="caption muted">FSRS-6 Active Recall · Idempotency-Key</span>
+        <span className="caption muted">Ôn tập chủ động</span>
       </div>
 
       {cards.map((card, index) => {

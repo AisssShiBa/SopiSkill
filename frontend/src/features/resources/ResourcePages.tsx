@@ -153,7 +153,7 @@ export function Sources() {
       sourceTitle: source.title,
       selectedSectionAnchors,
     })
-    navigateTo('/new')
+    navigateTo('/new/interview')
   }
 
   const activeList = tab === 'mine' ? sources : publicSources

@@ -2620,13 +2620,21 @@ textarea::placeholder {
   right: 0;
   bottom: 0;
   z-index: 61;
-  width: min(380px, 100vw);
+  width: min(440px, 100vw);
+  min-width: 340px;
+  max-width: 90vw;
+  resize: horizontal;
+  overflow: auto;
   display: flex;
   flex-direction: column;
   background: var(--cream);
   border-left: 1px solid var(--linen);
-  box-shadow: var(--shadow-rail);
+  border-top-left-radius: 16px;
+  border-bottom-left-radius: 16px;
+  box-shadow: -8px 0 32px rgba(15, 23, 42, 0.14);
   padding: var(--space-lg);
+  font-size: 0.95rem;
+  transition: box-shadow 0.2s ease;
 }
 
 /* The reference docks the tutor instead of overlaying it: the page keeps its
@@ -5475,4 +5483,30 @@ button.tutor-chip:disabled,
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-primary:hover,
+.btn-primary:focus {
+  background: var(--accent, #5b21b6);
+  color: #ffffff !important;
+  border-color: transparent;
+}
+
+.preview-option {
+  background: #ffffff !important;
+  color: #1e293b !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.preview-option:hover:not(:disabled) {
+  background: #8b5cf6 !important;
+  color: #ffffff !important;
+}
+
+.preview-option.is-selected,
+.preview-option.is-selected:hover,
+.preview-option.is-selected * {
+  background: #6d28d9 !important;
+  color: #ffffff !important;
 }

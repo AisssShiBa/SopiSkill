@@ -1,7 +1,18 @@
-import { useState, type FormEvent } from 'react'
-import type { GenerationRequest } from '@sopiskill/shared'
+import { useEffect, useState, type FormEvent } from 'react'
+import * as z from 'zod'
+import { type GenerationRequest } from '@sopiskill/shared'
+
+const sourceInterviewResponseSchema = z.object({
+  data: z.object({
+    questions: z.array(z.object({
+      id: z.string(),
+      prompt: z.string(),
+      choices: z.array(z.string()).optional(),
+    })),
+  }),
+})
 import demo from '../../handoff/demo.json'
-import { ApiError } from '../../shared/api/client'
+import { ApiError, request } from '../../shared/api/client'
 import { navigateTo } from '../../shared/navigation'
 import { BackLink, DemoNote, Progress } from '../../shared/ui/primitives'
 import { useAuth } from '../auth/auth-context'
@@ -38,7 +49,7 @@ export function CreateCourse({ fromSource = false }: { fromSource?: boolean }) {
 }
 
 type InterviewQuestion = {
-  id: 'level' | 'focus' | 'length' | 'note'
+  id: string
   prompt: string
   kind: 'single' | 'multi' | 'freeform'
   choices?: { value: string; label: string }[]
@@ -96,14 +107,46 @@ export function Interview() {
     return src ? `Học trọng tâm từ tài liệu: ${src.sourceTitle}` : ''
   })
   const [step, setStep] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, string>>({
-    level: 'beginner',
-    length: '3',
-  })
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [questions, setQuestions] = useState<InterviewQuestion[]>(INTERVIEW_QUESTIONS)
+  const [loadingQuestions, setLoadingQuestions] = useState(Boolean(selectedSource))
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  const question = INTERVIEW_QUESTIONS[step]
+  useEffect(() => {
+    if (!selectedSource) return
+    let active = true
+    setLoadingQuestions(true)
+    request(
+      `/sources/${selectedSource.sourceId}/interview-questions`,
+      sourceInterviewResponseSchema,
+      {
+        method: 'POST',
+        auth: true,
+        csrf: true,
+        body: { sectionAnchors: selectedSource.selectedSectionAnchors },
+      },
+    )
+      .then((res) => {
+        if (!active || !res.data?.questions?.length) return
+        setQuestions(
+          res.data.questions.map((q) => ({
+            id: q.id,
+            prompt: q.prompt,
+            kind: q.choices && q.choices.length >= 2 ? ('single' as const) : ('freeform' as const),
+            choices: q.choices?.map((c) => ({ value: c, label: c })),
+          })),
+        )
+        setStep(0)
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setLoadingQuestions(false)
+      })
+    return () => { active = false }
+  }, [selectedSource?.sourceId])
+
+  const question = questions[step] ?? questions[0]
   const currentAnswer = answers[question.id] ?? ''
   const selectedValues = currentAnswer ? currentAnswer.split(' · ') : []
 
@@ -143,6 +186,12 @@ export function Interview() {
       if (!isQuickSkip) {
         if (answers.focus?.trim()) details.push(`Trọng tâm: ${answers.focus.trim()}`)
         if (answers.note?.trim()) details.push(`Ghi chú thêm: ${answers.note.trim()}`)
+        for (const q of questions) {
+          if (q.id !== 'level' && q.id !== 'length' && q.id !== 'focus' && q.id !== 'note') {
+            const ans = answers[q.id]?.trim()
+            if (ans) details.push(`${q.prompt} -> ${ans}`)
+          }
+        }
       }
       const learningGoal = details.length > 0
         ? `${cleanTopic}\n${details.join('\n')}`.slice(0, 2000)
@@ -175,7 +224,7 @@ export function Interview() {
     }
   }
 
-  const isLastStep = step + 1 === INTERVIEW_QUESTIONS.length
+  const isLastStep = step + 1 === questions.length
   const canProceedStep = question.kind === 'freeform' || Boolean(currentAnswer.trim())
 
   return <section className="preview-form-page preview-stack">
@@ -196,11 +245,11 @@ export function Interview() {
         <p className="eyebrow">Phỏng vấn cá nhân hóa</p>
         <h1>Thiết kế lộ trình học</h1>
       </div>
-      <span className="pill">{step + 1}/{INTERVIEW_QUESTIONS.length}</span>
+      <span className="pill">{step + 1}/{questions.length}</span>
     </header>
 
     <Progress
-      value={Math.round(((step + 1) / INTERVIEW_QUESTIONS.length) * 100)}
+      value={Math.round(((step + 1) / questions.length) * 100)}
       label="Tiến độ phỏng vấn"
       animated={submitting}
     />
@@ -252,40 +301,48 @@ export function Interview() {
     </div>
 
     <section className="card preview-stack">
-      <p className="caption muted">Câu {step + 1} / {INTERVIEW_QUESTIONS.length}</p>
-      <h3>{question.prompt}</h3>
-
-      {question.kind === 'freeform' || !question.choices?.length ? (
-        <label className="field">
-          Ghi chú cho Sopi (tùy chọn)
-          <textarea
-            className="input"
-            rows={3}
-            maxLength={500}
-            disabled={submitting}
-            placeholder="Ví dụ: ưu tiên giải thích bằng ví dụ trực quan, có bài tập trắc nghiệm cuối bài…"
-            value={currentAnswer}
-            onChange={event => setAnswers(prev => ({ ...prev, [question.id]: event.target.value }))}
-          />
-        </label>
+      {loadingQuestions ? (
+        <p className="muted" role="status" style={{ padding: 'var(--space-md) 0' }}>
+          Sopi đang đọc tài liệu để chuẩn bị câu hỏi phù hợp...
+        </p>
       ) : (
-        <div className="preview-options">
-          {question.choices.map(option => {
-            const isSelected = selectedValues.includes(option.value)
-            return (
-              <button
-                type="button"
-                key={option.value}
+        <>
+          <p className="caption muted">Câu {step + 1} / {questions.length}</p>
+          <h3>{question.prompt}</h3>
+
+          {question.kind === 'freeform' || !question.choices?.length ? (
+            <label className="field">
+              Ghi chú cho Sopi (tùy chọn)
+              <textarea
+                className="input"
+                rows={3}
+                maxLength={500}
                 disabled={submitting}
-                className={'card preview-option' + (isSelected ? ' is-selected' : '')}
-                aria-pressed={isSelected}
-                onClick={() => choose(option.value)}
-              >
-                {option.label}
-              </button>
-            )
-          })}
-        </div>
+                placeholder="Ví dụ: ưu tiên giải thích bằng ví dụ trực quan, có bài tập trắc nghiệm cuối bài…"
+                value={currentAnswer}
+                onChange={event => setAnswers(prev => ({ ...prev, [question.id]: event.target.value }))}
+              />
+            </label>
+          ) : (
+            <div className="preview-options">
+              {question.choices.map(option => {
+                const isSelected = selectedValues.includes(option.value)
+                return (
+                  <button
+                    type="button"
+                    key={option.value}
+                    disabled={submitting}
+                    className={'card preview-option' + (isSelected ? ' is-selected' : '')}
+                    aria-pressed={isSelected}
+                    onClick={() => choose(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </>
       )}
     </section>
 

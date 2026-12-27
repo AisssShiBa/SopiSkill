@@ -30,6 +30,7 @@ export function Login() {
   const [register, setRegister] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const auth = useAuth()
@@ -40,6 +41,11 @@ export function Login() {
     setError('')
     try {
       if (register) {
+        if (password !== confirmPassword) {
+          setError('Mật khẩu nhập lại chưa khớp.')
+          setSubmitting(false)
+          return
+        }
         await auth.register({ email, password })
         navigateTo('/onboarding')
       } else {
@@ -63,6 +69,9 @@ export function Login() {
     <form className="auth-form" onSubmit={submit} noValidate>
       <label className="field">Email<input className="input" type="email" placeholder="ban@sopiskill.test" autoComplete="email" required aria-describedby={error ? 'auth-error' : undefined} value={email} onChange={event => setEmail(event.target.value)} /></label>
       <label className="field">Mật khẩu<input className="input" type="password" placeholder="Tối thiểu 8 ký tự" autoComplete={register ? 'new-password' : 'current-password'} required minLength={8} aria-describedby={error ? 'auth-error' : undefined} value={password} onChange={event => setPassword(event.target.value)} /></label>
+      {register && (
+        <label className="field">Nhập lại mật khẩu<input className="input" type="password" placeholder="Nhập lại mật khẩu" autoComplete="new-password" required minLength={8} aria-describedby={error ? 'auth-error' : undefined} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} /></label>
+      )}
       {error && <p className="auth-error" id="auth-error" role="alert">{error}</p>}
       <button type="submit" className="btn btn-light btn-lg btn-block" disabled={submitting}>{submitting ? 'Đang xử lý…' : register ? 'Đăng ký' : 'Đăng nhập'}</button>
     </form>
