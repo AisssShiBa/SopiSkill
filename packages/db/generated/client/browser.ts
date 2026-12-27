@@ -63,6 +63,16 @@ export type CourseInterview = Prisma.CourseInterviewModel
  */
 export type Lesson = Prisma.LessonModel
 /**
+ * Model LessonReel
+ * 
+ */
+export type LessonReel = Prisma.LessonReelModel
+/**
+ * Model MediaCall
+ * 
+ */
+export type MediaCall = Prisma.MediaCallModel
+/**
  * Model Question
  * 
  */
