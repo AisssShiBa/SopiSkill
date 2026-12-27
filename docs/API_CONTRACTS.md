@@ -1059,3 +1059,63 @@ Mỗi user chỉ có tối đa một thẻ `lesson_recall` theo kỹ năng cho m
 | 404 | `INTERVIEW_NOT_FOUND` | Không tìm thấy interview thuộc course hoặc khóa học thuộc người khác |
 
 Mã lỗi trên là đề xuất cho W12 schema; chưa phải hợp đồng đã duyệt và route chưa được triển khai trong nhiệm vụ này.
+
+## 12. Wave 5/W13 – 2-Phase Narrated Reel Engine
+
+> Mục này chốt schema và hợp đồng `@sopiskill/shared` cho W13-WAVE5-SCHEMA. Route runtime, TTS, lưu audio và Range 206 thuộc W13-WAVE45-BE (Đạt); player và Offline PWA thuộc W13-WAVE5-FE (Hữu).
+
+### 12.1. Mở rộng Lesson response (tương thích ngược)
+
+`lessonSummarySchema` và `lessonDetailSchema` bổ sung hai trường `optional`:
+- `reelStatus?: "none" | "pending" | "ready" | "failed"`
+- `reelVersion?: number` (`int >= 0`)
+
+Response cũ không có hai trường này vẫn hợp lệ 100%.
+
+### 12.2. `POST /api/v1/lessons/:lessonId/reel`
+
+- **Auth:** Bearer. Truy cập bài học thuộc khóa học của người khác phải trả `404` chuẩn (không phải `403`) và không tạo bản ghi `lesson_reels`/`media_calls`.
+- **Header bắt buộc:** `Idempotency-Key: <uuid-v4>` (không đặt trong body).
+- **Scope idempotency đề xuất:** `REEL_GENERATE` trong bảng `idempotency_keys` (chờ Đạt duyệt). Cùng user + key + payload trả lại kết quả cũ; cùng key nhưng khác payload trả `409 IDEMPOTENCY_CONFLICT`.
+- **Body strict:** `{ "language": "vi" | "en" }` (`language` optional; từ chối mọi field thừa).
+- **Success (`202 Accepted`):**
+
+```json
+{
+  "data": {
+    "reelId": "550e8400-e29b-41d4-a716-446655440901",
+    "status": "pending",
+    "lessonId": "550e8400-e29b-41d4-a716-446655440201"
+  }
+}
+```
+
+### 12.3. `GET /api/v1/lessons/:lessonId/reel`
+
+- **Auth:** Bearer. Truy cập chéo user trả `404` chuẩn.
+- **Success (`200 OK`):** trả `{ data: { reelId, status, contentVersion, language, durationMs, manifest } }`.
+  - `status`: `pending | scripting | synthesizing | ready | failed`.
+  - `durationMs` và `manifest`: `null` khi chưa `ready`.
+  - `manifest`: `{ version, language, durationMs, scenes[] }`. Tối đa `60` scene mỗi manifest; mỗi scene gồm `id`, `type` (chuỗi tối đa 32 ký tự; danh sách 11 loại scene chính thức chờ Đạt & Hữu chốt), `startMs`, `endMs` (`endMs > startMs >= 0`), `clipId?` (`[A-Za-z0-9_-]{1,64}`), `text`, và `words[]` (tối đa `400` từ mỗi scene, mỗi phần tử `{ word, startMs, endMs }` tăng dần không chồng lấn).
+  - Không được chứa đáp án quiz (`answerKey`, `correctOptionId`, `answerPayload`, `explanation`) hay thông tin người dùng khác.
+
+### 12.4. `GET /api/v1/lessons/:lessonId/reel/audio/:clipId`
+
+- **Auth:** Bearer. Truy cập chéo user trả `404` chuẩn (không phân biệt "không tồn tại" với "của người khác").
+- **Params strict:** `lessonId` UUID v4, `clipId` khớp `^[A-Za-z0-9_-]{1,64}$` để chặn path traversal (`../`, `/`).
+- **Content-Type:** `audio/wav` hoặc `audio/mpeg` (`REEL_AUDIO_CONTENT_TYPES`).
+- **Hợp đồng HTTP Range:**
+  - Header phản hồi luôn có `Accept-Ranges: bytes`.
+  - Không gửi header `Range` → `200 OK` kèm toàn bộ nội dung audio.
+  - Gửi `Range: bytes=a-b` hợp lệ → `206 Partial Content` kèm `Content-Range: bytes a-b/<total>` và `Accept-Ranges: bytes`.
+  - Gửi `Range` không hợp lệ / vượt kích thước tệp → `416 Range Not Satisfiable`.
+
+### 12.5. Mã lỗi đề xuất (chờ Đạt duyệt)
+
+| HTTP | Code | Điều kiện |
+|---|---|---|
+| 404 | `REEL_NOT_FOUND` | Không tìm thấy bài học/Reel hoặc bài học thuộc người khác |
+| 409 | `REEL_NOT_READY` | Reel chưa ở trạng thái `ready` khi yêu cầu tài nguyên chỉ có lúc sẵn sàng |
+| 416 | `REEL_RANGE_NOT_SATISFIABLE` | Header `Range` không hợp lệ hoặc ngoài phạm vi byte của clip |
+
+Các mã lỗi trên chỉ là đề xuất trong W13-WAVE5-SCHEMA, chờ Đạt duyệt trước khi triển khai runtime.
