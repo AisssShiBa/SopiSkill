@@ -5,6 +5,7 @@ import {
   utcTimestampSchema,
   uuidSchema,
 } from "./common.js";
+import { reelStatusSchema } from "./reel.js";
 
 export const courseStatusSchema = z.enum([
   "draft", "awaiting_approval", "generating", "ready", "failed", "archived",
@@ -123,6 +124,8 @@ export const lessonSummarySchema = z.strictObject({
   courseId: uuidSchema,
   title: z.string().min(1),
   position: z.number().int().min(1),
+  reelStatus: reelStatusSchema.optional(),
+  reelVersion: z.number().int().min(0).optional(),
 });
 export const lessonDetailSchema = lessonSummarySchema.extend({
   content: z.string(),
