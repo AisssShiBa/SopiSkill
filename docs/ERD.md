@@ -8,7 +8,7 @@
 | Phạm vi | MVP Backend-first: Auth, Course/Lesson, KC/DAG, Quiz, LearningEvent, Adaptive rule-based, Generation và Tutor |
 | Nguồn chuẩn | `packages/db/prisma/schema.prisma` |
 
-ERD logic dưới đây có **32 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
+ERD logic dưới đây có **34 model**. Khi tài liệu khác lệch schema, schema hiện hành là chuẩn triển khai.
 
 ## 1. Sơ đồ ERD
 
@@ -37,8 +37,12 @@ erDiagram
     Course ||--o{ GenerationJob : generates
     Course ||--o{ TutorSession : has
     Course o|--o| CourseInterview : interviewed_by
+    Course ||--o{ LessonReel : has_reels
 
     Lesson ||--o{ Question : includes
+    Lesson ||--o{ LessonReel : narrated_by
+    Lesson ||--o{ MediaCall : synthesizes
+    LessonReel ||--o{ MediaCall : clips
     Question ||--o{ QuestionVersion : has
     QuestionVersion ||--o{ QuestionSkill : maps
     QuestionVersion ||--o{ QuizAttempt : attempted
@@ -95,7 +99,7 @@ erDiagram
 
 ### 2.4 Lesson -> `lessons`
 
-`id UUID PK`, `courseId UUID FK -> courses.id RESTRICT`, `title VARCHAR(200)`, `position Int`, `content TEXT`, `blocks JSONB?`, timestamps. Unique `(courseId, position)`. Hai cot moi nullable, khong default, khong backfill.
+`id UUID PK`, `courseId UUID FK -> courses.id RESTRICT`, `title VARCHAR(200)`, `position Int`, `content TEXT`, `blocks JSONB?`, `reelStatus VARCHAR(16) default 'none'` (`none|pending|ready|failed`), `reelVersion Int default 0`, timestamps. Unique `(courseId, position)`. Hai cột Reel mới có default để các dòng cũ vẫn hợp lệ.
 
 ### 2.5 Question -> `questions`
 
@@ -208,6 +212,14 @@ erDiagram
 ### 2.32 ShortAnswerGrade -> `short_answer_grades`
 
 `id UUID PK`, `attemptId UUID UNIQUE FK -> quiz_attempts.id RESTRICT`, `grader VARCHAR(16)`, `calibratedScore DOUBLE PRECISION?`, `sensorConfidence DOUBLE PRECISION?`, `contradictionProb DOUBLE PRECISION?`, `misconceptionCode VARCHAR(64)?`, `keyPointChecks JSONB default []`, `escalatedToLlm Boolean default false`, `createdAt TIMESTAMPTZ(3)`. `grader` hợp lệ: `rule`, `system1`, `llm`, `cascade`. Ba score cho phép NULL và trong khoảng `[0,1]`.
+
+### 2.33 LessonReel -> `lesson_reels`
+
+`id UUID PK`, `lessonId UUID FK -> lessons.id RESTRICT`, `courseId UUID FK -> courses.id RESTRICT`, `contentVersion Int`, `language VARCHAR(8)`, `status VARCHAR(16) default 'pending'`, `durationMs Int?` (`>= 0`), `manifestJson JSONB?`, `createdAt/updatedAt TIMESTAMPTZ(3)`. `status` hợp lệ: `pending`, `scripting`, `synthesizing`, `ready`, `failed`. Unique `(lessonId, contentVersion, language)`. Index `(courseId)`.
+
+### 2.34 MediaCall -> `media_calls`
+
+`id UUID PK`, `lessonId UUID FK -> lessons.id RESTRICT`, `reelId UUID FK -> lesson_reels.id RESTRICT`, `provider VARCHAR(32)`, `voice VARCHAR(64)?`, `clipId VARCHAR(64)`, `objectKey VARCHAR(512)?`, `contentType VARCHAR(64)?`, `byteSize Int?` (`>= 0`), `durationMs Int?` (`>= 0`), `status VARCHAR(16) default 'pending'`, `createdAt/updatedAt TIMESTAMPTZ(3)`. `status` hợp lệ: `pending`, `ready`, `failed`. Unique `(reelId, clipId)`. Index `(lessonId)`. Không lưu secret của TTS provider.
 
 ## 3. Ràng buộc quan trọng
 
