@@ -157,23 +157,38 @@ export function LessonQuizSection({
     }
   }
 
+  const [activeIndex, setActiveIndex] = useState(0)
+
   if (questions.length === 0) {
     return (
       <section className="card preview-stack">
-        <h2>Câu hỏi kiểm tra (QUIZ-01)</h2>
+        <h2>Câu hỏi kiểm tra</h2>
         <p className="muted">Bài học này chưa có câu hỏi kiểm tra.</p>
       </section>
     )
   }
 
+  const safeIndex = Math.min(activeIndex, questions.length - 1)
+  const visibleQuestions = [{ question: questions[safeIndex], index: safeIndex }]
+
   return (
     <section className="preview-stack" aria-label="Câu hỏi kiểm tra">
       <div className="preview-row">
-        <h2>Câu hỏi kiểm tra ({questions.length})</h2>
-        <span className="caption muted">Chấm điểm phía máy chủ · Idempotency-Key</span>
+        <h2>Câu hỏi kiểm tra ({safeIndex + 1}/{questions.length})</h2>
+        <span className="pill">{Math.round(((safeIndex + 1) / questions.length) * 100)}%</span>
+      </div>
+      <div style={{ height: 6, borderRadius: 999, background: 'var(--linen)', overflow: 'hidden' }}>
+        <div
+          style={{
+            height: '100%',
+            width: `${Math.round(((safeIndex + 1) / questions.length) * 100)}%`,
+            background: '#6d28d9',
+            transition: 'width 0.25s ease',
+          }}
+        />
       </div>
 
-      {questions.map((question, index) => {
+      {visibleQuestions.map(({ question, index }) => {
         const state = getState(question)
         const hasResult = state.result !== null
         const readyToSubmit = isQuizDraftReady(question, state.draft)
@@ -198,7 +213,7 @@ export function LessonQuizSection({
                   <span className="pill">Lần thử {Math.min(effectiveAttemptNumber, 2)}/2</span>
                 )}
               </div>
-              <span className="caption muted">Key: {state.idempotencyKey.slice(0, 8)}…</span>
+              <span className="caption muted"></span>
             </div>
             <h3>{question.prompt}</h3>
 
@@ -230,7 +245,9 @@ export function LessonQuizSection({
             {question.type === 'blank' && (
               <fieldset className="preview-stack" disabled={state.submitting}>
                 <legend className="sr-only">Điền chỗ trống cho câu {index + 1}</legend>
-                <p className="course-copy">{question.promptPayload.template}</p>
+                {question.promptPayload.template !== question.prompt && (
+                  <p className="course-copy">{question.promptPayload.template}</p>
+                )}
                 <div className="preview-stack">
                   {Array.from({ length: question.promptPayload.blankCount }, (_, blankIndex) => (
                     <label key={blankIndex} className="field">
@@ -456,7 +473,7 @@ export function LessonQuizSection({
                   </div>
                 )}
                 <p className="caption muted">
-                  Mã lượt nộp: {state.result.attemptId}
+                  {null}
                   {state.lastReplayStatus === 'replayed'
                     ? ' · Đã trả lại kết quả cũ (idempotent replay, không ghi trùng)'
                     : ''}
@@ -466,6 +483,25 @@ export function LessonQuizSection({
           </article>
         )
       })}
+
+      <div className="preview-row" style={{ marginTop: 'var(--space-sm)' }}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={safeIndex === 0}
+          onClick={() => setActiveIndex(i => Math.max(0, i - 1))}
+        >
+          ← Câu trước
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={safeIndex >= questions.length - 1}
+          onClick={() => setActiveIndex(i => Math.min(questions.length - 1, i + 1))}
+        >
+          Câu tiếp theo →
+        </button>
+      </div>
     </section>
   )
 }

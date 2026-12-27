@@ -350,14 +350,56 @@ export async function processGenerationJob(
                         select: { id: true },
                     });
 
+                    let effectiveType = questionInput.type;
+                    let promptPayload: Record<string, unknown> | undefined;
+                    let answerPayload: Record<string, unknown> | undefined;
+                    if (effectiveType === "match") {
+                        const rawPairs = Array.isArray(questionInput.pairs) ? questionInput.pairs : [];
+                        if (rawPairs.length >= 2) {
+                            const left = rawPairs.map((p: Record<string, unknown>, i: number) => ({
+                                id: `l-${i}`,
+                                text: String(p.left ?? p.term ?? p.a ?? `Mục ${i + 1}`),
+                            }));
+                            const right = rawPairs.map((p: Record<string, unknown>, i: number) => ({
+                                id: `r-${i}`,
+                                text: String(p.right ?? p.definition ?? p.match ?? p.b ?? `Đáp án ${i + 1}`),
+                            }));
+                            promptPayload = { left, right };
+                            answerPayload = { type: "match", pairs: rawPairs.map((_: unknown, i: number) => ({ leftId: `l-${i}`, rightId: `r-${i}` })) };
+                        } else {
+                            effectiveType = "short";
+                        }
+                    }
+                    if (effectiveType === "blank") {
+                        const normalizedTpl = questionInput.prompt.replace(/_{3,}|\.{3,}/g, "___");
+                        const template = normalizedTpl.includes("___") ? normalizedTpl : `${normalizedTpl} ___`;
+                        const blankCount = (template.match(/___/g) ?? ["___"]).length;
+                        const singleAns = questionInput.acceptedAnswers?.length
+                            ? questionInput.acceptedAnswers
+                            : [questionInput.answerKey];
+                        promptPayload = { template, blankCount };
+                        answerPayload = {
+                            type: "blank",
+                            answers: Array.from({ length: blankCount }, () => singleAns),
+                        };
+                    } else if (effectiveType === "short") {
+                        promptPayload = { maxLength: 500 };
+                        answerPayload = {
+                            type: "short",
+                            text: questionInput.acceptedAnswers?.[0] ?? questionInput.answerKey,
+                        };
+                    }
+
                     const questionVersion = await tx.questionVersion.create({
                         data: {
                             questionId: question.id,
                             versionNumber: 1,
-                            type: questionInput.type,
+                            type: effectiveType,
                             prompt: questionInput.prompt,
                             options: questionInput.options,
                             answerKey: questionInput.answerKey,
+                            ...(promptPayload ? { promptPayload: promptPayload as object } : {}),
+                            ...(answerPayload ? { answerPayload: answerPayload as object } : {}),
                             explanation: questionInput.explanation ?? null,
                         },
                         select: { id: true },
@@ -391,7 +433,15 @@ export async function processGenerationJob(
                 lessons: validated.lessons.map((l) => ({
                     position: l.position,
                     title: l.title,
-                    summary: l.content.slice(0, 240),
+                    summary: (() => {
+                        const text = l.content.trim();
+                        if (text.length <= 220) return text;
+                        const firstSentence = text.match(/^.{40,220}?[.!?](?=\s|$)/)?.[0];
+                        if (firstSentence) return firstSentence;
+                        const cut = text.slice(0, 220);
+                        const lastSpace = cut.lastIndexOf(" ");
+                        return (lastSpace > 80 ? cut.slice(0, lastSpace) : cut) + "...";
+                    })(),
                 })),
                 skills: validated.skills.map((s) => ({
                     skillKey: s.skillKey,
@@ -418,6 +468,7 @@ export async function processGenerationJob(
             });
         });
     } catch (error) {
+        console.error("[generation.service] runGenerationJob failed:", error);
         const errorCode = error instanceof GenerationValidationError
             ? error.code
             : "GENERATION_FAILED";
@@ -580,13 +631,15 @@ export async function approveGeneratedCourse(
                 );
             }
 
-            const parsedOptions = optionsSchema.safeParse(latestVersion.options);
-            if (!parsedOptions.success || !parsedOptions.data.some((option) => option.id === latestVersion.answerKey)) {
-                throw new AppError(
-                    422,
-                    "INCOMPLETE_QUESTION_MAPPING",
-                    "Đáp án chuẩn của câu hỏi không nằm trong danh sách lựa chọn",
-                );
+            if (Array.isArray(latestVersion.options) && latestVersion.options.length > 0) {
+                const parsedOptions = optionsSchema.safeParse(latestVersion.options);
+                if (!parsedOptions.success || !parsedOptions.data.some((option) => option.id === latestVersion.answerKey)) {
+                    throw new AppError(
+                        422,
+                        "INCOMPLETE_QUESTION_MAPPING",
+                        "Đáp án chuẩn của câu hỏi không nằm trong danh sách lựa chọn",
+                    );
+                }
             }
 
             const links = latestVersion.skillMappings;

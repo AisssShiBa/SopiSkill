@@ -62,7 +62,7 @@ export function errorHandler(
         return;
     }
 
-    console.error(`Unhandled error [requestId=${req.requestId ?? "unknown"}]`);
+    console.error(`Unhandled error [requestId=${req.requestId ?? "unknown"}]`, err);
 
     sendErrorResponse(
         req,

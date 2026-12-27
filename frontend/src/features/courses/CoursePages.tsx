@@ -173,7 +173,9 @@ function CoursePathBody({
       <header className="preview-stack">
         <p className="eyebrow">{statusLabels[course.status]}</p>
         <h1 className="course-topic">{course.title}</h1>
-        {course.description && <p className="course-copy">{course.description}</p>}
+        {course.description && (
+          <p className="course-copy">{course.description.split(/\r?\n/)[0].split(' · ')[0]}</p>
+        )}
       </header>
 
       {course.status === 'awaiting_approval' ? (
@@ -222,7 +224,7 @@ function CoursePathBody({
               {course.resumeLessonId && (
                 <div>
                   <a className="btn btn-light btn-sm" href={'/lesson/' + course.resumeLessonId}>
-                    <Icon name="play" /> Tiếp tục học
+                    <Icon name="play" /> {course.progress.completed > 0 ? 'Tiếp tục học' : 'Bắt đầu học'}
                   </a>
                 </div>
               )}

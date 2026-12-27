@@ -22,50 +22,73 @@ export function CourseLesson({
 }) {
   const [adaptiveRevision, setAdaptiveRevision] = useState(0)
   const [questionRevision, setQuestionRevision] = useState(0)
+  const [phase, setPhase] = useState<'theory' | 'quiz'>('theory')
 
   return <article className="reading-column preview-stack">
     <CourseData id={lessonId} load={loadLesson} missing="Không tìm thấy bài học">{lesson => <>
       <header className="preview-stack"><BackLink href={'/course/' + lesson.courseId} label="Về lộ trình" />
         <p className="eyebrow">Bài {lesson.position}</p><h1 className="course-topic">{lesson.title}</h1>
       </header>
-      {lesson.blocks
-        ? <LessonBlocksView key={lesson.id} blocks={lesson.blocks} />
-        : <p className="course-copy">{lesson.content || 'Bài học này chưa có nội dung.'}</p>}
-
-      <CourseData key={questionRevision} id={lesson.id} load={loadLessonQuestions}>
-        {questions => (
-          <LessonQuizSection
-            questions={questions}
-            onSubmitted={() => setAdaptiveRevision(rev => rev + 1)}
-            onReloadQuestions={() => setQuestionRevision(rev => rev + 1)}
-            onAskSopi={questionVersionId =>
-              openTutor({ courseId: lesson.courseId, lessonId: lesson.id, questionVersionId })
-            }
-          />
-        )}
-      </CourseData>
-
-      <CourseData id={lesson.courseId} load={listLessons}>{lessons => {
-        const index = lessons.findIndex(item => item.id === lesson.id)
-        const prev = lessons[index - 1]
-        const next = index >= 0 ? lessons[index + 1] : undefined
-        return <>
-          <CourseData key={adaptiveRevision} id={lesson.courseId} load={loadCourseAdaptiveOverview}>
-            {overview => (
-              <AdaptiveRecommendationPanel
-                overview={overview}
-                lessons={lessons}
-                currentLessonId={lesson.id}
+      {phase === 'theory' ? (
+        <>
+          {lesson.blocks ? <LessonBlocksView blocks={lesson.blocks} /> : <p className="course-copy">{lesson.content}</p>}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setPhase('quiz')}
+            >
+              Bắt đầu làm bài tập →
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-sm)' }}>
+            <button
+              type="button"
+              className="btn btn-light btn-sm"
+              onClick={() => setPhase('theory')}
+            >
+              ← Xem lại lý thuyết
+            </button>
+          </div>
+          <CourseData key={questionRevision} id={lesson.id} load={loadLessonQuestions}>
+            {questions => (
+              <LessonQuizSection
+                questions={questions}
+                onSubmitted={() => setAdaptiveRevision(rev => rev + 1)}
+                onReloadQuestions={() => setQuestionRevision(rev => rev + 1)}
+                onAskSopi={questionVersionId =>
+                  openTutor({ courseId: lesson.courseId, lessonId: lesson.id, questionVersionId })
+                }
               />
             )}
           </CourseData>
-          <nav className="preview-chips" aria-label="Điều hướng bài học">
-            {prev && <a className="btn btn-secondary" href={'/lesson/' + prev.id}>Bài trước</a>}
-            {next ? <a className="btn btn-light" href={'/lesson/' + next.id}>Bài tiếp theo</a>
-              : <a className="btn btn-light" href={'/course/' + lesson.courseId}>Trở về khóa học</a>}
-          </nav>
+
+          <CourseData id={lesson.courseId} load={listLessons}>{lessons => {
+            const index = lessons.findIndex(item => item.id === lesson.id)
+            const prev = lessons[index - 1]
+            const next = index >= 0 ? lessons[index + 1] : undefined
+            return <>
+              <CourseData key={adaptiveRevision} id={lesson.courseId} load={loadCourseAdaptiveOverview}>
+                {overview => (
+                  <AdaptiveRecommendationPanel
+                    overview={overview}
+                    lessons={lessons}
+                    currentLessonId={lesson.id}
+                  />
+                )}
+              </CourseData>
+              <nav className="preview-chips" aria-label="Điều hướng bài học">
+                {prev && <a className="btn btn-secondary" href={'/lesson/' + prev.id}>Bài trước</a>}
+                {next ? <a className="btn btn-light" href={'/lesson/' + next.id}>Bài tiếp theo</a>
+                  : <a className="btn btn-light" href={'/course/' + lesson.courseId}>Trở về khóa học</a>}
+              </nav>
+            </>
+          }}</CourseData>
         </>
-      }}</CourseData>
+      )}
 
       <aside className="preview-chips">
         <button
@@ -75,7 +98,7 @@ export function CourseLesson({
         >
           Hỏi Sopi
         </button>
-        <a href="/sources">Tài liệu nguồn</a>
+        <a className="btn btn-light btn-sm" href="/sources">Tài liệu nguồn</a>
       </aside>
     </>}</CourseData>
   </article>

@@ -27,7 +27,7 @@ export function AdaptiveRecommendationPanel({
     <div className={decision ? 'course-next-card preview-stack' : 'card preview-stack'}>
       <div className="preview-row">
         <span className="eyebrow">
-          Gợi ý tiếp theo · {decision?.policyVersion ?? 'adaptive-v1'}
+          Gợi ý tiếp theo
         </span>
         {decision && <span className="pill">{decision.reasonCode}</span>}
       </div>
@@ -47,7 +47,7 @@ export function AdaptiveRecommendationPanel({
         )}
       </> : (
         <p className="muted">
-          Chưa có gợi ý học tập (data: null). Hãy làm câu hỏi kiểm tra trong bài học để hệ thống đánh giá mức thành thạo.
+          Chưa có gợi ý học tập. Hãy làm câu hỏi kiểm tra trong bài học để hệ thống đánh giá mức thành thạo.
         </p>
       )}
     </div>
