@@ -8,6 +8,7 @@ import {
 import { AppError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { updateLearnerSkillState } from "./learner-state.service.js";
+import { gradeShortAnswerWithCascade, type ShortGradeResult } from "./short-grader.service.js";
 import { saveNextAction } from "./next-action.service.js";
 import { getCurrentApprovedMapping } from "./skill-mapping.service.js";
 
@@ -211,6 +212,7 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
         }
 
         let isCorrect: boolean;
+        let shortGrade: ShortGradeResult | null = null;
         if (input.selectedOptionId !== undefined) {
             const optionIds = new Set(optionsSchema.parse(version.options).map(({ id }) => id));
             if (!optionIds.has(version.answerKey)) {
@@ -223,12 +225,21 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
         } else if (input.answer !== undefined) {
             const qvFull = await tx.questionVersion.findUnique({
                 where: { id: questionVersionId },
-                select: { type: true, answerPayload: true },
+                select: { type: true, answerPayload: true, answerKey: true },
             });
             if (!qvFull) {
                 throw new AppError(404, "QUESTION_VERSION_NOT_FOUND", "Không tìm thấy phiên bản câu hỏi");
             }
-            isCorrect = gradeStructuredAnswer(qvFull.type, qvFull.answerPayload, input.answer);
+            if (qvFull.type === "short" && input.answer.type === "short") {
+                const parsedPayload = correctAnswerSchema.safeParse(qvFull.answerPayload);
+                const refText = parsedPayload.success && parsedPayload.data.type === "short"
+                    ? parsedPayload.data.text
+                    : qvFull.answerKey;
+                shortGrade = await gradeShortAnswerWithCascade(refText, input.answer.text);
+                isCorrect = shortGrade.isCorrect;
+            } else {
+                isCorrect = gradeStructuredAnswer(qvFull.type, qvFull.answerPayload, input.answer);
+            }
         } else {
             throw new AppError(400, "INVALID_INPUT", "Thiếu đáp án nộp bài");
         }
@@ -257,10 +268,25 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
                 durationMs: input.durationMs ?? null,
                 attemptNumber,
                 solutionRevealed,
+                misconceptionCode: shortGrade?.misconceptionCode ?? null,
                 learningEvent: { create: { ...evidence, skillId } },
             },
             select: attemptSelect,
         });
+
+        if (shortGrade) {
+            await tx.shortAnswerGrade.create({
+                data: {
+                    attemptId: attempt.id,
+                    grader: shortGrade.grader,
+                    calibratedScore: shortGrade.calibratedScore,
+                    sensorConfidence: shortGrade.sensorConfidence,
+                    contradictionProb: shortGrade.contradictionProb,
+                    misconceptionCode: shortGrade.misconceptionCode,
+                    escalatedToLlm: shortGrade.escalatedToLlm,
+                },
+            });
+        }
 
         await updateLearnerSkillState(tx, userId, skillId);
         await saveNextAction(tx, userId, course.id, mapping.id);

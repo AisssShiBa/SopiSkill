@@ -56,6 +56,102 @@ class EmbedRequest(BaseModel):
     dim: int = Field(default=384, ge=64, le=1536)
 
 
+class GradeShortRequest(BaseModel):
+    reference_answer: str = Field(..., min_length=1, max_length=1000)
+    student_answer: str = Field(..., min_length=1, max_length=1000)
+
+
+_SYSTEM1_CACHE = {"tokenizer": None, "model": None}
+_INJECTION_MARKERS = (
+    "ignore previous instructions",
+    "ignore all instructions",
+    "system prompt",
+    "give me full score",
+    "mark this correct",
+    "bỏ qua hướng dẫn",
+    "cho tôi điểm tối đa",
+    "chấm đúng câu này",
+)
+_NEGATION_MARKERS = ("không", "chưa", "chẳng", "not", "never", "no", "false", "sai")
+
+
+def _detect_injection(text: str) -> bool:
+    lower = text.lower()
+    return any(marker in lower for marker in _INJECTION_MARKERS)
+
+
+def _grade_short_mock(reference: str, student: str) -> dict:
+    ref_tokens = set(reference.lower().split())
+    stu_tokens = set(student.lower().split())
+    overlap = len(ref_tokens & stu_tokens) / max(1, len(ref_tokens))
+    ref_neg = any(m in reference.lower().split() for m in _NEGATION_MARKERS)
+    stu_neg = any(m in student.lower().split() for m in _NEGATION_MARKERS)
+    contradiction_prob = 0.88 if (ref_neg != stu_neg and overlap >= 0.3) else 0.05
+    if contradiction_prob >= 0.7:
+        label = "contradiction"
+        score = 0.0
+        conf = contradiction_prob
+    elif overlap >= 0.65:
+        label = "entailment"
+        score = 1.0
+        conf = min(0.95, 0.75 + overlap * 0.2)
+    elif overlap >= 0.3:
+        label = "neutral"
+        score = round(overlap, 3)
+        conf = 0.60  # uncertain zone -> escalate to System-2 LLM
+    else:
+        label = "contradiction"
+        score = 0.0
+        conf = 0.85
+    return {
+        "provider": "mock",
+        "label": label,
+        "calibrated_score": score,
+        "sensor_confidence": round(conf, 4),
+        "contradiction_prob": round(contradiction_prob, 4),
+        "injection_detected": False,
+    }
+
+
+def _grade_short_transformers(reference: str, student: str) -> dict:
+    import torch
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+    model_dir = os.getenv(
+        "SYSTEM_ONE_MODEL_DIR",
+        os.path.join(os.path.dirname(__file__), "models", "sopiskill-system1"),
+    )
+    if _SYSTEM1_CACHE["model"] is None:
+        _SYSTEM1_CACHE["tokenizer"] = AutoTokenizer.from_pretrained(model_dir)
+        _SYSTEM1_CACHE["model"] = AutoModelForSequenceClassification.from_pretrained(model_dir)
+        _SYSTEM1_CACHE["model"].eval()
+
+    tokenizer = _SYSTEM1_CACHE["tokenizer"]
+    model = _SYSTEM1_CACHE["model"]
+    inputs = tokenizer(
+        reference,
+        student,
+        truncation=True,
+        max_length=384,
+        return_tensors="pt",
+    )
+    with torch.no_grad():
+        logits = model(**inputs).logits[0]
+        probs = torch.softmax(logits, dim=-1).tolist()
+    # Labels: 0=contradiction, 1=neutral, 2=entailment
+    p_contra, p_neutral, p_entail = float(probs[0]), float(probs[1]), float(probs[2])
+    max_idx = max(range(3), key=lambda i: probs[i])
+    labels = ("contradiction", "neutral", "entailment")
+    return {
+        "provider": "system1-xlmr",
+        "label": labels[max_idx],
+        "calibrated_score": round(p_entail + 0.5 * p_neutral, 4),
+        "sensor_confidence": round(max(probs), 4),
+        "contradiction_prob": round(p_contra, 4),
+        "injection_detected": False,
+    }
+
+
 def _extract_docx_safe(raw: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(raw)) as zf:
         total_size = sum(info.file_size for info in zf.infolist())
@@ -135,3 +231,74 @@ async def embed(
     embeddings = [_hashing_embed(t, payload.dim) for t in payload.texts]
     return {"provider": "hashing", "dim": payload.dim, "embeddings": embeddings}
 
+
+@app.post("/grade-short")
+async def grade_short(
+    request: Request,
+    x_internal_timestamp: Optional[str] = Header(default=None),
+    x_internal_signature: Optional[str] = Header(default=None),
+):
+    raw_body = await request.body()
+    verify_hmac(request.method, request.url.path, raw_body, x_internal_timestamp, x_internal_signature)
+    payload = GradeShortRequest.model_validate_json(raw_body)
+    if _detect_injection(payload.student_answer):
+        return {
+            "provider": os.getenv("SYSTEM_ONE_PROVIDER", "mock"),
+            "label": "contradiction",
+            "calibrated_score": 0.0,
+            "sensor_confidence": 1.0,
+            "contradiction_prob": 1.0,
+            "injection_detected": True,
+        }
+    provider = os.getenv("SYSTEM_ONE_PROVIDER", "mock").lower()
+    if provider == "transformers":
+        return _grade_short_transformers(payload.reference_answer, payload.student_answer)
+    return _grade_short_mock(payload.reference_answer, payload.student_answer)
+
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000)
+    language: str = Field(default="vi", max_length=16)
+
+
+def _build_silent_wav(duration_ms: int = 1200, sample_rate: int = 16000) -> bytes:
+    import struct
+    num_samples = max(1, int(sample_rate * duration_ms / 1000))
+    data_size = num_samples * 2
+    header = struct.pack(
+        "<4sI4s4sIHHIIHH4sI",
+        b"RIFF",
+        36 + data_size,
+        b"WAVE",
+        b"fmt ",
+        16,
+        1,
+        1,
+        sample_rate,
+        sample_rate * 2,
+        2,
+        16,
+        b"data",
+        data_size,
+    )
+    return header + (b"\x00\x00" * num_samples)
+
+
+@app.post("/tts")
+async def tts(
+    request: Request,
+    x_internal_timestamp: Optional[str] = Header(default=None),
+    x_internal_signature: Optional[str] = Header(default=None),
+):
+    raw_body = await request.body()
+    verify_hmac(request.method, request.url.path, raw_body, x_internal_timestamp, x_internal_signature)
+    payload = TtsRequest.model_validate_json(raw_body)
+    duration_ms = max(800, min(15000, len(payload.text.split()) * 280))
+    wav_bytes = _build_silent_wav(duration_ms=duration_ms)
+    return {
+        "provider": os.getenv("TTS_PROVIDER", "mock"),
+        "content_type": "audio/wav",
+        "duration_ms": duration_ms,
+        "audio_base64": base64.b64encode(wav_bytes).decode("ascii"),
+    }
