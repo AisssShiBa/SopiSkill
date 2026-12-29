@@ -60,6 +60,8 @@ export const ModelName = {
   Course: 'Course',
   CourseInterview: 'CourseInterview',
   Lesson: 'Lesson',
+  LessonReel: 'LessonReel',
+  MediaCall: 'MediaCall',
   Question: 'Question',
   QuestionVersion: 'QuestionVersion',
   Skill: 'Skill',
@@ -209,11 +211,48 @@ export const LessonScalarFieldEnum = {
   position: 'position',
   content: 'content',
   blocks: 'blocks',
+  reelStatus: 'reelStatus',
+  reelVersion: 'reelVersion',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type LessonScalarFieldEnum = (typeof LessonScalarFieldEnum)[keyof typeof LessonScalarFieldEnum]
+
+
+export const LessonReelScalarFieldEnum = {
+  id: 'id',
+  lessonId: 'lessonId',
+  courseId: 'courseId',
+  contentVersion: 'contentVersion',
+  language: 'language',
+  status: 'status',
+  durationMs: 'durationMs',
+  manifestJson: 'manifestJson',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LessonReelScalarFieldEnum = (typeof LessonReelScalarFieldEnum)[keyof typeof LessonReelScalarFieldEnum]
+
+
+export const MediaCallScalarFieldEnum = {
+  id: 'id',
+  lessonId: 'lessonId',
+  reelId: 'reelId',
+  provider: 'provider',
+  voice: 'voice',
+  clipId: 'clipId',
+  objectKey: 'objectKey',
+  contentType: 'contentType',
+  byteSize: 'byteSize',
+  durationMs: 'durationMs',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MediaCallScalarFieldEnum = (typeof MediaCallScalarFieldEnum)[keyof typeof MediaCallScalarFieldEnum]
 
 
 export const QuestionScalarFieldEnum = {

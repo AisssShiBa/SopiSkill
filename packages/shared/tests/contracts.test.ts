@@ -67,6 +67,14 @@ import {
   interviewAnswerRequestSchema,
   interviewAnswerResponseSchema,
   shortAnswerGradeSchema,
+  REEL_AUDIO_CONTENT_TYPES,
+  reelStatusSchema,
+  reelJobStatusSchema,
+  generateReelRequestSchema,
+  generateReelResponseSchema,
+  reelManifestSchema,
+  getReelResponseSchema,
+  reelAudioParamsSchema,
 } from "../dist/index.js";
 
 const USER = "550e8400-e29b-41d4-a716-446655440010";
@@ -983,5 +991,159 @@ describe("W12 Wave 4 – Interview và Short-Answer Grade", () => {
       correctAnswer: { type: "short", text: "__SECRET_ANSWER__" },
       explanation: "__SECRET_ANSWER__",
     }).success).toBe(false);
+  });
+});
+
+describe("W13 Wave 5 – Narrated Reel contracts", () => {
+  const REEL = "550e8400-e29b-41d4-a716-446655440901";
+  const validManifest = {
+    version: 1,
+    language: "vi" as const,
+    durationMs: 4200,
+    scenes: [
+      {
+        id: "scene-1",
+        type: "title_card",
+        startMs: 0,
+        endMs: 4200,
+        clipId: "clip_01-intro",
+        text: "Xin chào bài học",
+        words: [
+          { word: "Xin", startMs: 0, endMs: 500 },
+          { word: "chào", startMs: 500, endMs: 1100 },
+        ],
+      },
+    ],
+  };
+
+  it("reel status, generate request/response và get response parse hợp lệ và chặn field thừa", () => {
+    expect(reelStatusSchema.safeParse("none").success).toBe(true);
+    expect(reelStatusSchema.safeParse("ready").success).toBe(true);
+    expect(reelStatusSchema.safeParse("scripting").success).toBe(false);
+    expect(reelJobStatusSchema.safeParse("scripting").success).toBe(true);
+    expect(reelJobStatusSchema.safeParse("synthesizing").success).toBe(true);
+    expect(reelJobStatusSchema.safeParse("unknown").success).toBe(false);
+
+    expect(generateReelRequestSchema.safeParse({}).success).toBe(true);
+    expect(generateReelRequestSchema.safeParse({ language: "vi" }).success).toBe(true);
+    expect(generateReelRequestSchema.safeParse({ language: "en" }).success).toBe(true);
+    expect(generateReelRequestSchema.safeParse({ language: "fr" }).success).toBe(false);
+    expect(generateReelRequestSchema.safeParse({ language: "vi", idempotencyKey: REEL }).success).toBe(false);
+
+    expect(generateReelResponseSchema.safeParse({
+      data: { reelId: REEL, status: "pending", lessonId: LESSON },
+    }).success).toBe(true);
+    expect(generateReelResponseSchema.safeParse({
+      data: { reelId: REEL, status: "pending", lessonId: LESSON, extra: true },
+    }).success).toBe(false);
+
+    expect(getReelResponseSchema.safeParse({
+      data: {
+        reelId: REEL, status: "pending", contentVersion: 1,
+        language: "vi", durationMs: null, manifest: null,
+      },
+    }).success).toBe(true);
+    expect(getReelResponseSchema.safeParse({
+      data: {
+        reelId: REEL, status: "ready", contentVersion: 1,
+        language: "vi", durationMs: 4200, manifest: validManifest,
+      },
+    }).success).toBe(true);
+    expect(getReelResponseSchema.safeParse({
+      data: {
+        reelId: REEL, status: "ready", contentVersion: 1,
+        language: "vi", durationMs: 4200, manifest: validManifest, ownerId: USER,
+      },
+    }).success).toBe(false);
+  });
+
+  it("audio params chặn path traversal ../ và chỉ định đúng content types", () => {
+    expect(REEL_AUDIO_CONTENT_TYPES).toEqual(["audio/wav", "audio/mpeg"]);
+    expect(reelAudioParamsSchema.safeParse({ lessonId: LESSON, clipId: "clip_01-intro" }).success).toBe(true);
+    expect(reelAudioParamsSchema.safeParse({ lessonId: LESSON, clipId: "../etc/passwd" }).success).toBe(false);
+    expect(reelAudioParamsSchema.safeParse({ lessonId: LESSON, clipId: "a/b" }).success).toBe(false);
+    expect(reelAudioParamsSchema.safeParse({ lessonId: LESSON, clipId: "a".repeat(65) }).success).toBe(false);
+    expect(reelAudioParamsSchema.safeParse({ lessonId: LESSON, clipId: "clip_1", extra: 1 }).success).toBe(false);
+  });
+
+  it("manifest từ chối endMs <= startMs và words không tăng dần", () => {
+    expect(reelManifestSchema.safeParse(validManifest).success).toBe(true);
+    expect(reelManifestSchema.safeParse({
+      ...validManifest,
+      scenes: [{ ...validManifest.scenes[0], startMs: 1000, endMs: 1000 }],
+    }).success).toBe(false);
+    expect(reelManifestSchema.safeParse({
+      ...validManifest,
+      scenes: [{ ...validManifest.scenes[0], startMs: 1000, endMs: 500 }],
+    }).success).toBe(false);
+    expect(reelManifestSchema.safeParse({
+      ...validManifest,
+      scenes: [{
+        ...validManifest.scenes[0],
+        words: [{ word: "A", startMs: 500, endMs: 500 }],
+      }],
+    }).success).toBe(false);
+    expect(reelManifestSchema.safeParse({
+      ...validManifest,
+      scenes: [{
+        ...validManifest.scenes[0],
+        words: [
+          { word: "A", startMs: 0, endMs: 600 },
+          { word: "B", startMs: 400, endMs: 900 },
+        ],
+      }],
+    }).success).toBe(false);
+  });
+
+  it("manifest từ chối vượt quá 60 scene hoặc quá 400 từ mỗi scene", () => {
+    const tooManyScenes = Array.from({ length: 61 }, (_, i) => ({
+      id: `s-${i}`,
+      type: "narration",
+      startMs: i * 100,
+      endMs: (i + 1) * 100,
+      text: "Nội dung",
+      words: [],
+    }));
+    expect(reelManifestSchema.safeParse({ ...validManifest, scenes: tooManyScenes }).success).toBe(false);
+
+    const tooManyWords = Array.from({ length: 401 }, (_, i) => ({
+      word: `w${i}`,
+      startMs: i * 10,
+      endMs: (i + 1) * 10,
+    }));
+    expect(reelManifestSchema.safeParse({
+      ...validManifest,
+      scenes: [{ ...validManifest.scenes[0], words: tooManyWords }],
+    }).success).toBe(false);
+  });
+
+  it("lesson response cũ không có reelStatus vẫn parse tương thích ngược", () => {
+    const legacySummary = { id: LESSON, courseId: COURSE, title: "Bài 1", position: 1 };
+    expect(lessonListResponseSchema.safeParse({ data: [legacySummary] }).success).toBe(true);
+    expect(lessonDetailResponseSchema.safeParse({
+      data: { ...legacySummary, content: "Nội dung" },
+    }).success).toBe(true);
+    expect(lessonDetailResponseSchema.safeParse({
+      data: { ...legacySummary, content: "Nội dung", reelStatus: "ready", reelVersion: 2 },
+    }).success).toBe(true);
+  });
+
+  it("sentinel đáp án bị từ chối trong Reel DTO và manifest", () => {
+    const sentinel = "__SECRET_ANSWER__";
+    for (const field of ["answerKey", "correctOptionId", "answerPayload", "explanation", "passwordHash"]) {
+      expect(getReelResponseSchema.safeParse({
+        data: {
+          reelId: REEL, status: "ready", contentVersion: 1,
+          language: "vi", durationMs: 4200, manifest: validManifest, [field]: sentinel,
+        },
+      }).success).toBe(false);
+      expect(reelManifestSchema.safeParse({
+        ...validManifest, [field]: sentinel,
+      }).success).toBe(false);
+      expect(reelManifestSchema.safeParse({
+        ...validManifest,
+        scenes: [{ ...validManifest.scenes[0], [field]: sentinel }],
+      }).success).toBe(false);
+    }
   });
 });

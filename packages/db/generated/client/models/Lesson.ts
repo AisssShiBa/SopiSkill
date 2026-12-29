@@ -28,10 +28,12 @@ export type AggregateLesson = {
 
 export type LessonAvgAggregateOutputType = {
   position: number | null
+  reelVersion: number | null
 }
 
 export type LessonSumAggregateOutputType = {
   position: number | null
+  reelVersion: number | null
 }
 
 export type LessonMinAggregateOutputType = {
@@ -40,6 +42,8 @@ export type LessonMinAggregateOutputType = {
   title: string | null
   position: number | null
   content: string | null
+  reelStatus: string | null
+  reelVersion: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -50,6 +54,8 @@ export type LessonMaxAggregateOutputType = {
   title: string | null
   position: number | null
   content: string | null
+  reelStatus: string | null
+  reelVersion: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -61,6 +67,8 @@ export type LessonCountAggregateOutputType = {
   position: number
   content: number
   blocks: number
+  reelStatus: number
+  reelVersion: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -69,10 +77,12 @@ export type LessonCountAggregateOutputType = {
 
 export type LessonAvgAggregateInputType = {
   position?: true
+  reelVersion?: true
 }
 
 export type LessonSumAggregateInputType = {
   position?: true
+  reelVersion?: true
 }
 
 export type LessonMinAggregateInputType = {
@@ -81,6 +91,8 @@ export type LessonMinAggregateInputType = {
   title?: true
   position?: true
   content?: true
+  reelStatus?: true
+  reelVersion?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -91,6 +103,8 @@ export type LessonMaxAggregateInputType = {
   title?: true
   position?: true
   content?: true
+  reelStatus?: true
+  reelVersion?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -102,6 +116,8 @@ export type LessonCountAggregateInputType = {
   position?: true
   content?: true
   blocks?: true
+  reelStatus?: true
+  reelVersion?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -200,6 +216,8 @@ export type LessonGroupByOutputType = {
   position: number
   content: string
   blocks: runtime.JsonValue | null
+  reelStatus: string
+  reelVersion: number
   createdAt: Date
   updatedAt: Date
   _count: LessonCountAggregateOutputType | null
@@ -234,11 +252,15 @@ export type LessonWhereInput = {
   position?: Prisma.IntFilter<"Lesson"> | number
   content?: Prisma.StringFilter<"Lesson"> | string
   blocks?: Prisma.JsonNullableFilter<"Lesson">
+  reelStatus?: Prisma.StringFilter<"Lesson"> | string
+  reelVersion?: Prisma.IntFilter<"Lesson"> | number
   createdAt?: Prisma.DateTimeFilter<"Lesson"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lesson"> | Date | string
   course?: Prisma.XOR<Prisma.CourseScalarRelationFilter, Prisma.CourseWhereInput>
   questions?: Prisma.QuestionListRelationFilter
   citations?: Prisma.LessonCitationListRelationFilter
+  reels?: Prisma.LessonReelListRelationFilter
+  mediaCalls?: Prisma.MediaCallListRelationFilter
 }
 
 export type LessonOrderByWithRelationInput = {
@@ -248,11 +270,15 @@ export type LessonOrderByWithRelationInput = {
   position?: Prisma.SortOrder
   content?: Prisma.SortOrder
   blocks?: Prisma.SortOrderInput | Prisma.SortOrder
+  reelStatus?: Prisma.SortOrder
+  reelVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   course?: Prisma.CourseOrderByWithRelationInput
   questions?: Prisma.QuestionOrderByRelationAggregateInput
   citations?: Prisma.LessonCitationOrderByRelationAggregateInput
+  reels?: Prisma.LessonReelOrderByRelationAggregateInput
+  mediaCalls?: Prisma.MediaCallOrderByRelationAggregateInput
 }
 
 export type LessonWhereUniqueInput = Prisma.AtLeast<{
@@ -266,11 +292,15 @@ export type LessonWhereUniqueInput = Prisma.AtLeast<{
   position?: Prisma.IntFilter<"Lesson"> | number
   content?: Prisma.StringFilter<"Lesson"> | string
   blocks?: Prisma.JsonNullableFilter<"Lesson">
+  reelStatus?: Prisma.StringFilter<"Lesson"> | string
+  reelVersion?: Prisma.IntFilter<"Lesson"> | number
   createdAt?: Prisma.DateTimeFilter<"Lesson"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lesson"> | Date | string
   course?: Prisma.XOR<Prisma.CourseScalarRelationFilter, Prisma.CourseWhereInput>
   questions?: Prisma.QuestionListRelationFilter
   citations?: Prisma.LessonCitationListRelationFilter
+  reels?: Prisma.LessonReelListRelationFilter
+  mediaCalls?: Prisma.MediaCallListRelationFilter
 }, "id" | "courseId_position">
 
 export type LessonOrderByWithAggregationInput = {
@@ -280,6 +310,8 @@ export type LessonOrderByWithAggregationInput = {
   position?: Prisma.SortOrder
   content?: Prisma.SortOrder
   blocks?: Prisma.SortOrderInput | Prisma.SortOrder
+  reelStatus?: Prisma.SortOrder
+  reelVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.LessonCountOrderByAggregateInput
@@ -299,6 +331,8 @@ export type LessonScalarWhereWithAggregatesInput = {
   position?: Prisma.IntWithAggregatesFilter<"Lesson"> | number
   content?: Prisma.StringWithAggregatesFilter<"Lesson"> | string
   blocks?: Prisma.JsonNullableWithAggregatesFilter<"Lesson">
+  reelStatus?: Prisma.StringWithAggregatesFilter<"Lesson"> | string
+  reelVersion?: Prisma.IntWithAggregatesFilter<"Lesson"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Lesson"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Lesson"> | Date | string
 }
@@ -309,11 +343,15 @@ export type LessonCreateInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   course: Prisma.CourseCreateNestedOneWithoutLessonsInput
   questions?: Prisma.QuestionCreateNestedManyWithoutLessonInput
   citations?: Prisma.LessonCitationCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallCreateNestedManyWithoutLessonInput
 }
 
 export type LessonUncheckedCreateInput = {
@@ -323,10 +361,14 @@ export type LessonUncheckedCreateInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutLessonInput
   citations?: Prisma.LessonCitationUncheckedCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelUncheckedCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallUncheckedCreateNestedManyWithoutLessonInput
 }
 
 export type LessonUpdateInput = {
@@ -335,11 +377,15 @@ export type LessonUpdateInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   course?: Prisma.CourseUpdateOneRequiredWithoutLessonsNestedInput
   questions?: Prisma.QuestionUpdateManyWithoutLessonNestedInput
   citations?: Prisma.LessonCitationUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonUncheckedUpdateInput = {
@@ -349,10 +395,14 @@ export type LessonUncheckedUpdateInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUncheckedUpdateManyWithoutLessonNestedInput
   citations?: Prisma.LessonCitationUncheckedUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUncheckedUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUncheckedUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonCreateManyInput = {
@@ -362,6 +412,8 @@ export type LessonCreateManyInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -372,6 +424,8 @@ export type LessonUpdateManyMutationInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -383,6 +437,8 @@ export type LessonUncheckedUpdateManyInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -409,12 +465,15 @@ export type LessonCountOrderByAggregateInput = {
   position?: Prisma.SortOrder
   content?: Prisma.SortOrder
   blocks?: Prisma.SortOrder
+  reelStatus?: Prisma.SortOrder
+  reelVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type LessonAvgOrderByAggregateInput = {
   position?: Prisma.SortOrder
+  reelVersion?: Prisma.SortOrder
 }
 
 export type LessonMaxOrderByAggregateInput = {
@@ -423,6 +482,8 @@ export type LessonMaxOrderByAggregateInput = {
   title?: Prisma.SortOrder
   position?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  reelStatus?: Prisma.SortOrder
+  reelVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -433,12 +494,15 @@ export type LessonMinOrderByAggregateInput = {
   title?: Prisma.SortOrder
   position?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  reelStatus?: Prisma.SortOrder
+  reelVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type LessonSumOrderByAggregateInput = {
   position?: Prisma.SortOrder
+  reelVersion?: Prisma.SortOrder
 }
 
 export type LessonScalarRelationFilter = {
@@ -488,6 +552,34 @@ export type LessonUncheckedUpdateManyWithoutCourseNestedInput = {
   deleteMany?: Prisma.LessonScalarWhereInput | Prisma.LessonScalarWhereInput[]
 }
 
+export type LessonCreateNestedOneWithoutReelsInput = {
+  create?: Prisma.XOR<Prisma.LessonCreateWithoutReelsInput, Prisma.LessonUncheckedCreateWithoutReelsInput>
+  connectOrCreate?: Prisma.LessonCreateOrConnectWithoutReelsInput
+  connect?: Prisma.LessonWhereUniqueInput
+}
+
+export type LessonUpdateOneRequiredWithoutReelsNestedInput = {
+  create?: Prisma.XOR<Prisma.LessonCreateWithoutReelsInput, Prisma.LessonUncheckedCreateWithoutReelsInput>
+  connectOrCreate?: Prisma.LessonCreateOrConnectWithoutReelsInput
+  upsert?: Prisma.LessonUpsertWithoutReelsInput
+  connect?: Prisma.LessonWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.LessonUpdateToOneWithWhereWithoutReelsInput, Prisma.LessonUpdateWithoutReelsInput>, Prisma.LessonUncheckedUpdateWithoutReelsInput>
+}
+
+export type LessonCreateNestedOneWithoutMediaCallsInput = {
+  create?: Prisma.XOR<Prisma.LessonCreateWithoutMediaCallsInput, Prisma.LessonUncheckedCreateWithoutMediaCallsInput>
+  connectOrCreate?: Prisma.LessonCreateOrConnectWithoutMediaCallsInput
+  connect?: Prisma.LessonWhereUniqueInput
+}
+
+export type LessonUpdateOneRequiredWithoutMediaCallsNestedInput = {
+  create?: Prisma.XOR<Prisma.LessonCreateWithoutMediaCallsInput, Prisma.LessonUncheckedCreateWithoutMediaCallsInput>
+  connectOrCreate?: Prisma.LessonCreateOrConnectWithoutMediaCallsInput
+  upsert?: Prisma.LessonUpsertWithoutMediaCallsInput
+  connect?: Prisma.LessonWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.LessonUpdateToOneWithWhereWithoutMediaCallsInput, Prisma.LessonUpdateWithoutMediaCallsInput>, Prisma.LessonUncheckedUpdateWithoutMediaCallsInput>
+}
+
 export type LessonCreateNestedOneWithoutQuestionsInput = {
   create?: Prisma.XOR<Prisma.LessonCreateWithoutQuestionsInput, Prisma.LessonUncheckedCreateWithoutQuestionsInput>
   connectOrCreate?: Prisma.LessonCreateOrConnectWithoutQuestionsInput
@@ -522,10 +614,14 @@ export type LessonCreateWithoutCourseInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionCreateNestedManyWithoutLessonInput
   citations?: Prisma.LessonCitationCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallCreateNestedManyWithoutLessonInput
 }
 
 export type LessonUncheckedCreateWithoutCourseInput = {
@@ -534,10 +630,14 @@ export type LessonUncheckedCreateWithoutCourseInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutLessonInput
   citations?: Prisma.LessonCitationUncheckedCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelUncheckedCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallUncheckedCreateNestedManyWithoutLessonInput
 }
 
 export type LessonCreateOrConnectWithoutCourseInput = {
@@ -576,8 +676,170 @@ export type LessonScalarWhereInput = {
   position?: Prisma.IntFilter<"Lesson"> | number
   content?: Prisma.StringFilter<"Lesson"> | string
   blocks?: Prisma.JsonNullableFilter<"Lesson">
+  reelStatus?: Prisma.StringFilter<"Lesson"> | string
+  reelVersion?: Prisma.IntFilter<"Lesson"> | number
   createdAt?: Prisma.DateTimeFilter<"Lesson"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lesson"> | Date | string
+}
+
+export type LessonCreateWithoutReelsInput = {
+  id?: string
+  title: string
+  position: number
+  content: string
+  blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  course: Prisma.CourseCreateNestedOneWithoutLessonsInput
+  questions?: Prisma.QuestionCreateNestedManyWithoutLessonInput
+  citations?: Prisma.LessonCitationCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallCreateNestedManyWithoutLessonInput
+}
+
+export type LessonUncheckedCreateWithoutReelsInput = {
+  id?: string
+  courseId: string
+  title: string
+  position: number
+  content: string
+  blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutLessonInput
+  citations?: Prisma.LessonCitationUncheckedCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallUncheckedCreateNestedManyWithoutLessonInput
+}
+
+export type LessonCreateOrConnectWithoutReelsInput = {
+  where: Prisma.LessonWhereUniqueInput
+  create: Prisma.XOR<Prisma.LessonCreateWithoutReelsInput, Prisma.LessonUncheckedCreateWithoutReelsInput>
+}
+
+export type LessonUpsertWithoutReelsInput = {
+  update: Prisma.XOR<Prisma.LessonUpdateWithoutReelsInput, Prisma.LessonUncheckedUpdateWithoutReelsInput>
+  create: Prisma.XOR<Prisma.LessonCreateWithoutReelsInput, Prisma.LessonUncheckedCreateWithoutReelsInput>
+  where?: Prisma.LessonWhereInput
+}
+
+export type LessonUpdateToOneWithWhereWithoutReelsInput = {
+  where?: Prisma.LessonWhereInput
+  data: Prisma.XOR<Prisma.LessonUpdateWithoutReelsInput, Prisma.LessonUncheckedUpdateWithoutReelsInput>
+}
+
+export type LessonUpdateWithoutReelsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  course?: Prisma.CourseUpdateOneRequiredWithoutLessonsNestedInput
+  questions?: Prisma.QuestionUpdateManyWithoutLessonNestedInput
+  citations?: Prisma.LessonCitationUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUpdateManyWithoutLessonNestedInput
+}
+
+export type LessonUncheckedUpdateWithoutReelsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  courseId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  questions?: Prisma.QuestionUncheckedUpdateManyWithoutLessonNestedInput
+  citations?: Prisma.LessonCitationUncheckedUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUncheckedUpdateManyWithoutLessonNestedInput
+}
+
+export type LessonCreateWithoutMediaCallsInput = {
+  id?: string
+  title: string
+  position: number
+  content: string
+  blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  course: Prisma.CourseCreateNestedOneWithoutLessonsInput
+  questions?: Prisma.QuestionCreateNestedManyWithoutLessonInput
+  citations?: Prisma.LessonCitationCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelCreateNestedManyWithoutLessonInput
+}
+
+export type LessonUncheckedCreateWithoutMediaCallsInput = {
+  id?: string
+  courseId: string
+  title: string
+  position: number
+  content: string
+  blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutLessonInput
+  citations?: Prisma.LessonCitationUncheckedCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelUncheckedCreateNestedManyWithoutLessonInput
+}
+
+export type LessonCreateOrConnectWithoutMediaCallsInput = {
+  where: Prisma.LessonWhereUniqueInput
+  create: Prisma.XOR<Prisma.LessonCreateWithoutMediaCallsInput, Prisma.LessonUncheckedCreateWithoutMediaCallsInput>
+}
+
+export type LessonUpsertWithoutMediaCallsInput = {
+  update: Prisma.XOR<Prisma.LessonUpdateWithoutMediaCallsInput, Prisma.LessonUncheckedUpdateWithoutMediaCallsInput>
+  create: Prisma.XOR<Prisma.LessonCreateWithoutMediaCallsInput, Prisma.LessonUncheckedCreateWithoutMediaCallsInput>
+  where?: Prisma.LessonWhereInput
+}
+
+export type LessonUpdateToOneWithWhereWithoutMediaCallsInput = {
+  where?: Prisma.LessonWhereInput
+  data: Prisma.XOR<Prisma.LessonUpdateWithoutMediaCallsInput, Prisma.LessonUncheckedUpdateWithoutMediaCallsInput>
+}
+
+export type LessonUpdateWithoutMediaCallsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  course?: Prisma.CourseUpdateOneRequiredWithoutLessonsNestedInput
+  questions?: Prisma.QuestionUpdateManyWithoutLessonNestedInput
+  citations?: Prisma.LessonCitationUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUpdateManyWithoutLessonNestedInput
+}
+
+export type LessonUncheckedUpdateWithoutMediaCallsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  courseId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  questions?: Prisma.QuestionUncheckedUpdateManyWithoutLessonNestedInput
+  citations?: Prisma.LessonCitationUncheckedUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUncheckedUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonCreateWithoutQuestionsInput = {
@@ -586,10 +848,14 @@ export type LessonCreateWithoutQuestionsInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   course: Prisma.CourseCreateNestedOneWithoutLessonsInput
   citations?: Prisma.LessonCitationCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallCreateNestedManyWithoutLessonInput
 }
 
 export type LessonUncheckedCreateWithoutQuestionsInput = {
@@ -599,9 +865,13 @@ export type LessonUncheckedCreateWithoutQuestionsInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   citations?: Prisma.LessonCitationUncheckedCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelUncheckedCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallUncheckedCreateNestedManyWithoutLessonInput
 }
 
 export type LessonCreateOrConnectWithoutQuestionsInput = {
@@ -626,10 +896,14 @@ export type LessonUpdateWithoutQuestionsInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   course?: Prisma.CourseUpdateOneRequiredWithoutLessonsNestedInput
   citations?: Prisma.LessonCitationUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonUncheckedUpdateWithoutQuestionsInput = {
@@ -639,9 +913,13 @@ export type LessonUncheckedUpdateWithoutQuestionsInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   citations?: Prisma.LessonCitationUncheckedUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUncheckedUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUncheckedUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonCreateWithoutCitationsInput = {
@@ -650,10 +928,14 @@ export type LessonCreateWithoutCitationsInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   course: Prisma.CourseCreateNestedOneWithoutLessonsInput
   questions?: Prisma.QuestionCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallCreateNestedManyWithoutLessonInput
 }
 
 export type LessonUncheckedCreateWithoutCitationsInput = {
@@ -663,9 +945,13 @@ export type LessonUncheckedCreateWithoutCitationsInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutLessonInput
+  reels?: Prisma.LessonReelUncheckedCreateNestedManyWithoutLessonInput
+  mediaCalls?: Prisma.MediaCallUncheckedCreateNestedManyWithoutLessonInput
 }
 
 export type LessonCreateOrConnectWithoutCitationsInput = {
@@ -690,10 +976,14 @@ export type LessonUpdateWithoutCitationsInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   course?: Prisma.CourseUpdateOneRequiredWithoutLessonsNestedInput
   questions?: Prisma.QuestionUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonUncheckedUpdateWithoutCitationsInput = {
@@ -703,9 +993,13 @@ export type LessonUncheckedUpdateWithoutCitationsInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUncheckedUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUncheckedUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUncheckedUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonCreateManyCourseInput = {
@@ -714,6 +1008,8 @@ export type LessonCreateManyCourseInput = {
   position: number
   content: string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: string
+  reelVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -724,10 +1020,14 @@ export type LessonUpdateWithoutCourseInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUpdateManyWithoutLessonNestedInput
   citations?: Prisma.LessonCitationUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonUncheckedUpdateWithoutCourseInput = {
@@ -736,10 +1036,14 @@ export type LessonUncheckedUpdateWithoutCourseInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUncheckedUpdateManyWithoutLessonNestedInput
   citations?: Prisma.LessonCitationUncheckedUpdateManyWithoutLessonNestedInput
+  reels?: Prisma.LessonReelUncheckedUpdateManyWithoutLessonNestedInput
+  mediaCalls?: Prisma.MediaCallUncheckedUpdateManyWithoutLessonNestedInput
 }
 
 export type LessonUncheckedUpdateManyWithoutCourseInput = {
@@ -748,6 +1052,8 @@ export type LessonUncheckedUpdateManyWithoutCourseInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   content?: Prisma.StringFieldUpdateOperationsInput | string
   blocks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  reelStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  reelVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -760,11 +1066,15 @@ export type LessonUncheckedUpdateManyWithoutCourseInput = {
 export type LessonCountOutputType = {
   questions: number
   citations: number
+  reels: number
+  mediaCalls: number
 }
 
 export type LessonCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   questions?: boolean | LessonCountOutputTypeCountQuestionsArgs
   citations?: boolean | LessonCountOutputTypeCountCitationsArgs
+  reels?: boolean | LessonCountOutputTypeCountReelsArgs
+  mediaCalls?: boolean | LessonCountOutputTypeCountMediaCallsArgs
 }
 
 /**
@@ -791,6 +1101,20 @@ export type LessonCountOutputTypeCountCitationsArgs<ExtArgs extends runtime.Type
   where?: Prisma.LessonCitationWhereInput
 }
 
+/**
+ * LessonCountOutputType without action
+ */
+export type LessonCountOutputTypeCountReelsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LessonReelWhereInput
+}
+
+/**
+ * LessonCountOutputType without action
+ */
+export type LessonCountOutputTypeCountMediaCallsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MediaCallWhereInput
+}
+
 
 export type LessonSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -799,11 +1123,15 @@ export type LessonSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   position?: boolean
   content?: boolean
   blocks?: boolean
+  reelStatus?: boolean
+  reelVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
   questions?: boolean | Prisma.Lesson$questionsArgs<ExtArgs>
   citations?: boolean | Prisma.Lesson$citationsArgs<ExtArgs>
+  reels?: boolean | Prisma.Lesson$reelsArgs<ExtArgs>
+  mediaCalls?: boolean | Prisma.Lesson$mediaCallsArgs<ExtArgs>
   _count?: boolean | Prisma.LessonCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["lesson"]>
 
@@ -814,6 +1142,8 @@ export type LessonSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   position?: boolean
   content?: boolean
   blocks?: boolean
+  reelStatus?: boolean
+  reelVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
@@ -826,6 +1156,8 @@ export type LessonSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   position?: boolean
   content?: boolean
   blocks?: boolean
+  reelStatus?: boolean
+  reelVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
@@ -838,15 +1170,19 @@ export type LessonSelectScalar = {
   position?: boolean
   content?: boolean
   blocks?: boolean
+  reelStatus?: boolean
+  reelVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type LessonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "courseId" | "title" | "position" | "content" | "blocks" | "createdAt" | "updatedAt", ExtArgs["result"]["lesson"]>
+export type LessonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "courseId" | "title" | "position" | "content" | "blocks" | "reelStatus" | "reelVersion" | "createdAt" | "updatedAt", ExtArgs["result"]["lesson"]>
 export type LessonInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
   questions?: boolean | Prisma.Lesson$questionsArgs<ExtArgs>
   citations?: boolean | Prisma.Lesson$citationsArgs<ExtArgs>
+  reels?: boolean | Prisma.Lesson$reelsArgs<ExtArgs>
+  mediaCalls?: boolean | Prisma.Lesson$mediaCallsArgs<ExtArgs>
   _count?: boolean | Prisma.LessonCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type LessonIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -862,6 +1198,8 @@ export type $LessonPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     course: Prisma.$CoursePayload<ExtArgs>
     questions: Prisma.$QuestionPayload<ExtArgs>[]
     citations: Prisma.$LessonCitationPayload<ExtArgs>[]
+    reels: Prisma.$LessonReelPayload<ExtArgs>[]
+    mediaCalls: Prisma.$MediaCallPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -870,6 +1208,8 @@ export type $LessonPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     position: number
     content: string
     blocks: runtime.JsonValue | null
+    reelStatus: string
+    reelVersion: number
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["lesson"]>
@@ -1269,6 +1609,8 @@ export interface Prisma__LessonClient<T, Null = never, ExtArgs extends runtime.T
   course<T extends Prisma.CourseDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CourseDefaultArgs<ExtArgs>>): Prisma.Prisma__CourseClient<runtime.Types.Result.GetResult<Prisma.$CoursePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   questions<T extends Prisma.Lesson$questionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Lesson$questionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuestionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   citations<T extends Prisma.Lesson$citationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Lesson$citationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LessonCitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reels<T extends Prisma.Lesson$reelsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Lesson$reelsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LessonReelPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  mediaCalls<T extends Prisma.Lesson$mediaCallsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Lesson$mediaCallsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MediaCallPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1304,6 +1646,8 @@ export interface LessonFieldRefs {
   readonly position: Prisma.FieldRef<"Lesson", 'Int'>
   readonly content: Prisma.FieldRef<"Lesson", 'String'>
   readonly blocks: Prisma.FieldRef<"Lesson", 'Json'>
+  readonly reelStatus: Prisma.FieldRef<"Lesson", 'String'>
+  readonly reelVersion: Prisma.FieldRef<"Lesson", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Lesson", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Lesson", 'DateTime'>
 }
@@ -1752,6 +2096,54 @@ export type Lesson$citationsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.LessonCitationScalarFieldEnum | Prisma.LessonCitationScalarFieldEnum[]
+}
+
+/**
+ * Lesson.reels
+ */
+export type Lesson$reelsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LessonReel
+   */
+  select?: Prisma.LessonReelSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LessonReel
+   */
+  omit?: Prisma.LessonReelOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LessonReelInclude<ExtArgs> | null
+  where?: Prisma.LessonReelWhereInput
+  orderBy?: Prisma.LessonReelOrderByWithRelationInput | Prisma.LessonReelOrderByWithRelationInput[]
+  cursor?: Prisma.LessonReelWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LessonReelScalarFieldEnum | Prisma.LessonReelScalarFieldEnum[]
+}
+
+/**
+ * Lesson.mediaCalls
+ */
+export type Lesson$mediaCallsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MediaCall
+   */
+  select?: Prisma.MediaCallSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MediaCall
+   */
+  omit?: Prisma.MediaCallOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MediaCallInclude<ExtArgs> | null
+  where?: Prisma.MediaCallWhereInput
+  orderBy?: Prisma.MediaCallOrderByWithRelationInput | Prisma.MediaCallOrderByWithRelationInput[]
+  cursor?: Prisma.MediaCallWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MediaCallScalarFieldEnum | Prisma.MediaCallScalarFieldEnum[]
 }
 
 /**

@@ -406,6 +406,8 @@ export const ModelName = {
   Course: 'Course',
   CourseInterview: 'CourseInterview',
   Lesson: 'Lesson',
+  LessonReel: 'LessonReel',
+  MediaCall: 'MediaCall',
   Question: 'Question',
   QuestionVersion: 'QuestionVersion',
   Skill: 'Skill',
@@ -444,7 +446,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userStats" | "userMilestone" | "notification" | "refreshSession" | "idempotencyKey" | "course" | "courseInterview" | "lesson" | "question" | "questionVersion" | "skill" | "skillMappingVersion" | "skillPrerequisite" | "questionSkill" | "quizAttempt" | "shortAnswerGrade" | "learningEvent" | "learnerSkillState" | "reviewCard" | "learnerMistake" | "policyDecision" | "generationJob" | "tutorSession" | "tutorMessage" | "source" | "sourceChunk" | "sourceFigure" | "courseSource" | "lessonCitation" | "learnerMemoryNote" | "tutorHintEvent"
+    modelProps: "user" | "userStats" | "userMilestone" | "notification" | "refreshSession" | "idempotencyKey" | "course" | "courseInterview" | "lesson" | "lessonReel" | "mediaCall" | "question" | "questionVersion" | "skill" | "skillMappingVersion" | "skillPrerequisite" | "questionSkill" | "quizAttempt" | "shortAnswerGrade" | "learningEvent" | "learnerSkillState" | "reviewCard" | "learnerMistake" | "policyDecision" | "generationJob" | "tutorSession" | "tutorMessage" | "source" | "sourceChunk" | "sourceFigure" | "courseSource" | "lessonCitation" | "learnerMemoryNote" | "tutorHintEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1111,6 +1113,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.LessonCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.LessonCountAggregateOutputType> | number
+        }
+      }
+    }
+    LessonReel: {
+      payload: Prisma.$LessonReelPayload<ExtArgs>
+      fields: Prisma.LessonReelFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LessonReelFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LessonReelFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>
+        }
+        findFirst: {
+          args: Prisma.LessonReelFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LessonReelFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>
+        }
+        findMany: {
+          args: Prisma.LessonReelFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>[]
+        }
+        create: {
+          args: Prisma.LessonReelCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>
+        }
+        createMany: {
+          args: Prisma.LessonReelCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LessonReelCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>[]
+        }
+        delete: {
+          args: Prisma.LessonReelDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>
+        }
+        update: {
+          args: Prisma.LessonReelUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>
+        }
+        deleteMany: {
+          args: Prisma.LessonReelDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LessonReelUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LessonReelUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>[]
+        }
+        upsert: {
+          args: Prisma.LessonReelUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonReelPayload>
+        }
+        aggregate: {
+          args: Prisma.LessonReelAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLessonReel>
+        }
+        groupBy: {
+          args: Prisma.LessonReelGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LessonReelGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LessonReelCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LessonReelCountAggregateOutputType> | number
+        }
+      }
+    }
+    MediaCall: {
+      payload: Prisma.$MediaCallPayload<ExtArgs>
+      fields: Prisma.MediaCallFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MediaCallFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MediaCallFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>
+        }
+        findFirst: {
+          args: Prisma.MediaCallFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MediaCallFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>
+        }
+        findMany: {
+          args: Prisma.MediaCallFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>[]
+        }
+        create: {
+          args: Prisma.MediaCallCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>
+        }
+        createMany: {
+          args: Prisma.MediaCallCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MediaCallCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>[]
+        }
+        delete: {
+          args: Prisma.MediaCallDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>
+        }
+        update: {
+          args: Prisma.MediaCallUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>
+        }
+        deleteMany: {
+          args: Prisma.MediaCallDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MediaCallUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MediaCallUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>[]
+        }
+        upsert: {
+          args: Prisma.MediaCallUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaCallPayload>
+        }
+        aggregate: {
+          args: Prisma.MediaCallAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMediaCall>
+        }
+        groupBy: {
+          args: Prisma.MediaCallGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MediaCallGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MediaCallCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MediaCallCountAggregateOutputType> | number
         }
       }
     }
@@ -2947,11 +3097,48 @@ export const LessonScalarFieldEnum = {
   position: 'position',
   content: 'content',
   blocks: 'blocks',
+  reelStatus: 'reelStatus',
+  reelVersion: 'reelVersion',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type LessonScalarFieldEnum = (typeof LessonScalarFieldEnum)[keyof typeof LessonScalarFieldEnum]
+
+
+export const LessonReelScalarFieldEnum = {
+  id: 'id',
+  lessonId: 'lessonId',
+  courseId: 'courseId',
+  contentVersion: 'contentVersion',
+  language: 'language',
+  status: 'status',
+  durationMs: 'durationMs',
+  manifestJson: 'manifestJson',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LessonReelScalarFieldEnum = (typeof LessonReelScalarFieldEnum)[keyof typeof LessonReelScalarFieldEnum]
+
+
+export const MediaCallScalarFieldEnum = {
+  id: 'id',
+  lessonId: 'lessonId',
+  reelId: 'reelId',
+  provider: 'provider',
+  voice: 'voice',
+  clipId: 'clipId',
+  objectKey: 'objectKey',
+  contentType: 'contentType',
+  byteSize: 'byteSize',
+  durationMs: 'durationMs',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MediaCallScalarFieldEnum = (typeof MediaCallScalarFieldEnum)[keyof typeof MediaCallScalarFieldEnum]
 
 
 export const QuestionScalarFieldEnum = {
@@ -3736,6 +3923,8 @@ export type GlobalOmitConfig = {
   course?: Prisma.CourseOmit
   courseInterview?: Prisma.CourseInterviewOmit
   lesson?: Prisma.LessonOmit
+  lessonReel?: Prisma.LessonReelOmit
+  mediaCall?: Prisma.MediaCallOmit
   question?: Prisma.QuestionOmit
   questionVersion?: Prisma.QuestionVersionOmit
   skill?: Prisma.SkillOmit

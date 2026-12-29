@@ -10,3 +10,4 @@ export * from "./tutor.js";
 export * from "./review.js";
 export * from "./sources.js";
 export * from "./interview.js";
+export * from "./reel.js";
