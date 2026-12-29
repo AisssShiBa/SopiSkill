@@ -7,6 +7,11 @@ import {
   type CreateCourseRequest, type GenerationRequest,
 } from '@sopiskill/shared'
 import { request } from '../../shared/api/client'
+import {
+  cacheLesson,
+  getCachedLesson,
+  isLikelyNetworkError,
+} from '../../shared/offline/offlineDb'
 
 const wave1CodeExampleSchema = z.strictObject({
   title: z.string().trim().min(1).max(200),
@@ -82,8 +87,19 @@ export async function loadCourse(courseId: string) {
 }
 
 export async function loadLesson(lessonId: string) {
-  const { data } = await request('/lessons/' + encodeURIComponent(lessonId), wave1LessonDetailResponseSchema, { auth: true })
-  return data
+  try {
+    const { data } = await request('/lessons/' + encodeURIComponent(lessonId), wave1LessonDetailResponseSchema, { auth: true })
+    await cacheLesson(data)
+    return data
+  } catch (error) {
+    if (isLikelyNetworkError(error)) {
+      const cached = await getCachedLesson<z.infer<typeof wave1LessonDetailResponseSchema>['data']>(lessonId)
+      if (cached) {
+        return cached.data
+      }
+    }
+    throw error
+  }
 }
 
 export type Wave3GenerationInput = GenerationRequest & {

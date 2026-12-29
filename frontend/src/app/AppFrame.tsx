@@ -7,6 +7,12 @@ import {
   NOTIFICATIONS_UPDATED_EVENT,
   type MeStatsDTO,
 } from '../features/profile/api'
+import { submitQuestionAttempt } from '../features/learning/api'
+import {
+  listOfflineQuizQueue,
+  OFFLINE_QUEUE_UPDATED_EVENT,
+  syncOfflineQuizQueue,
+} from '../shared/offline/quizOfflineQueue'
 import { resolveUserAvatar, resolveUserDisplayName } from '../shared/auth/displayName'
 import { Brand } from '../shared/ui/primitives'
 
@@ -31,6 +37,39 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open,
 }) {
   const [stats, setStats] = useState<MeStatsDTO | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false)
+  const [pendingQueueCount, setPendingQueueCount] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    const refreshQueue = () => {
+      listOfflineQuizQueue()
+        .then(items => {
+          if (!cancelled) {
+            setPendingQueueCount(items.filter(item => item.status === 'pending' || item.status === 'syncing').length)
+          }
+        })
+        .catch(() => {})
+    }
+    const handleOnline = () => {
+      setOffline(false)
+      void syncOfflineQuizQueue(submitQuestionAttempt).finally(refreshQueue)
+    }
+    const handleOffline = () => {
+      setOffline(true)
+      refreshQueue()
+    }
+    refreshQueue()
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    window.addEventListener(OFFLINE_QUEUE_UPDATED_EVENT, refreshQueue)
+    return () => {
+      cancelled = true
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+      window.removeEventListener(OFFLINE_QUEUE_UPDATED_EVENT, refreshQueue)
+    }
+  }, [])
 
   useEffect(() => {
     if (!user) return
@@ -86,7 +125,27 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open,
         <button className="nav-row" onClick={toggleTheme}><span className="nav-glyph"><Icon name={dark ? 'sun' : 'moon'} /></span>{dark ? 'Chế độ sáng' : 'Chế độ tối'}</button><a className="nav-row" href="/settings"><span className="nav-glyph"><Icon name="settings" /></span>Cài đặt</a>
       </div>
     </aside>}
-    <main className="app-content">{children}</main>
+    <main className="app-content">
+      {(offline || pendingQueueCount > 0) && (
+        <div className="offline-banner" role="status" data-testid="pwa-offline-banner">
+          <span>
+            {offline
+              ? `Đang ở chế độ ngoại tuyến${pendingQueueCount > 0 ? ` · ${pendingQueueCount} câu Quiz chờ đồng bộ` : ' · Bài học đã mở vẫn đọc được'}`
+              : `${pendingQueueCount} câu Quiz trong hàng đợi offline sẵn sàng đồng bộ`}
+          </span>
+          {!offline && pendingQueueCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => { void syncOfflineQuizQueue(submitQuestionAttempt) }}
+            >
+              Đồng bộ ngay
+            </button>
+          )}
+        </div>
+      )}
+      {children}
+    </main>
     {!focused && <nav className="tabbar" aria-label="Điều hướng mobile"><div className="tabbar-inner">{navLinks(true)}</div></nav>}
   </div>
 }

@@ -1,6 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { QuestionPublicDTO, SubmitAttemptResult } from '@sopiskill/shared'
 import { ApiError } from '../../shared/api/client'
+import { isLikelyNetworkError } from '../../shared/offline/offlineDb'
+import {
+  enqueueOfflineQuizAttempt,
+  OFFLINE_QUEUE_UPDATED_EVENT,
+  syncOfflineQuizQueue,
+  type SyncedQuizAttemptEventDetail,
+} from '../../shared/offline/quizOfflineQueue'
 import { generateIdempotencyKey, submitQuestionAttempt } from './api'
 import {
   buildQuizAttemptPayload,
@@ -17,6 +24,7 @@ type QuestionSubmissionState = {
   attemptCount: number
   startedAt: number
   submitting: boolean
+  queuedOffline: boolean
   result: SubmitAttemptResult | null
   lastReplayStatus: 'created' | 'replayed' | null
   errorMessage: string | null
@@ -30,6 +38,7 @@ function createInitialState(question?: QuestionPublicDTO, attemptCount = 0): Que
     attemptCount,
     startedAt: Date.now(),
     submitting: false,
+    queuedOffline: false,
     result: null,
     lastReplayStatus: null,
     errorMessage: null,
@@ -38,11 +47,13 @@ function createInitialState(question?: QuestionPublicDTO, attemptCount = 0): Que
 }
 
 export function LessonQuizSection({
+  lessonId,
   questions,
   onSubmitted,
   onReloadQuestions,
   onAskSopi,
 }: {
+  lessonId?: string
   questions: readonly QuestionPublicDTO[]
   onSubmitted: () => Promise<void> | void
   onReloadQuestions: () => void
@@ -50,6 +61,40 @@ export function LessonQuizSection({
 }) {
   const [states, setStates] = useState<Record<string, QuestionSubmissionState>>({})
   const [defaultStartedAt] = useState(() => Date.now())
+
+  useEffect(() => {
+    const handleQueueUpdated = (event: Event) => {
+      const custom = event as CustomEvent<{ syncedResults?: SyncedQuizAttemptEventDetail[] }>
+      const synced = custom.detail?.syncedResults
+      if (!synced || synced.length === 0) return
+
+      let matchedAny = false
+      setStates(prev => {
+        const next = { ...prev }
+        for (const entry of synced) {
+          const current = next[entry.questionId]
+          if (!current) continue
+          matchedAny = true
+          next[entry.questionId] = {
+            ...current,
+            submitting: false,
+            queuedOffline: false,
+            attemptCount: entry.result.attemptNumber ?? current.attemptCount + 1,
+            result: entry.result,
+            lastReplayStatus: 'created',
+            errorMessage: null,
+          }
+        }
+        return next
+      })
+      if (matchedAny) {
+        void onSubmitted()
+      }
+    }
+
+    window.addEventListener(OFFLINE_QUEUE_UPDATED_EVENT, handleQueueUpdated)
+    return () => window.removeEventListener(OFFLINE_QUEUE_UPDATED_EVENT, handleQueueUpdated)
+  }, [onSubmitted])
 
   function getState(question: QuestionPublicDTO): QuestionSubmissionState {
     return states[question.id] ?? {
@@ -84,6 +129,7 @@ export function LessonQuizSection({
         ...current,
         draft: draftUpdater(current.draft),
         idempotencyKey: shouldRotateKey ? generateIdempotencyKey() : current.idempotencyKey,
+        queuedOffline: false,
         result: null,
         lastReplayStatus: null,
         errorMessage: null,
@@ -131,6 +177,7 @@ export function LessonQuizSection({
       updateState(question, state => ({
         ...state,
         submitting: false,
+        queuedOffline: false,
         attemptCount: hadResultBefore
           ? state.attemptCount
           : (result.attemptNumber ?? state.attemptCount + 1),
@@ -144,8 +191,24 @@ export function LessonQuizSection({
         updateState(question, state => ({
           ...state,
           submitting: false,
+          queuedOffline: false,
           errorMessage: `${error.code}: ${error.message}`,
           outdatedVersion: error.code === 'QUESTION_VERSION_OUTDATED',
+        }))
+        return
+      }
+      if (isLikelyNetworkError(error)) {
+        await enqueueOfflineQuizAttempt({
+          questionId: question.id,
+          lessonId,
+          payload: validated.payload,
+          idempotencyKey,
+        })
+        updateState(question, state => ({
+          ...state,
+          submitting: false,
+          queuedOffline: true,
+          errorMessage: null,
         }))
         return
       }
@@ -392,6 +455,27 @@ export function LessonQuizSection({
                 </button>
               )}
             </div>
+
+            {state.queuedOffline && (
+              <div className="card quiz-hint-card preview-stack" role="status" data-testid="quiz-offline-queued">
+                <div className="preview-row">
+                  <strong>Đã lưu vào hàng đợi offline</strong>
+                  <span className="pill">Giữ nguyên Idempotency-Key</span>
+                </div>
+                <p className="caption muted">
+                  Câu trả lời của bạn đã được lưu an toàn trong IndexedDB và sẽ tự động đồng bộ ngay khi có kết nối mạng.
+                </p>
+                <div className="preview-chips">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => { void syncOfflineQuizQueue(submitQuestionAttempt) }}
+                  >
+                    Đồng bộ ngay
+                  </button>
+                </div>
+              </div>
+            )}
 
             {state.errorMessage && (
               <p className="card card-wrong" role="alert">{state.errorMessage}</p>

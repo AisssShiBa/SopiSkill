@@ -23,6 +23,11 @@ import {
 } from '@sopiskill/shared'
 import { listCourses, listLessons } from '../courses/api'
 import { ApiError, request } from '../../shared/api/client'
+import {
+  cacheLessonQuestions,
+  getCachedLessonQuestions,
+  isLikelyNetworkError,
+} from '../../shared/offline/offlineDb'
 import { buildSkillDisplayList, findLessonForSkill } from './adaptiveDisplay'
 
 export type ReviewSkillStatus = 'needs_review' | 'learning' | 'insufficient_data'
@@ -78,12 +83,23 @@ export async function loadCourseSkillGraph(courseId: string): Promise<CourseSkil
 }
 
 export async function loadLessonQuestions(lessonId: string): Promise<QuestionPublicDTO[]> {
-  const { data } = await request(
-    `/lessons/${encodeURIComponent(lessonId)}/questions`,
-    questionListResponseSchema,
-    { auth: true },
-  )
-  return data
+  try {
+    const { data } = await request(
+      `/lessons/${encodeURIComponent(lessonId)}/questions`,
+      questionListResponseSchema,
+      { auth: true },
+    )
+    await cacheLessonQuestions(lessonId, data)
+    return data
+  } catch (error) {
+    if (isLikelyNetworkError(error)) {
+      const cached = await getCachedLessonQuestions<QuestionPublicDTO[]>(lessonId)
+      if (cached) {
+        return cached.data
+      }
+    }
+    throw error
+  }
 }
 
 export async function submitQuestionAttempt(
