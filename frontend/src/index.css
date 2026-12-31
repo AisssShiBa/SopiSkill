@@ -358,7 +358,9 @@ a.notif-item:hover { background: var(--wash-soft); border-color: var(--wash-bord
 .create-mode-card strong { display: block; font-size: 16px; line-height: 22px; color: var(--ink); margin-bottom: 2px; }
 .lesson-count-input { width: 88px; flex: 0 0 88px; }
 
-.upload-header, .source-card-head { display: flex; align-items: flex-start; gap: var(--space-md); }
+.upload-header, .source-card-head { display: flex; align-items: flex-start; gap: var(--space-md); min-width: 0; }
+.source-card-head > * { min-width: 0; overflow-wrap: anywhere; }
+.source-card-head > .source-type-badge { flex-shrink: 0; }
 .source-type-badge {
   flex: 0 0 42px;
   width: 42px;

@@ -47,7 +47,7 @@ async function extractViaAiService(filename: string, raw: Buffer): Promise<strin
                 "X-Internal-Signature": signature,
             },
             body: bodyStr,
-            signal: AbortSignal.timeout(15_000),
+            signal: AbortSignal.timeout(30_000),
         });
         if (!res.ok) return null;
         const data = (await res.json()) as { text?: string };
