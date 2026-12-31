@@ -81,3 +81,23 @@ def test_e5_is_opt_in_and_can_be_unavailable(monkeypatch):
     monkeypatch.setattr("app._embed_e5", lambda texts: [[1.] + [0.] * 383 for _ in texts])
     result = post(provider="e5").json()
     assert result["provider"] == "e5" and len(result["embeddings"]) == 2
+
+
+def test_system_one_model_source_defaults_to_hf_repo(monkeypatch):
+    from app import DEFAULT_SYSTEM_ONE_REPO, _resolve_system_one_model_source, _resolve_system_one_provider
+
+    monkeypatch.delenv("SYSTEM_ONE_MODEL_DIR", raising=False)
+    monkeypatch.delenv("SYSTEM_ONE_MODEL_REPO", raising=False)
+    monkeypatch.delenv("SYSTEM_ONE_PROVIDER", raising=False)
+    assert _resolve_system_one_model_source() == DEFAULT_SYSTEM_ONE_REPO
+    assert DEFAULT_SYSTEM_ONE_REPO == "HuuNguyen2906/sopiskill-system1"
+    assert _resolve_system_one_provider() == "mock"
+
+    monkeypatch.setenv("SYSTEM_ONE_PROVIDER", "transformers")
+    assert _resolve_system_one_provider() == "transformers"
+    assert _resolve_system_one_model_source() == "HuuNguyen2906/sopiskill-system1"
+
+    monkeypatch.setenv("SYSTEM_ONE_MODEL_DIR", "/tmp/custom-system1")
+    monkeypatch.delenv("SYSTEM_ONE_PROVIDER", raising=False)
+    assert _resolve_system_one_provider() == "transformers"
+    assert _resolve_system_one_model_source() == "/tmp/custom-system1"

@@ -1,4 +1,4 @@
-import { retrieveSource } from "./source-retrieval.service.js";
+import { retrieveInternalLibrary, retrieveSource } from "./source-retrieval.service.js";
 import {
     optionPublicSchema,
     type CourseApprovalResultDTO,
@@ -56,7 +56,7 @@ async function findExistingJob(
             id: true,
             courseId: true,
             userId: true,
-            course: { select: { sources: generationSource } },
+            course: { select: { title: true, sources: generationSource } },
             learningGoal: true,
             targetLevel: true,
             lessonCount: true,
@@ -282,7 +282,7 @@ export async function processGenerationJob(
             id: true,
             courseId: true,
             userId: true,
-            course: { select: { sources: generationSource } },
+            course: { select: { title: true, sources: generationSource } },
             learningGoal: true,
             targetLevel: true,
             lessonCount: true,
@@ -296,12 +296,18 @@ export async function processGenerationJob(
 
     try {
         const source = job.course.sources[0];
-        const excerpts = source ? await retrieveSource(
-            job.userId, source.sourceId, source.selectedSectionAnchors as string[], job.learningGoal, true,
-        ) : undefined;
+        const excerpts = source
+            ? await retrieveSource(
+                job.userId, source.sourceId, source.selectedSectionAnchors as string[], job.learningGoal, true,
+            )
+            : await retrieveInternalLibrary(`${job.course.title} ${job.learningGoal}`, 5);
         if (source && !excerpts?.length) throw new GenerationValidationError("INVALID_CITATION", "Missing course source");
         const rawOutput = await adapter.generate({
-            ...(source ? { sourceId: source.sourceId, selectedSectionAnchors: source.selectedSectionAnchors as string[], excerpts } : {}),
+            ...(source
+                ? { sourceId: source.sourceId, selectedSectionAnchors: source.selectedSectionAnchors as string[], excerpts }
+                : excerpts.length > 0
+                    ? { excerpts }
+                    : {}),
             learningGoal: job.learningGoal,
             targetLevel: job.targetLevel,
             lessonCount: job.lessonCount,

@@ -8,7 +8,6 @@ import { generateIdempotencyKey } from '../learning/api'
 import {
   ALLOWED_SOURCE_EXTENSIONS,
   deleteSource,
-  discoverPublicSources,
   listSources,
   loadSourceDetail,
   requestSourceUpload,
@@ -27,15 +26,13 @@ const STATUS_LABELS: Record<SourceItemDTO['status'], string> = {
 }
 
 const selectionSchema = z.strictObject({
-  expanded: z.string().nullable(), anchors: z.record(z.string(), z.array(z.string())), tab: z.enum(['mine', 'public']),
+  expanded: z.string().nullable(), anchors: z.record(z.string(), z.array(z.string())),
 })
 
 export function Sources({ userId }: { userId: string }) {
   const selectionKey = 'sopiskill.sections.' + userId
   const [saved] = useState(() => readDraft(selectionKey, selectionSchema))
-  const [tab, setTab] = useState<'mine' | 'public'>(saved?.tab ?? 'mine')
   const [sources, setSources] = useState<SourceItemDTO[]>([])
-  const [publicSources, setPublicSources] = useState<SourceItemDTO[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
@@ -51,19 +48,15 @@ export function Sources({ userId }: { userId: string }) {
   const [expandedSourceId, setExpandedSourceId] = useState<string | null>(saved?.expanded ?? null)
   const [selectedAnchorsBySource, setSelectedAnchorsBySource] = useState<Record<string, string[]>>(saved?.anchors ?? {})
   useEffect(() => {
-    writeDraft(selectionKey, { expanded: expandedSourceId, anchors: selectedAnchorsBySource, tab })
-  }, [selectionKey, expandedSourceId, selectedAnchorsBySource, tab])
+    writeDraft(selectionKey, { expanded: expandedSourceId, anchors: selectedAnchorsBySource })
+  }, [selectionKey, expandedSourceId, selectedAnchorsBySource])
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([
-      listSources(1, 20),
-      discoverPublicSources().catch(() => [] as SourceItemDTO[]),
-    ])
-      .then(([mine, pub]) => {
+    listSources(1, 20)
+      .then(mine => {
         if (cancelled) return
         setSources(mine)
-        setPublicSources(pub)
         setLoadError(null)
         setLoading(false)
       })
@@ -171,7 +164,7 @@ export function Sources({ userId }: { userId: string }) {
     navigateTo('/new/interview')
   }
 
-  const activeList = tab === 'mine' ? sources : publicSources
+  const activeList = sources
 
   return (
     <section className="preview-form-page preview-stack">
@@ -235,37 +228,10 @@ export function Sources({ userId }: { userId: string }) {
         </div>
       </form>
 
-      <div
-        className="preview-chips"
-        role="tablist"
-        aria-label="Phân loại tài liệu"
-        onKeyDown={event => {
-          if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-            event.preventDefault()
-            const nextIdx = tab === 'mine' ? 1 : 0
-            setTab(nextIdx === 0 ? 'mine' : 'public')
-            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIdx]?.focus()
-          }
-        }}
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'mine'}
-          className={'btn btn-sm ' + (tab === 'mine' ? 'btn-light' : 'btn-secondary')}
-          onClick={() => setTab('mine')}
-        >
+      <div className="preview-row">
+        <h2 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0 }}>
           Tài liệu của tôi ({sources.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'public'}
-          className={'btn btn-sm ' + (tab === 'public' ? 'btn-light' : 'btn-secondary')}
-          onClick={() => setTab('public')}
-        >
-          Thư viện mở ({publicSources.length})
-        </button>
+        </h2>
       </div>
 
       {loading && <p className="muted" role="status">Đang tải danh sách tài liệu…</p>}
@@ -291,9 +257,7 @@ export function Sources({ userId }: { userId: string }) {
 
       {!loading && !loadError && activeList.length === 0 && (
         <p className="card muted">
-          {tab === 'mine'
-            ? 'Bạn chưa tải lên tài liệu nào. Hãy chọn tệp ở trên để bắt đầu.'
-            : 'Chưa có tài liệu nào trong thư viện mở.'}
+          Bạn chưa tải lên tài liệu nào. Hãy chọn tệp ở trên để bắt đầu.
         </p>
       )}
 
@@ -394,7 +358,7 @@ export function Sources({ userId }: { userId: string }) {
               </div>
             )}
 
-            {tab === 'mine' && (source.status === 'failed' || source.status === 'uploaded') && (
+            {(source.status === 'failed' || source.status === 'uploaded') && (
               <div className="preview-chips">
                 <button
                   type="button"
@@ -422,33 +386,31 @@ export function Sources({ userId }: { userId: string }) {
               </div>
             )}
 
-            {tab === 'mine' && (
-              <div className="preview-chips">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={busySourceId === source.id}
-                  onClick={async () => {
-                    setBusySourceId(source.id)
-                    setItemError(null)
-                    try {
-                      await deleteSource(source.id)
-                      setSources(prev => prev.filter(item => item.id !== source.id))
-                    } catch (error) {
-                      setItemError(
-                        error instanceof ApiError
-                          ? error.message
-                          : 'Chưa xóa được tài liệu. Vui lòng thử lại.',
-                      )
-                    } finally {
-                      setBusySourceId(null)
-                    }
-                  }}
-                >
-                  {busySourceId === source.id ? 'Đang xóa…' : 'Xóa tài liệu'}
-                </button>
-              </div>
-            )}
+            <div className="preview-chips">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={busySourceId === source.id}
+                onClick={async () => {
+                  setBusySourceId(source.id)
+                  setItemError(null)
+                  try {
+                    await deleteSource(source.id)
+                    setSources(prev => prev.filter(item => item.id !== source.id))
+                  } catch (error) {
+                    setItemError(
+                      error instanceof ApiError
+                        ? error.message
+                        : 'Chưa xóa được tài liệu. Vui lòng thử lại.',
+                    )
+                  } finally {
+                    setBusySourceId(null)
+                  }
+                }}
+              >
+                {busySourceId === source.id ? 'Đang xóa…' : 'Xóa tài liệu'}
+              </button>
+            </div>
           </article>
         )
       })}

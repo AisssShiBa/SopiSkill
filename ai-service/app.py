@@ -119,17 +119,27 @@ def _grade_short_mock(reference: str, student: str) -> dict:
     }
 
 
+DEFAULT_SYSTEM_ONE_REPO = "HuuNguyen2906/sopiskill-system1"
+
+
+def _resolve_system_one_model_source() -> str:
+    explicit_dir = os.getenv("SYSTEM_ONE_MODEL_DIR", "").strip()
+    if explicit_dir:
+        return explicit_dir
+    local_default = os.path.join(os.path.dirname(__file__), "models", "sopiskill-system1")
+    if os.path.isdir(local_default):
+        return local_default
+    return os.getenv("SYSTEM_ONE_MODEL_REPO", DEFAULT_SYSTEM_ONE_REPO).strip() or DEFAULT_SYSTEM_ONE_REPO
+
+
 def _grade_short_transformers(reference: str, student: str) -> dict:
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-    model_dir = os.getenv(
-        "SYSTEM_ONE_MODEL_DIR",
-        os.path.join(os.path.dirname(__file__), "models", "sopiskill-system1"),
-    )
+    model_source = _resolve_system_one_model_source()
     if _SYSTEM1_CACHE["model"] is None:
-        _SYSTEM1_CACHE["tokenizer"] = AutoTokenizer.from_pretrained(model_dir)
-        _SYSTEM1_CACHE["model"] = AutoModelForSequenceClassification.from_pretrained(model_dir)
+        _SYSTEM1_CACHE["tokenizer"] = AutoTokenizer.from_pretrained(model_source)
+        _SYSTEM1_CACHE["model"] = AutoModelForSequenceClassification.from_pretrained(model_source)
         _SYSTEM1_CACHE["model"].eval()
 
     tokenizer = _SYSTEM1_CACHE["tokenizer"]
@@ -316,6 +326,8 @@ def _resolve_system_one_provider() -> str:
     explicit = os.getenv("SYSTEM_ONE_PROVIDER", "").strip().lower()
     if explicit:
         return explicit
+    if os.getenv("SYSTEM_ONE_MODEL_DIR", "").strip():
+        return "transformers"
     default_model_dir = os.path.join(os.path.dirname(__file__), "models", "sopiskill-system1")
     return "transformers" if os.path.isdir(default_model_dir) else "mock"
 
