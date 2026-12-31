@@ -21,6 +21,7 @@ describe("W11-WAVE3-BE: Tutor SSE/stop, Learner Memory, Sources & Figures", () =
             await prisma.sourceFigure.deleteMany({
                 where: { source: { ownerId: { in: createdUserIds } } },
             });
+            await prisma.sourceChunk.deleteMany({ where: { source: { ownerId: { in: createdUserIds } } } });
             await prisma.source.deleteMany({ where: { ownerId: { in: createdUserIds } } });
             await prisma.tutorHintEvent.deleteMany({ where: { userId: { in: createdUserIds } } });
             await prisma.tutorMessage.deleteMany({
@@ -122,12 +123,24 @@ describe("W11-WAVE3-BE: Tutor SSE/stop, Learner Memory, Sources & Figures", () =
         expect(upRes.status).toBe(201);
         const sourceId = sourceUploadResponseSchema.parse(upRes.body).data.sourceId;
 
+        const upload = (token: string, size: number) => request(app)
+            .put(`/api/v1/sources/${sourceId}/content`)
+            .set("Authorization", `Bearer ${token}`)
+            .set("Content-Type", "application/octet-stream")
+            .send(Buffer.alloc(size, token === userA.token ? "a" : "b"));
+        expect((await upload(userB.token, 1024)).status).toBe(404);
+        expect((await upload(userA.token, 10)).status).toBe(400);
+        expect((await upload(userA.token, 1024)).status).toBe(200);
+        expect((await upload(userB.token, 1024)).status).toBe(404);
+
         const ingRes = await request(app)
             .post(`/api/v1/sources/${sourceId}/ingest`)
             .set("Authorization", `Bearer ${userA.token}`)
             .set("Idempotency-Key", randomUUID());
         expect(ingRes.status).toBe(202);
         expect(sourceIngestResponseSchema.parse(ingRes.body).data.status).toBe("ready");
+        const chunks = await prisma.sourceChunk.findMany({ where: { sourceId }, orderBy: { chunkIndex: "asc" } });
+        expect(chunks.map(chunk => chunk.content).join("")).toBe("a".repeat(1024));
 
         const listA = await request(app)
             .get("/api/v1/sources")

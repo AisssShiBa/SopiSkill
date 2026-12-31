@@ -13,14 +13,16 @@ export async function runIdempotentOperation<T>(params: {
     scope: string;
     key: string;
     payload: unknown;
+    db?: Pick<typeof prisma, "idempotencyKey">;
     ttlMs?: number;
     replayStatusCode?: number;
     execute: () => Promise<{ statusCode: number; body: T }>;
 }): Promise<{ statusCode: number; body: T; replayed: boolean }> {
+    const db = params.db ?? prisma;
     const requestHash = hashIdempotencyPayload(params.payload);
     const now = new Date();
 
-    const existing = await prisma.idempotencyKey.findUnique({
+    const existing = await db.idempotencyKey.findUnique({
         where: {
             userId_scope_key: {
                 userId: params.userId,
@@ -52,7 +54,7 @@ export async function runIdempotentOperation<T>(params: {
 
     const serializedBody = JSON.parse(JSON.stringify(result.body ?? null));
 
-    await prisma.idempotencyKey.upsert({
+    await db.idempotencyKey.upsert({
         where: {
             userId_scope_key: {
                 userId: params.userId,

@@ -26,6 +26,7 @@ import { ApiError, request } from '../../shared/api/client'
 import {
   cacheLessonQuestions,
   getCachedLessonQuestions,
+  getOfflineDriver,
   isLikelyNetworkError,
 } from '../../shared/offline/offlineDb'
 import { buildSkillDisplayList, findLessonForSkill } from './adaptiveDisplay'
@@ -83,16 +84,17 @@ export async function loadCourseSkillGraph(courseId: string): Promise<CourseSkil
 }
 
 export async function loadLessonQuestions(lessonId: string): Promise<QuestionPublicDTO[]> {
+  const driver = getOfflineDriver()
   try {
     const { data } = await request(
       `/lessons/${encodeURIComponent(lessonId)}/questions`,
       questionListResponseSchema,
       { auth: true },
     )
-    await cacheLessonQuestions(lessonId, data)
+    if (driver === getOfflineDriver()) await cacheLessonQuestions(lessonId, data)
     return data
   } catch (error) {
-    if (isLikelyNetworkError(error)) {
+    if (driver === getOfflineDriver() && isLikelyNetworkError(error)) {
       const cached = await getCachedLessonQuestions<QuestionPublicDTO[]>(lessonId)
       if (cached) {
         return cached.data
@@ -219,27 +221,10 @@ export async function loadKnowledgeMapOverview(): Promise<KnowledgeMapOverview> 
       lessons,
     })
 
-    const skillNodes = knowledgeMap.skills.map(skill => ({
-      skillId: skill.skillId,
-      skillKey: skill.skillKey,
-      name: skill.name,
-      status: skill.masteryStatus,
-      prerequisites: [],
-    }))
-    const resumeLesson = course.resumeLessonId
-      ? lessons.find(lesson => lesson.id === course.resumeLessonId) ?? null
-      : null
-
     for (const skill of knowledgeMap.skills) {
-      if (skill.openMistakes.length === 0) continue
-      const matchedNode = skillNodes.find(node => node.skillId === skill.skillId) ?? null
-      const targetLesson =
-        findLessonForSkill(matchedNode, skillNodes, lessons) ??
-        resumeLesson ??
-        lessons[0] ??
-        null
-
       for (const mistake of skill.openMistakes) {
+        const link = skill.quizQuestions.find(q => q.questionVersionId === mistake.questionVersionId)
+        const targetLesson = lessons.find(item => item.id === link?.lessonId)
         openMistakes.push({
           courseId: course.id,
           courseTitle: course.title,

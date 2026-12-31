@@ -55,6 +55,12 @@ export async function getLessonDetailByOwner(
             position: true,
             content: true,
             blocks: true,
+            citations: {
+                where: { verified: true, source: { OR: [{ ownerId }, { isPublic: true }] } },
+                select: { sourceId: true, quote: true, pageNumber: true, source: { select: { title: true } },
+                    chunk: { select: { sourceId: true, content: true } } },
+                orderBy: { id: "asc" },
+            },
         },
     });
 
@@ -66,12 +72,20 @@ export async function getLessonDetailByOwner(
         );
     }
 
+    const blocks = lesson.blocks as LessonDetailDTO["blocks"];
+    if (blocks) {
+        delete blocks.citations;
+        const citations = lesson.citations
+            .filter(c => c.sourceId === c.chunk.sourceId && c.chunk.content.includes(c.quote))
+            .map(c => ({ sourceTitle: c.source.title, quote: c.quote, pageNumber: c.pageNumber, verified: true }));
+        if (citations.length) blocks.citations = citations;
+    }
     return {
         id: lesson.id,
         courseId: lesson.courseId,
         title: lesson.title,
         position: lesson.position,
         content: lesson.content,
-        ...(lesson.blocks ? { blocks: lesson.blocks as LessonDetailDTO["blocks"] } : {}),
+        ...(blocks ? { blocks } : {}),
     };
 }

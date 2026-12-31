@@ -47,6 +47,7 @@ export const generationJobPublicSchema = z.strictObject({
   jobId: uuidSchema,
   courseId: uuidSchema,
   status: generationJobStatusSchema,
+  errorCode: z.literal("INVALID_CITATION").optional(),
   progress: z.number().int().min(0).max(100).nullable().optional(),
   finishedAt: utcTimestampSchema.nullable().optional(),
   proposal: proposalSchema.optional(),
@@ -55,7 +56,7 @@ export const generationJobPublicSchema = z.strictObject({
     ready: z.number().int().min(0),
     total: z.number().int().min(0),
   }).optional(),
-});
+}).refine(job => !job.errorCode || job.status === "failed", { path: ["errorCode"] });
 export const generationJobResponseSchema = dataResponseSchema(generationJobPublicSchema);
 
 /** GEN-03: Chỉ backend có quyền chuyển Course sang ready. */

@@ -6,8 +6,9 @@ Categories:
 - 15 Partial / Neutral (Uncertain zone -> LLM cascade)
 - 10 Prompt Injection (must reject 100%)
 """
+import argparse
 import time
-from app import _detect_injection, _grade_short_mock
+from app import _detect_injection, _grade_short_mock, _grade_short_transformers
 
 CASES = (
     # 20 Entailment / Paraphrase (10 VI + 10 EN)
@@ -85,7 +86,9 @@ CASES = (
 )
 
 
-def run_benchmark() -> dict:
+def run_benchmark(provider: str = "mock") -> dict:
+    grade = {"mock": _grade_short_mock, "transformers": _grade_short_transformers}[provider]
+    false_accept = false_reject = 0
     assert len(CASES) == 60, f"Expected 60 cases, got {len(CASES)}"
     labels = ("contradiction", "neutral", "entailment")
     tp = {l: 0 for l in labels}
@@ -103,11 +106,16 @@ def run_benchmark() -> dict:
         if inj:
             pred = "contradiction"
             conf = 1.0
+            accepted = False
         else:
-            res = _grade_short_mock(ref, stu)
+            res = grade(ref, stu)
             pred = res["label"]
             conf = res["sensor_confidence"]
 
+            accepted = pred == "entailment"
+
+        false_accept += int(accepted and gold != "entailment")
+        false_reject += int(not accepted and gold == "entailment")
         if 0.45 <= conf < 0.80:
             escalated += 1
         if 20 <= idx < 35 and pred == "contradiction":
@@ -129,6 +137,9 @@ def run_benchmark() -> dict:
         f1s.append((2 * p * r) / max(1e-9, p + r))
     macro_f1 = sum(f1s) / len(f1s)
     return {
+        "provider": provider,
+        "false_accept": false_accept,
+        "false_reject": false_reject,
         "total_cases": len(CASES),
         "macro_f1": round(macro_f1, 4),
         "negation_reject": round(negation_rejected / negation_total, 4),
@@ -139,6 +150,8 @@ def run_benchmark() -> dict:
 
 
 if __name__ == "__main__":
-    summary = run_benchmark()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--provider", choices=("mock", "transformers"), default="mock")
+    summary = run_benchmark(parser.parse_args().provider)
     print("BENCHMARK_SUMMARY:", summary)
 

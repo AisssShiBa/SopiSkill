@@ -4,7 +4,8 @@ import Icon from '../../handoff/Icon'
 import { ApiError } from '../../shared/api/client'
 import { Progress } from '../../shared/ui/primitives'
 import { CourseData } from '../courses/CourseData'
-import { findLessonForSkill, MASTERY_DISPLAY, POLICY_ACTION_LABELS } from './adaptiveDisplay'
+import { prerequisitesMet, transferSource } from './skillTransfer'
+import { MASTERY_DISPLAY, POLICY_ACTION_LABELS, reasonLabel } from './adaptiveDisplay'
 import {
   generateIdempotencyKey,
   loadDueReviews,
@@ -51,6 +52,7 @@ const RATING_LABELS: Record<ReviewSubmitResultDTO['rating'], string> = {
 type CardRunState = {
   draft: QuizAnswerDraft
   idempotencyKey: string
+  durationMs?: number
   startedAt: number
   submitting: boolean
   result: ReviewSubmitResultDTO | null
@@ -80,7 +82,7 @@ function DueReviewDeck({
   cards: readonly ReviewCardDTO[]
   skillCourseMap: Map<string, string>
   openTutor?: (context?: TutorContext) => void
-  onReviewed: () => void
+  onReviewed: (result: ReviewSubmitResultDTO) => void
 }) {
   const [defaultStartedAt] = useState(() => Date.now())
   const [states, setStates] = useState<Record<string, CardRunState>>({})
@@ -110,6 +112,7 @@ function DueReviewDeck({
         ...prev,
         [card.cardId]: {
           ...current,
+          durationMs: undefined,
           draft: updater(current.draft),
           idempotencyKey: current.result || current.errorMessage ? generateIdempotencyKey() : current.idempotencyKey,
           errorMessage: null,
@@ -122,7 +125,7 @@ function DueReviewDeck({
     const current = getState(card)
     if (current.submitting || current.result) return
 
-    const durationMs = Math.max(0, Math.min(3_600_000, Math.round(Date.now() - current.startedAt)))
+    const durationMs = current.durationMs ?? Math.max(0, Math.min(3_600_000, Math.round(Date.now() - current.startedAt)))
     const validated = buildReviewSubmitPayload(card.question, current.draft, {
       durationMs,
       hintMode: 'two_try',
@@ -146,12 +149,13 @@ function DueReviewDeck({
         ...prev,
         [card.cardId]: { ...current, submitting: false, result, errorMessage: null },
       }))
-      onReviewed()
+      onReviewed(result)
     } catch (error) {
       setStates(prev => ({
         ...prev,
         [card.cardId]: {
           ...current,
+          durationMs,
           submitting: false,
           errorMessage: error instanceof ApiError ? `${error.code}: ${error.message}` : 'Không thể nộp lượt ôn tập. Vui lòng thử lại.',
         },
@@ -161,11 +165,6 @@ function DueReviewDeck({
 
   return (
     <section className="preview-stack" aria-label="Thẻ ôn tập Active Recall đến hạn">
-      <div className="preview-row">
-        <h2>Thẻ ôn tập đến hạn ({cards.length})</h2>
-        <span className="caption muted">Ôn tập chủ động</span>
-      </div>
-
       {cards.map((card, index) => {
         const state = getState(card)
         const question = card.question
@@ -181,9 +180,6 @@ function DueReviewDeck({
                 <span className="pill">{CARD_STATE_LABELS[card.state]}</span>
                 <span className="pill">{QUESTION_TYPE_LABELS[question.type]}</span>
               </div>
-              <span className="caption muted">
-                S: {card.stability.toFixed(1)}d · D: {card.difficulty.toFixed(1)}
-              </span>
             </div>
 
             <h3>{question.prompt}</h3>
@@ -191,19 +187,28 @@ function DueReviewDeck({
             {question.type === 'single_choice' && (
               <fieldset className="preview-options" disabled={state.submitting || hasResult}>
                 <legend className="sr-only">Chọn đáp án cho thẻ {index + 1}</legend>
-                {question.options.map(option => {
+                {question.options.map((option, optIdx) => {
                   const selected = state.draft.selectedOptionId === option.id
+                  const letter = String.fromCharCode(65 + optIdx)
+                  const gradedClass =
+                    selected && state.result
+                      ? state.result.correct
+                        ? ' is-correct'
+                        : ' is-wrong'
+                      : ''
                   return (
                     <label
                       key={option.id}
-                      className={'card preview-option' + (selected ? ' is-selected' : '')}
+                      className={'quiz-option' + (selected ? ' selected' : '') + gradedClass}
                     >
                       <input
+                        className="sr-only"
                         type="radio"
                         name={`review-card-${card.cardId}`}
                         checked={selected}
                         onChange={() => updateDraft(card, draft => ({ ...draft, selectedOptionId: option.id }))}
                       />
+                      <span className="option-letter" aria-hidden="true">{letter}</span>
                       <span>{option.text}</span>
                     </label>
                   )
@@ -308,6 +313,10 @@ function DueReviewDeck({
               )}
             </div>
 
+            <details className="caption muted">
+              <summary>Thông tin lịch ôn</summary>
+              Độ ổn định {card.stability.toFixed(1)} ngày · Độ khó {card.difficulty.toFixed(1)}/10
+            </details>
             {state.errorMessage && (
               <p className="card card-wrong" role="alert">{state.errorMessage}</p>
             )}
@@ -327,7 +336,7 @@ function DueReviewDeck({
                   </div>
                 </div>
                 <p className="caption muted">
-                  Lịch ôn tiếp theo: sau {state.result.scheduledDays} ngày ({formatDateTime(state.result.nextDueAt)})
+                  Lịch ôn tiếp theo: {formatDateTime(state.result.nextDueAt)}
                   {' · '}S = {state.result.stability.toFixed(1)}d · D = {state.result.difficulty.toFixed(1)}
                 </p>
               </div>
@@ -373,7 +382,7 @@ function SkillReviewFallback() {
                   : 'Chưa có kỹ năng nào cần ôn tập'}
               </h2>
               <p className="muted">
-                Tất cả kỹ năng hiện có đều ổn định. Bạn có thể xem Bản đồ tri thức (OLM) hoặc tạo khóa học mới.
+                Tất cả kỹ năng hiện có đều ổn định. Bạn có thể xem Bản đồ tri thức hoặc tạo khóa học mới.
               </p>
               <div className="preview-chips">
                 <a className="btn btn-light" href="/">Về danh sách khóa học</a>
@@ -391,7 +400,21 @@ function SkillReviewFallback() {
               <div className="card"><strong>{insufficientCount}</strong><span className="muted">Chưa đủ dữ liệu</span></div>
             </div>
 
-            <div className="preview-chips" role="tablist" aria-label="Lọc trạng thái kỹ năng">
+            <div
+              className="preview-chips"
+              role="tablist"
+              aria-label="Lọc trạng thái kỹ năng"
+              onKeyDown={event => {
+                const idx = FILTER_OPTIONS.findIndex(option => option.value === filter)
+                if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                  event.preventDefault()
+                  const delta = event.key === 'ArrowRight' ? 1 : -1
+                  const nextIdx = (idx + delta + FILTER_OPTIONS.length) % FILTER_OPTIONS.length
+                  setFilter(FILTER_OPTIONS[nextIdx].value)
+                  event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIdx]?.focus()
+                }
+              }}
+            >
               {FILTER_OPTIONS.map(option => {
                 const count = option.value === 'all'
                   ? overview.items.length
@@ -424,8 +447,8 @@ function SkillReviewFallback() {
                   <li key={`${item.courseId}:${item.skillId}`} className={'card preview-stack' + (item.recommendedAction ? ' preview-selected' : '')}>
                     <div className="preview-row">
                       <div className="preview-stack">
-                        <span className="caption muted"><a href={`/course/${item.courseId}`}>{item.courseTitle}</a></span>
-                        <h2>{item.skillKey} · {item.skillName}</h2>
+                        <span className="caption muted"><a className="link" href={`/course/${item.courseId}`}>{item.courseTitle}</a></span>
+                        <h3>{item.skillKey} · {item.skillName}</h3>
                       </div>
                       <span className={mastery.badgeClass}>{mastery.label}</span>
                     </div>
@@ -433,7 +456,7 @@ function SkillReviewFallback() {
                       <div className="preview-takeaway">
                         <strong>{POLICY_ACTION_LABELS[item.recommendedAction.action]}</strong>
                         {' · '}
-                        <span className="pill">{item.recommendedAction.reasonCode}</span>
+                        <span className="pill" title={item.recommendedAction.reasonCode}>{reasonLabel(item.recommendedAction.reasonCode)}</span>
                         <p>{item.recommendedAction.message}</p>
                       </div>
                     )}
@@ -458,7 +481,7 @@ function KnowledgeMapView({ overview }: { overview: KnowledgeMapOverview }) {
   if (overview.courses.length === 0) {
     return (
       <section className="card preview-stack">
-        <h2>Bản đồ tri thức (OLM) chưa có dữ liệu</h2>
+        <h2>Bản đồ tri thức chưa có dữ liệu</h2>
         <p className="muted">Hãy hoàn thành một vài câu hỏi trong khóa học để hệ thống tính xác suất thành thạo p̂ và độ nhớ R(t).</p>
         <div><a className="btn btn-light" href="/">Về danh sách khóa học</a></div>
       </section>
@@ -466,16 +489,9 @@ function KnowledgeMapView({ overview }: { overview: KnowledgeMapOverview }) {
   }
 
   return (
-    <section className="preview-stack" aria-label="Bản đồ tri thức Open Learner Model">
-      {overview.courses.map(({ courseId, courseTitle, knowledgeMap, lessons }) => {
-        const skillNodes = knowledgeMap.skills.map(skill => ({
-          skillId: skill.skillId,
-          skillKey: skill.skillKey,
-          name: skill.name,
-          status: skill.masteryStatus,
-          prerequisites: [],
-        }))
-
+    <section className="preview-stack knowledge-map" aria-label="Bản đồ tri thức Open Learner Model">
+      {overview.courses.map(course => {
+        const { courseId, courseTitle, knowledgeMap, lessons } = course
         return (
           <section key={courseId} className="card preview-stack">
             <div className="preview-row">
@@ -491,8 +507,10 @@ function KnowledgeMapView({ overview }: { overview: KnowledgeMapOverview }) {
                 const mastery = MASTERY_DISPLAY[skill.masteryStatus]
                 const pHatPct = Math.round(skill.pHat * 100)
                 const retrievabilityPct = Math.round(skill.retrievability * 100)
-                const matchedNode = skillNodes.find(node => node.skillId === skill.skillId) ?? null
-                const targetLesson = findLessonForSkill(matchedNode, skillNodes, lessons) ?? lessons[0] ?? null
+                const source = transferSource(skill, course, overview.courses)
+                const available = prerequisitesMet(skill, knowledgeMap.skills)
+                const targetLesson = available && lessons.find(lesson =>
+                  skill.quizQuestions.some(q => q.lessonId === lesson.id))
 
                 return (
                   <li key={skill.skillId} className="card preview-stack">
@@ -506,7 +524,17 @@ function KnowledgeMapView({ overview }: { overview: KnowledgeMapOverview }) {
                       </div>
                     </div>
 
-                    <div className="olm-meters">
+                    {source && targetLesson && (
+                      <div className="quiz-hint-card preview-stack">
+                        <strong>Bạn đã học “{source.name}” trong khóa {source.courseTitle}</strong>
+                        <p>Thử tối đa 3 câu của bài này để kiểm tra lại. Điểm được tính riêng cho khóa hiện tại.</p>
+                        <a className="btn btn-primary btn-sm" href={`/lesson/${targetLesson.id}?check=${skill.skillId}`}>
+                          Kiểm tra kiến thức đã học
+                        </a>
+                      </div>
+                    )}
+                    {!available && <p className="caption muted">Hãy hoàn thành các kỹ năng tiên quyết trước.</p>}
+                    {knowledgeMap.modelType === 'bayesian_fsrs6' && <div className="olm-meters">
                       <div className="preview-stack">
                         <div className="preview-row">
                           <span className="caption">Xác suất thành thạo (p̂)</span>
@@ -522,7 +550,7 @@ function KnowledgeMapView({ overview }: { overview: KnowledgeMapOverview }) {
                         </div>
                         <Progress value={retrievabilityPct} label={`Độ nhớ R(t) ${skill.name}`} />
                       </div>
-                    </div>
+                    </div>}
 
                     <div className="preview-row">
                       <span className="caption muted">
@@ -624,11 +652,14 @@ function MistakesBookView({
 export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext) => void }) {
   const [tab, setTab] = useState<ReviewTab>('due')
   const [revision, setRevision] = useState(0)
+  const [lastReview, setLastReview] = useState<ReviewSubmitResultDTO | null>(null)
+  const [pageNumber, setPageNumber] = useState(1)
   const [dueState, setDueState] = useState<{
     loaded: boolean
+    total: number
     cards: ReviewCardDTO[]
     error: string | null
-  }>({ loaded: false, cards: [], error: null })
+  }>({ loaded: false, cards: [], total: 0, error: null })
   const [olmState, setOlmState] = useState<{
     loaded: boolean
     overview: KnowledgeMapOverview
@@ -641,18 +672,16 @@ export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext)
 
   useEffect(() => {
     let cancelled = false
-    loadDueReviews(1, 20)
+    loadDueReviews(pageNumber, 20)
       .then(page => {
-        if (!cancelled) setDueState({ loaded: true, cards: page.data, error: null })
+        if (!cancelled) setDueState({ loaded: true, cards: page.data, total: page.meta.total, error: null })
       })
       .catch(error => {
         if (!cancelled) {
           setDueState({
             loaded: true,
-            cards: [],
-            error: error instanceof ApiError && error.status === 404
-              ? null
-              : (error instanceof ApiError ? error.message : 'Chưa tải được danh sách thẻ đến hạn.'),
+            cards: [], total: 0,
+            error: error instanceof ApiError ? error.message : 'Chưa tải được danh sách thẻ đến hạn.',
           })
         }
       })
@@ -672,7 +701,7 @@ export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext)
       })
 
     return () => { cancelled = true }
-  }, [revision])
+  }, [revision, pageNumber])
 
   const skillCourseMap = new Map<string, string>()
   for (const course of olmState.overview.courses) {
@@ -682,16 +711,33 @@ export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext)
   }
 
   return (
-    <section className="preview-stack">
+    <section className="preview-stack review-page">
       <header className="preview-row">
         <div>
-          <p className="eyebrow">Ôn tập thích ứng · FSRS-6 &amp; OLM</p>
-          <h1>Ôn tập chủ động</h1>
+          <p className="eyebrow">Active Recall · FSRS-6</p>
+          <h1 className="page-title">Ôn tập chủ động</h1>
         </div>
-        <a className="btn btn-secondary" href="/">Trang chủ</a>
+        <a className="btn btn-secondary btn-sm" href="/">
+          <Icon name="arrowLeft" size={16} /> Trang chủ
+        </a>
       </header>
 
-      <div className="preview-chips" role="tablist" aria-label="Chế độ ôn tập">
+      <div
+        className="preview-chips"
+        role="tablist"
+        aria-label="Chế độ ôn tập"
+        onKeyDown={event => {
+          const order: ReviewTab[] = ['due', 'olm', 'mistakes']
+          const idx = order.indexOf(tab)
+          if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault()
+            const delta = event.key === 'ArrowRight' ? 1 : -1
+            const nextIdx = (idx + delta + order.length) % order.length
+            setTab(order[nextIdx])
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIdx]?.focus()
+          }
+        }}
+      >
         <button
           type="button"
           role="tab"
@@ -699,7 +745,7 @@ export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext)
           className={'btn btn-sm ' + (tab === 'due' ? 'btn-light' : 'btn-secondary')}
           onClick={() => setTab('due')}
         >
-          Ôn tập đến hạn ({dueState.cards.length})
+          Đến hạn ({dueState.total})
         </button>
         <button
           type="button"
@@ -708,7 +754,7 @@ export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext)
           className={'btn btn-sm ' + (tab === 'olm' ? 'btn-light' : 'btn-secondary')}
           onClick={() => setTab('olm')}
         >
-          Bản đồ tri thức (OLM)
+          Bản đồ tri thức
         </button>
         <button
           type="button"
@@ -723,17 +769,43 @@ export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext)
 
       {tab === 'due' && (
         <div className="preview-stack">
+          {lastReview && <div role="status" className="card preview-stack">
+            <strong>{lastReview.correct ? 'Chính xác!' : 'Cần ôn thêm'}</strong>
+            {lastReview.mistakeResolved && <span>Đã khắc phục lỗi sai</span>}
+            <span>Lần ôn tiếp theo: {formatDateTime(lastReview.nextDueAt)}</span>
+          </div>}
+          {dueState.total > 20 && <div className="preview-row">
+            <button type="button" className="btn btn-secondary" disabled={pageNumber === 1} onClick={() => setPageNumber(pageNumber - 1)}>Trang trước</button>
+            <span>Trang {pageNumber} / {Math.ceil(dueState.total / 20)}</span>
+            <button type="button" className="btn btn-secondary" disabled={pageNumber * 20 >= dueState.total} onClick={() => setPageNumber(pageNumber + 1)}>Trang sau</button>
+          </div>}
           {!dueState.loaded && <p className="muted" role="status">Đang tải thẻ ôn tập FSRS-6…</p>}
-          {dueState.error && <p className="card card-wrong" role="alert">{dueState.error}</p>}
+          {dueState.error && (
+            <div className="card card-wrong preview-stack" role="alert">
+              <p>{dueState.error}</p>
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setDueState({ loaded: false, cards: [], total: 0, error: null })
+                    setRevision(value => value + 1)
+                  }}
+                >
+                  Thử lại
+                </button>
+              </div>
+            </div>
+          )}
           {dueState.loaded && dueState.cards.length > 0 ? (
             <DueReviewDeck
               cards={dueState.cards}
               skillCourseMap={skillCourseMap}
               openTutor={openTutor}
-              onReviewed={() => setRevision(value => value + 1)}
+              onReviewed={result => { setLastReview(result); setPageNumber(1); setRevision(value => value + 1) }}
             />
           ) : (
-            dueState.loaded && <SkillReviewFallback />
+            dueState.loaded && !dueState.error && <><p role="status">Bạn đã ôn hết thẻ đến hạn.</p><SkillReviewFallback /></>
           )}
         </div>
       )}
@@ -741,7 +813,23 @@ export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext)
       {tab === 'olm' && (
         olmState.loaded
           ? olmState.error
-            ? <p className="card card-wrong" role="alert">{olmState.error}</p>
+            ? (
+              <div className="card card-wrong preview-stack" role="alert">
+                <p>{olmState.error}</p>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setOlmState({ loaded: false, overview: { courses: [], openMistakes: [] }, error: null })
+                      setRevision(value => value + 1)
+                    }}
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              </div>
+            )
             : <KnowledgeMapView overview={olmState.overview} />
           : <p className="muted" role="status">Đang tải Bản đồ tri thức…</p>
       )}
@@ -749,7 +837,23 @@ export function ReviewPage({ openTutor }: { openTutor?: (context?: TutorContext)
       {tab === 'mistakes' && (
         olmState.loaded
           ? olmState.error
-            ? <p className="card card-wrong" role="alert">{olmState.error}</p>
+            ? (
+              <div className="card card-wrong preview-stack" role="alert">
+                <p>{olmState.error}</p>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setOlmState({ loaded: false, overview: { courses: [], openMistakes: [] }, error: null })
+                      setRevision(value => value + 1)
+                    }}
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              </div>
+            )
             : <MistakesBookView overview={olmState.overview} openTutor={openTutor} />
           : <p className="muted" role="status">Đang tải Sổ lỗi sai…</p>
       )}

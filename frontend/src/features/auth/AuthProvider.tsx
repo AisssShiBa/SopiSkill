@@ -1,3 +1,4 @@
+import { setOfflineOwner } from '../../shared/offline/offlineDb'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   csrfToken,
@@ -32,11 +33,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const currentUser = await getMe()
         if (!active) return
+        setOfflineOwner(currentUser.id)
         setUser(currentUser)
         setStatus('authenticated')
       } catch {
         clearAccessToken()
         if (!active) return
+        setOfflineOwner(null)
         setUser(null)
         setStatus('anonymous')
       }
@@ -52,7 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiLogin(credentials)
       clearLegacyPreviewProfile()
       clearLegacySessionPreview()
-      setUser(await getMe())
+      const currentUser = await getMe()
+      setOfflineOwner(currentUser.id)
+      setUser(currentUser)
       setStatus('authenticated')
     },
     async register(credentials) {
@@ -60,16 +65,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiLogin(credentials)
       clearLegacyPreviewProfile()
       clearLegacySessionPreview()
-      setUser(await getMe())
+      const currentUser = await getMe()
+      setOfflineOwner(currentUser.id)
+      requestedPath.current = '/onboarding'
+      setUser(currentUser)
       setStatus('authenticated')
     },
     async logout() {
+      const sessionCsrf = csrfToken()
       try {
         await apiLogout()
+      } catch {
+        // Prevent automatic refresh after offline logout. A newer login may have replaced the cookie.
+        if (sessionCsrf && csrfToken() === sessionCsrf) {
+          document.cookie = 'csrf_token=; Max-Age=0; Path=/; SameSite=Lax'
+        }
       } finally {
         clearLegacyPreviewProfile()
         clearLegacySessionPreview()
         clearAccessToken()
+        setOfflineOwner(null)
         setUser(null)
         setStatus('anonymous')
         requestedPath.current = '/'

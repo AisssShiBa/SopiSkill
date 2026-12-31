@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { CourseSummaryDTO, UserPublicDTO } from '@sopiskill/shared'
+import Icon from '../handoff/Icon'
 import demo from '../handoff/demo.json'
 import { listCourses } from '../features/courses/api'
 import { generateIdempotencyKey } from '../features/learning/api'
@@ -134,8 +135,17 @@ function TutorVisualItem({ visual }: { visual: TutorVisualDTO }) {
   return <DiagramVisualSvg visual={visual} />
 }
 
-function Tutor({ global, context }: { global: boolean; context?: TutorContext }) {
+function Tutor({
+  global,
+  context,
+  onNavigate,
+}: {
+  global: boolean
+  context?: TutorContext
+  onNavigate: () => void
+}) {
   const needCoursePicker = global || !context?.courseId
+  const [coursesRetry, setCoursesRetry] = useState(0)
   const [coursesState, setCoursesState] = useState<CoursesState>({
     loaded: !needCoursePicker,
     items: [],
@@ -185,7 +195,7 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
     return () => {
       cancelled = true
     }
-  }, [needCoursePicker, context?.courseId])
+  }, [needCoursePicker, context?.courseId, coursesRetry])
 
   const activeCourseId = selectedCourseId || context?.courseId || ''
   const activeLessonId =
@@ -376,7 +386,21 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
         coursesLoading ? (
           <p className="muted" role="status">Đang tải danh sách khóa học…</p>
         ) : coursesState.error ? (
-          <p className="card card-wrong" role="alert">{coursesState.error}</p>
+          <div className="card card-wrong preview-stack" role="alert">
+            <p>{coursesState.error}</p>
+            <div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setCoursesState({ loaded: false, items: [], error: null })
+                  setCoursesRetry(value => value + 1)
+                }}
+              >
+                Thử lại
+              </button>
+            </div>
+          </div>
         ) : coursesState.items.length > 0 ? (
           <label className="field">
             Khóa học
@@ -398,7 +422,7 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
           <div className="card preview-stack">
             <p className="muted">Bạn chưa có khóa học nào để bắt đầu hỏi Sopi.</p>
             <div>
-              <a className="btn btn-light btn-sm" href="/new">Tạo khóa học mới</a>
+              <a className="btn btn-light btn-sm" href="/new" onClick={onNavigate}>Tạo khóa học mới</a>
             </div>
           </div>
         )
@@ -406,9 +430,12 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
 
       {activeCourseId && (
         <>
-          <p className="muted">
-            Hỏi Sopi về phần đang học. Sopi gợi mở từng bước thay vì đưa thẳng đáp án.
-          </p>
+          <div className="tutor-intro">
+            <span className="tutor-avatar" aria-hidden="true">S</span>
+            <p className="caption muted">
+              Hỏi Sopi về phần đang học. Sopi gợi mở từng bước thay vì đưa thẳng đáp án.
+            </p>
+          </div>
 
           {sessionLoading && (
             <p className="muted" role="status">Đang mở phiên hội thoại với Sopi…</p>
@@ -430,56 +457,73 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
           )}
 
           {!sessionLoading && !sessionError && activeSession && (
-            <div className="preview-stack" aria-live="polite">
+            <div className="tutor-thread" aria-live="polite">
               {activeMessages.length === 0 && !streamingDraft ? (
-                <p className="caption muted">
-                  Chưa có tin nhắn nào trong phiên này. Hãy đặt câu hỏi bên dưới để Sopi gợi mở.
-                </p>
+                <div className="tutor-empty">
+                  <span className="tutor-avatar" aria-hidden="true">S</span>
+                  <p className="caption muted">
+                    Chưa có tin nhắn nào trong phiên này. Chọn một gợi ý nhanh hoặc đặt câu hỏi bên dưới.
+                  </p>
+                </div>
               ) : (
                 <>
                   {activeMessages.map((item, index) => (
-                    <div
-                      key={`${item.createdAt}-${item.role}-${index}`}
-                      className={item.role === 'user' ? 'preview-bubble' : 'card preview-stack'}
-                    >
-                      {item.role === 'assistant' && item.kind === 'hint' && (
-                        <div><span className="pill">Gợi ý</span></div>
-                      )}
-                      <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
-                        {item.content.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
-                          part.startsWith('**') && part.endsWith('**') ? (
-                            <strong key={idx}><MathText text={part.slice(2, -2)} /></strong>
-                          ) : (
-                            <MathText key={idx} text={part} />
-                          ),
-                        )}
-                      </p>
-                      {item.visualsJson && item.visualsJson.length > 0 && (
-                        <div className="preview-stack">
-                          {item.visualsJson.map((visual, vIndex) => (
-                            <TutorVisualItem key={`${visual.title}-${vIndex}`} visual={visual} />
-                          ))}
+                    item.role === 'user' ? (
+                      <div key={`${item.createdAt}-${item.role}-${index}`} className="preview-bubble">
+                        <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
+                          <MathText text={item.content} />
+                        </p>
+                      </div>
+                    ) : (
+                      <div
+                        key={`${item.createdAt}-${item.role}-${index}`}
+                        className="tutor-msg-row"
+                      >
+                        <span className="tutor-avatar" aria-hidden="true">S</span>
+                        <div className="tutor-msg-assistant preview-stack">
+                          {item.kind === 'hint' && (
+                            <div><span className="pill">Gợi ý</span></div>
+                          )}
+                          <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                            {item.content.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+                              part.startsWith('**') && part.endsWith('**') ? (
+                                <strong key={idx}><MathText text={part.slice(2, -2)} /></strong>
+                              ) : (
+                                <MathText key={idx} text={part} />
+                              ),
+                            )}
+                          </p>
+                          {item.visualsJson && item.visualsJson.length > 0 && (
+                            <div className="preview-stack">
+                              {item.visualsJson.map((visual, vIndex) => (
+                                <TutorVisualItem key={`${visual.title}-${vIndex}`} visual={visual} />
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    )
                   ))}
                   {streamingDraft && (
                     <>
                       <div className="preview-bubble">
                         <p>{streamingDraft.userText}</p>
                       </div>
-                      <div className="card preview-stack" role="status">
-                        {streamingDraft.kind === 'hint' && <div><span className="pill">Gợi ý</span></div>}
-                        <p>
-                          <MathText text={streamingDraft.assistantText || 'Sopi đang suy nghĩ…'} />
-                        </p>
-                        {streamingDraft.visuals.length > 0 && (
-                          <div className="preview-stack">
-                            {streamingDraft.visuals.map((visual, vIndex) => (
-                              <TutorVisualItem key={`stream-v-${vIndex}`} visual={visual} />
-                            ))}
-                          </div>
-                        )}
+                      <div className="tutor-msg-row" role="status">
+                        <span className="tutor-avatar" aria-hidden="true">S</span>
+                        <div className="tutor-msg-assistant preview-stack">
+                          {streamingDraft.kind === 'hint' && <div><span className="pill">Gợi ý</span></div>}
+                          <p>
+                            <MathText text={streamingDraft.assistantText || 'Sopi đang suy nghĩ…'} />
+                          </p>
+                          {streamingDraft.visuals.length > 0 && (
+                            <div className="preview-stack">
+                              {streamingDraft.visuals.map((visual, vIndex) => (
+                                <TutorVisualItem key={`stream-v-${vIndex}`} visual={visual} />
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </>
                   )}
@@ -492,12 +536,12 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
             <p className="card card-wrong" role="alert">{sendError}</p>
           )}
 
-          <div className="preview-chips" aria-label="Gợi ý câu hỏi nhanh">
+          <div className="tutor-chips-row" aria-label="Gợi ý câu hỏi nhanh">
             {dynamicSuggestions.map(prompt => (
               <button
                 key={prompt}
                 type="button"
-                className="btn btn-secondary btn-sm"
+                className="tutor-chip"
                 disabled={!activeSession || sending}
                 onClick={() => applyQuickPrompt(prompt)}
               >
@@ -506,7 +550,7 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
             ))}
           </div>
 
-          <form className="preview-row" onSubmit={event => { void handleSubmit(event) }}>
+          <form className="tutor-composer" onSubmit={event => { void handleSubmit(event) }}>
             <input
               className="input"
               value={draft}
@@ -519,7 +563,7 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
             {sending ? (
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-sm"
                 onClick={() => { void handleStop() }}
               >
                 Dừng
@@ -527,7 +571,7 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
             ) : (
               <button
                 type="submit"
-                className="btn btn-light"
+                className="btn btn-light btn-sm"
                 disabled={!activeSession || !draft.trim()}
               >
                 Gửi
@@ -535,7 +579,7 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
             )}
           </form>
           <p className="caption muted">
-            <a href="/settings">Quản lý trí nhớ học tập của Sopi (Learner Memory)</a>
+            <a className="link" href="/settings" onClick={onNavigate}>Quản lý trí nhớ học tập của Sopi</a>
           </p>
         </>
       )}
@@ -544,6 +588,7 @@ function Tutor({ global, context }: { global: boolean; context?: TutorContext })
 }
 
 function NotificationInbox({ onNavigate }: { onNavigate: () => void }) {
+  const [retryTick, setRetryTick] = useState(0)
   const [state, setState] = useState<{
     loaded: boolean
     items: NotificationItemDTO[]
@@ -568,7 +613,7 @@ function NotificationInbox({ onNavigate }: { onNavigate: () => void }) {
         }
       })
     return () => { cancelled = true }
-  }, [])
+  }, [retryTick])
 
   const unreadCount = state.items.filter(item => !isNotificationRead(item)).length
 
@@ -595,41 +640,112 @@ function NotificationInbox({ onNavigate }: { onNavigate: () => void }) {
   }
 
   if (state.error) {
-    return <p className="card card-wrong" role="alert">{state.error}</p>
+    return (
+      <div className="card card-wrong preview-stack" role="alert">
+        <p>{state.error}</p>
+        <div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setState({ loaded: false, items: [], error: null })
+              setRetryTick(value => value + 1)
+            }}
+          >
+            Thử lại
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  function formatNotifTime(iso: string): string {
+    try {
+      return new Date(iso).toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    } catch {
+      return ''
+    }
   }
 
   return (
     <section className="preview-stack">
-      <button
-        type="button"
-        className="btn btn-secondary"
-        onClick={() => { void handleReadAll() }}
-        disabled={marking || unreadCount === 0}
-      >
-        {marking ? 'Đang cập nhật…' : unreadCount === 0 ? 'Đã đánh dấu tất cả' : 'Đánh dấu tất cả đã đọc'}
-      </button>
+      <div className="preview-row">
+        <span className="pill">
+          {unreadCount > 0 ? `${unreadCount} chưa đọc` : 'Đã đọc tất cả'}
+        </span>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => { void handleReadAll() }}
+          disabled={marking || unreadCount === 0}
+        >
+          <Icon name="check" size={15} />
+          {marking ? 'Đang cập nhật…' : 'Đánh dấu tất cả đã đọc'}
+        </button>
+      </div>
       {actionError && <p className="card card-wrong" role="alert">{actionError}</p>}
       {state.items.length === 0 ? (
-        <p className="card muted">Bạn chưa có thông báo nào.</p>
+        <div className="notif-empty">
+          <span className="notif-icon" aria-hidden="true"><Icon name="bell" size={22} /></span>
+          <strong>Chưa có thông báo nào</strong>
+          <p className="caption muted">
+            Nhắc lịch ôn tập, tiến độ khóa học và cột mốc mới sẽ xuất hiện tại đây.
+          </p>
+        </div>
       ) : (
-        state.items.map(item => {
-          const unread = !isNotificationRead(item)
-          const content = (
-            <>
-              <strong>{unread ? '• ' : ''}{item.title}</strong>
-              <p className="muted">{item.body}</p>
-            </>
-          )
-          return item.actionUrl ? (
-            <a className="card preview-stack" key={item.id} href={item.actionUrl} onClick={onNavigate}>
-              {content}
-            </a>
-          ) : (
-            <article className="card preview-stack" key={item.id}>
-              {content}
-            </article>
-          )
-        })
+        <ul className="notif-list">
+          {state.items.map(item => {
+            const unread = !isNotificationRead(item)
+            const timeLabel = formatNotifTime(item.createdAt)
+            const iconName = item.kind?.includes('review')
+              ? 'sparkle'
+              : item.kind?.includes('milestone')
+                ? 'trophy'
+                : 'bell'
+            const inner = (
+              <>
+                <span className={'notif-icon' + (unread ? ' is-unread' : '')} aria-hidden="true">
+                  <Icon name={iconName} size={18} />
+                </span>
+                <div className="notif-body">
+                  <div className="notif-title-row">
+                    <strong className="notif-title">{item.title}</strong>
+                    {unread && <span className="notif-dot" aria-label="Chưa đọc" />}
+                  </div>
+                  <p className="notif-copy">{item.body}</p>
+                  {timeLabel && <span className="caption muted">{timeLabel}</span>}
+                </div>
+                {item.actionUrl && (
+                  <span className="notif-arrow" aria-hidden="true">
+                    <Icon name="arrowRight" size={16} />
+                  </span>
+                )}
+              </>
+            )
+            return (
+              <li key={item.id}>
+                {item.actionUrl ? (
+                  <a
+                    className={'notif-item' + (unread ? ' is-unread' : '')}
+                    href={item.actionUrl}
+                    onClick={onNavigate}
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <article className={'notif-item' + (unread ? ' is-unread' : '')}>
+                    {inner}
+                  </article>
+                )}
+              </li>
+            )
+          })}
+        </ul>
       )}
     </section>
   )
@@ -656,21 +772,29 @@ export function Overlays({
               <h3>{term.term}</h3>
               <p>{term.definition}</p>
               <p className="caption muted">{term.example}</p>
-              <a href={'/lesson/' + demo.lesson.id}>{term.lessonTitle}</a>
+              <div>
+                <a className="link" href={'/lesson/' + demo.lesson.id} onClick={close}>
+                  {term.lessonTitle} →
+                </a>
+              </div>
             </li>
           ))}
         </ul>
       )}
       {(overlay === 'tutor' || overlay === 'globalTutor') && (
-        <Tutor global={overlay === 'globalTutor'} context={tutorContext} />
+        <Tutor global={overlay === 'globalTutor'} context={tutorContext} onNavigate={close} />
       )}
       {overlay === 'notifications' && <NotificationInbox onNavigate={close} />}
       {overlay === 'avatar' && (
-        <div className="preview-stack">
-          <div className="preview-chips">
+        <div className="avatar-picker preview-stack">
+          <div className="avatar-preview-wrap">
+            <span className="profile-avatar" aria-hidden="true">{avatar}</span>
+            <p className="caption muted">Chọn biểu tượng hiển thị trên hồ sơ và thanh bên</p>
+          </div>
+          <div className="avatar-grid" role="group" aria-label="Chọn biểu tượng đại diện">
             {['★', '☺', '✦', '✿', '♥'].map(symbol => (
               <button
-                className={'btn ' + (symbol === avatar ? 'btn-light' : 'btn-secondary')}
+                className={'avatar-choice' + (symbol === avatar ? ' is-selected' : '')}
                 type="button"
                 key={symbol}
                 aria-pressed={symbol === avatar}
@@ -681,7 +805,8 @@ export function Overlays({
             ))}
           </div>
           <button
-            className="btn btn-light"
+            type="button"
+            className="btn btn-light btn-block"
             onClick={() => {
               writePreviewAvatar(user.id, avatar)
               close()

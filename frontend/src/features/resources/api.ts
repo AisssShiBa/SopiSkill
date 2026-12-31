@@ -140,6 +140,16 @@ export async function uploadFileToPresignedUrl(
   file: Blob,
   headers?: Record<string, string>,
 ): Promise<void> {
+  const url = new URL(uploadUrl)
+  if (url.origin === globalThis.location?.origin && /^\/api\/v1\/sources\/[a-f0-9-]{36}\/content$/i.test(url.pathname)) {
+    await request(url.pathname.slice('/api/v1'.length), z.strictObject({ ok: z.literal(true) }), {
+      method: 'PUT',
+      auth: true,
+      headers: { 'Content-Type': 'application/octet-stream' },
+      rawBody: file,
+    })
+    return
+  }
   const response = await fetch(uploadUrl, {
     method: 'PUT',
     headers: {
@@ -169,19 +179,19 @@ export async function triggerSourceIngest(
   return data
 }
 
-export function saveSelectedSourceContext(context: SelectedSourceContext): void {
+export function saveSelectedSourceContext(userId: string, context: SelectedSourceContext): void {
   if (typeof sessionStorage === 'undefined') return
   try {
-    sessionStorage.setItem(SELECTED_SOURCE_STORAGE_KEY, JSON.stringify(context))
+    sessionStorage.setItem(SELECTED_SOURCE_STORAGE_KEY + '.' + userId, JSON.stringify(context))
   } catch {
     // Ignore quota errors.
   }
 }
 
-export function readSelectedSourceContext(): SelectedSourceContext | null {
+export function readSelectedSourceContext(userId: string): SelectedSourceContext | null {
   if (typeof sessionStorage === 'undefined') return null
   try {
-    const raw = sessionStorage.getItem(SELECTED_SOURCE_STORAGE_KEY)
+    const raw = sessionStorage.getItem(SELECTED_SOURCE_STORAGE_KEY + '.' + userId)
     if (!raw) return null
     const parsed = z.strictObject({
       sourceId: uuidSchema,
@@ -194,10 +204,10 @@ export function readSelectedSourceContext(): SelectedSourceContext | null {
   }
 }
 
-export function clearSelectedSourceContext(): void {
+export function clearSelectedSourceContext(userId: string): void {
   if (typeof sessionStorage === 'undefined') return
   try {
-    sessionStorage.removeItem(SELECTED_SOURCE_STORAGE_KEY)
+    sessionStorage.removeItem(SELECTED_SOURCE_STORAGE_KEY + '.' + userId)
   } catch {
     // Ignore storage errors.
   }

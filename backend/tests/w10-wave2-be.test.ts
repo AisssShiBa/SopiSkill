@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 import { updateBayesianMastery } from "../src/algorithms/bayesian-mastery.js";
-import { computeRetrievability, scheduleFsrs6Review } from "../src/algorithms/fsrs6-scheduler.js";
+import { deriveFsrsRating, computeRetrievability, scheduleFsrs6Review } from "../src/algorithms/fsrs6-scheduler.js";
 
 describe("W10-WAVE2-BE: Bayesian Mastery, FSRS-6, Knowledge Map & Active Recall", () => {
     const createdUserIds: string[] = [];
@@ -81,6 +81,30 @@ describe("W10-WAVE2-BE: Bayesian Mastery, FSRS-6, Knowledge Map & Active Recall"
         expect(again.lapses).toBe(1);
         expect(again.scheduledDays).toBe(0);
     });
+
+    it("handles first exposure and fractional or long review intervals", () => {
+        const card = { stability: 2, difficulty: 5, reps: 2, lapses: 0 };
+        const now = new Date(0);
+        const initial = scheduleFsrs6Review({ ...card, reps: 0 }, "again", now, 0);
+        expect(initial.nextDueAt.getTime()).toBe(4 * 3600_000);
+        const short = scheduleFsrs6Review(card, "good", now, 10 / 1440);
+        const later = scheduleFsrs6Review(card, "good", now, 30);
+        expect(short.retrievability).toBeGreaterThan(later.retrievability);
+        expect(short.nextDueAt.getTime()).toBeLessThan(later.nextDueAt.getTime());
+        expect(computeRetrievability(2, 2)).toBeCloseTo(0.9);
+        expect(computeRetrievability(-1, 2)).toBe(1);
+    });
+
+    it.each([[0, 8], [1000, 118], [6000, 258], [10000, 118], [30000, 64]])(
+        "lịch tham chiếu cho %i ms (0 = sai) hẹn sau %i giờ",
+        (ms, hours) => {
+            const result = scheduleFsrs6Review(
+                { stability: 2, difficulty: 5, reps: 2, lapses: 0 },
+                deriveFsrsRating(ms !== 0, ms), new Date(0), 1,
+            );
+            expect(result.nextDueAt.getTime()).toBe(hours * 3_600_000);
+        },
+    );
 
     it("GET /me/knowledge-map, GET /reviews/due và POST /reviews/:cardId/submit (idempotent & resolve mistake)", async () => {
         const userA = await registerAndLogin("w10-a");
@@ -182,6 +206,48 @@ describe("W10-WAVE2-BE: Bayesian Mastery, FSRS-6, Knowledge Map & Active Recall"
             .send({ answer: { selectedOptionId: "b" }, durationMs: 4000 });
         expect(subReplay.status).toBe(200);
         expect(subReplay.body).toEqual(sub1.body);
+        const mapAfter = await request(app)
+            .get(`/api/v1/me/knowledge-map?courseId=${course.id}`)
+            .set("Authorization", `Bearer ${userA.token}`);
+        expect(mapAfter.body.data.skills[0]).toMatchObject({
+            nextDueAt: parsedSub.nextDueAt, openMistakes: [],
+        });
+
+        // Thẻ cấp kỹ năng chưa có câu hỏi không chiếm chỗ trong trang.
+        const now = new Date();
+        const versions = Array.from({ length: 21 }, (_, i) => ({
+            id: randomUUID(), questionId: question.id, versionNumber: i + 2,
+            prompt: "2 + 2 = ?", options: [{ id: "a", text: "3" }, { id: "b", text: "4" }],
+            answerKey: "b",
+        }));
+        await prisma.questionVersion.createMany({ data: versions });
+        await prisma.reviewCard.createMany({ data: [null, ...versions.map(v => v.id)].map(questionVersionId => ({
+            userId: userA.userId, skillId: skill.id, dueAt: now, questionVersionId,
+        })) });
+        const load = (page: number) => request(app).get(`/api/v1/reviews/due?page=${page}&limit=20`)
+            .set("Authorization", `Bearer ${userA.token}`);
+        const first = reviewDueResponseSchema.parse((await load(1)).body);
+        const second = reviewDueResponseSchema.parse((await load(2)).body);
+        expect(first.meta).toEqual({ total: 21, totalPages: 2, page: 1, limit: 20 });
+        expect(second.data).toHaveLength(1);
+        expect(new Set([...first.data, ...second.data].map(c => c.cardId)).size).toBe(21);
+        expect((await load(0)).status).toBe(400);
+        expect((await load(3)).body.data).toEqual([]);
     });
 });
 
+
+// Reference values from Fsrs6Scheduler.java, fsrs-6-dsr-v1.
+it.each([
+    [0, 0, [4, 28, 76, 192]],
+    [2, 10 / 1440, [11, 48, 65, 108]],
+    [2, 1, [8, 64, 118, 258]],
+    [2, 30, [24, 254, 938, 2709]],
+] as const)("matches all four Java ratings at reps=%d elapsedDays=%f", (reps, days, expected) => {
+    const now = new Date("2026-01-01T23:50:00.000Z");
+    const actual = (["again", "hard", "good", "easy"] as const).map(rating => {
+        const result = scheduleFsrs6Review({ stability: 2, difficulty: 5, reps, lapses: 0 }, rating, now, days);
+        return (result.nextDueAt.getTime() - now.getTime()) / 3_600_000;
+    });
+    expect(actual).toEqual(expected);
+});

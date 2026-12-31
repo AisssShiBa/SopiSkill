@@ -28,7 +28,7 @@ import { waitForPendingGenerationJobs } from "../src/services/generation.service
 import { cleanupTestFixtures, createTestUser } from "./fixtures/auth.fixture.js";
 
 type ProtectedRoute = {
-    method: "get" | "post";
+    method: "get" | "post" | "patch" | "put" | "delete";
     path: string;
     malformedPath?: string;
 };
@@ -43,6 +43,19 @@ const publicRoutes = [
 ] as const;
 
 const protectedRoutes: ProtectedRoute[] = [
+    { method: "patch", path: "/api/v1/auth/me" },
+    { method: "patch", path: "/api/v1/me/memories/not-a-uuid", malformedPath: "/api/v1/me/memories/not-a-uuid" },
+    { method: "delete", path: "/api/v1/me/memories/not-a-uuid", malformedPath: "/api/v1/me/memories/not-a-uuid" },
+    { method: "delete", path: "/api/v1/courses/not-a-uuid", malformedPath: "/api/v1/courses/not-a-uuid" },
+    { method: "delete", path: "/api/v1/sources/not-a-uuid", malformedPath: "/api/v1/sources/not-a-uuid" },
+    { method: "put", path: "/api/v1/sources/not-a-uuid/content", malformedPath: "/api/v1/sources/not-a-uuid/content" },
+    { method: "post", path: "/api/v1/courses/not-a-uuid/interview/start", malformedPath: "/api/v1/courses/not-a-uuid/interview/start" },
+    { method: "post", path: "/api/v1/courses/not-a-uuid/interview/answer", malformedPath: "/api/v1/courses/not-a-uuid/interview/answer" },
+    { method: "post", path: "/api/v1/courses/not-a-uuid/retry", malformedPath: "/api/v1/courses/not-a-uuid/retry" },
+    { method: "post", path: "/api/v1/sources/not-a-uuid/interview-questions", malformedPath: "/api/v1/sources/not-a-uuid/interview-questions" },
+    { method: "post", path: "/api/v1/lessons/not-a-uuid/reel", malformedPath: "/api/v1/lessons/not-a-uuid/reel" },
+    { method: "get", path: "/api/v1/lessons/not-a-uuid/reel", malformedPath: "/api/v1/lessons/not-a-uuid/reel" },
+    { method: "get", path: "/api/v1/lessons/not-a-uuid/reel/audio/not-a-uuid", malformedPath: "/api/v1/lessons/not-a-uuid/reel/audio/not-a-uuid" },
     { method: "post", path: "/api/v1/courses" },
     { method: "get", path: "/api/v1/courses" },
     { method: "get", path: "/api/v1/courses/not-a-uuid", malformedPath: "/api/v1/courses/not-a-uuid" },
@@ -56,6 +69,7 @@ const protectedRoutes: ProtectedRoute[] = [
     { method: "get", path: "/api/v1/auth/me" },
     { method: "get", path: "/api/v1/lessons/not-a-uuid", malformedPath: "/api/v1/lessons/not-a-uuid" },
     { method: "get", path: "/api/v1/lessons/not-a-uuid/questions", malformedPath: "/api/v1/lessons/not-a-uuid/questions" },
+    { method: "get", path: "/api/v1/lessons/not-a-uuid/results", malformedPath: "/api/v1/lessons/not-a-uuid/results" },
     { method: "post", path: "/api/v1/questions/not-a-uuid/attempts", malformedPath: "/api/v1/questions/not-a-uuid/attempts" },
     { method: "post", path: "/api/v1/courses/not-a-uuid/tutor-sessions", malformedPath: "/api/v1/courses/not-a-uuid/tutor-sessions" },
     { method: "get", path: "/api/v1/tutor-sessions/not-a-uuid", malformedPath: "/api/v1/tutor-sessions/not-a-uuid" },
@@ -82,7 +96,7 @@ function accessToken(secret = process.env.JWT_ACCESS_SECRET ?? "sopiskill-test-j
 }
 
 type AppRoute = {
-    method: "get" | "post";
+    method: "get" | "post" | "patch" | "put" | "delete";
     path: string;
     protected: boolean;
 };
@@ -125,7 +139,7 @@ function appRoutes(): AppRoute[] {
                     entry.handle?.name === "requireAuth",
                 ) === true;
             for (const method of Object.keys(childLayer.route.methods ?? {})) {
-                if (method !== "get" && method !== "post") {
+                if (method !== "get" && method !== "post" && method !== "patch" && method !== "delete" && method !== "put") {
                     continue;
                 }
                 const suffix = childLayer.route.path === "/" ? "" : childLayer.route.path;
@@ -567,6 +581,12 @@ describe("Protected route inventory", () => {
                     prisma.policyDecision.deleteMany({ where: { courseId: { in: cleanupCourseIds } } }),
                     prisma.learnerSkillState.deleteMany({
                         where: { skill: { courseId: { in: cleanupCourseIds } } },
+                    }),
+                    prisma.learnerMistake.deleteMany({
+                        where: { questionVersion: { question: { lesson: { courseId: { in: cleanupCourseIds } } } } },
+                    }),
+                    prisma.reviewCard.deleteMany({
+                        where: { questionVersion: { question: { lesson: { courseId: { in: cleanupCourseIds } } } } },
                     }),
                     prisma.learningEvent.deleteMany({
                         where: { questionVersion: { question: { lesson: { courseId: { in: cleanupCourseIds } } } } },

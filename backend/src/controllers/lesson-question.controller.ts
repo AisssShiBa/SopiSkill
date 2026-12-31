@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
-import { questionListResponseSchema, uuidSchema } from "@sopiskill/shared";
+import { lessonResultsResponseSchema, questionListResponseSchema, uuidSchema } from "@sopiskill/shared";
 
 import { AppError, formatZodIssues } from "../lib/errors.js";
-import { listLessonQuestions } from "../services/lesson-question.service.js";
+import { getLessonResults, listLessonQuestions } from "../services/lesson-question.service.js";
 
-export async function listLessonQuestionsHandler(req: Request, res: Response): Promise<void> {
+function readLessonRequest(req: Request) {
     if (!req.auth) {
         throw new AppError(401, "UNAUTHORIZED", "Chưa xác thực người dùng");
     }
@@ -19,6 +19,17 @@ export async function listLessonQuestionsHandler(req: Request, res: Response): P
         );
     }
 
-    const questions = await listLessonQuestions(req.auth.userId, lessonId.data);
+    return { ownerId: req.auth.userId, lessonId: lessonId.data };
+}
+
+export async function lessonResultsHandler(req: Request, res: Response): Promise<void> {
+    const { ownerId, lessonId } = readLessonRequest(req);
+    const data = await getLessonResults(ownerId, lessonId);
+    res.json(lessonResultsResponseSchema.parse({ data }));
+}
+
+export async function listLessonQuestionsHandler(req: Request, res: Response): Promise<void> {
+    const { ownerId, lessonId } = readLessonRequest(req);
+    const questions = await listLessonQuestions(ownerId, lessonId);
     res.status(200).json(questionListResponseSchema.parse({ data: questions }));
 }

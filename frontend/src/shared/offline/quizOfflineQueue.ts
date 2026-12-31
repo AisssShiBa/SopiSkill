@@ -40,7 +40,8 @@ export async function enqueueOfflineQuizAttempt(input: {
   payload: SubmitAttemptRequest
   idempotencyKey: string
 }): Promise<OfflineQuizQueueItem<SubmitAttemptRequest>> {
-  const existing = await getOfflineDriver().get<OfflineQuizQueueItem<SubmitAttemptRequest>>(
+  const driver = getOfflineDriver()
+  const existing = await driver.get<OfflineQuizQueueItem<SubmitAttemptRequest>>(
     'quizQueue',
     input.idempotencyKey,
   )
@@ -60,7 +61,7 @@ export async function enqueueOfflineQuizAttempt(input: {
     status: 'pending',
     lastError: null,
   }
-  await getOfflineDriver().put('quizQueue', item.id, item)
+  await driver.put('quizQueue', item.id, item)
   emitQueueUpdated()
   return item
 }
@@ -75,14 +76,16 @@ export async function removeOfflineQuizQueueItem(idempotencyKey: string): Promis
   emitQueueUpdated()
 }
 
-let activeSyncPromise: Promise<OfflineQuizSyncSummary> | null = null
+const syncs = new WeakMap<ReturnType<typeof getOfflineDriver>, Promise<OfflineQuizSyncSummary>>()
 
 export async function syncOfflineQuizQueue(
   submitFn: QuizSubmitExecutor,
 ): Promise<OfflineQuizSyncSummary> {
-  if (activeSyncPromise) return activeSyncPromise
+  const driver = getOfflineDriver()
+  const existing = syncs.get(driver)
+  if (existing) return existing
 
-  activeSyncPromise = (async () => {
+  const activeSyncPromise = (async () => {
     const items = await listOfflineQuizQueue()
     const pendingItems = items.filter(item => item.status === 'pending' || item.status === 'syncing')
     if (pendingItems.length === 0 || isBrowserOffline()) {
@@ -94,16 +97,17 @@ export async function syncOfflineQuizQueue(
     const results: SyncedQuizAttemptEventDetail[] = []
 
     for (const item of pendingItems) {
-      if (isBrowserOffline()) break
+      if (driver !== getOfflineDriver() || isBrowserOffline()) break
 
-      await getOfflineDriver().put('quizQueue', item.id, {
+      await driver.put('quizQueue', item.id, {
         ...item,
         status: 'syncing',
       })
 
       try {
+        if (driver !== getOfflineDriver()) break
         const result = await submitFn(item.questionId, item.payload, item.idempotencyKey)
-        await getOfflineDriver().delete('quizQueue', item.id)
+        await driver.delete('quizQueue', item.id)
         synced += 1
         results.push({
           questionId: item.questionId,
@@ -113,7 +117,7 @@ export async function syncOfflineQuizQueue(
       } catch (error) {
         if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
           // Permanent 4xx error (e.g. 409 IDEMPOTENCY_CONFLICT or QUESTION_VERSION_OUTDATED)
-          await getOfflineDriver().put('quizQueue', item.id, {
+          await driver.put('quizQueue', item.id, {
             ...item,
             status: 'failed',
             retryCount: item.retryCount + 1,
@@ -121,7 +125,7 @@ export async function syncOfflineQuizQueue(
           })
           failed += 1
         } else if (isLikelyNetworkError(error) || (error instanceof ApiError && error.status >= 500)) {
-          await getOfflineDriver().put('quizQueue', item.id, {
+          await driver.put('quizQueue', item.id, {
             ...item,
             status: 'pending',
             retryCount: item.retryCount + 1,
@@ -130,7 +134,7 @@ export async function syncOfflineQuizQueue(
           // Stop trying subsequent items while network is still down.
           if (isLikelyNetworkError(error)) break
         } else {
-          await getOfflineDriver().put('quizQueue', item.id, {
+          await driver.put('quizQueue', item.id, {
             ...item,
             status: 'pending',
             retryCount: item.retryCount + 1,
@@ -140,14 +144,15 @@ export async function syncOfflineQuizQueue(
       }
     }
 
-    const remainingList = await listOfflineQuizQueue()
+    const remainingList = await driver.getAll<OfflineQuizQueueItem>('quizQueue')
     const remaining = remainingList.filter(i => i.status === 'pending').length
-    emitQueueUpdated({ syncedResults: results })
+    if (driver === getOfflineDriver()) emitQueueUpdated({ syncedResults: results })
     return { synced, failed, remaining, results }
   })().finally(() => {
-    activeSyncPromise = null
+    syncs.delete(driver)
   })
 
+  syncs.set(driver, activeSyncPromise)
   return activeSyncPromise
 }
 

@@ -8,7 +8,7 @@ import {
 import { AppError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { updateLearnerSkillState } from "./learner-state.service.js";
-import { gradeShortAnswerWithCascade, type ShortGradeResult } from "./short-grader.service.js";
+import { withShortGrading, type ShortGradeResult } from "./short-grader.service.js";
 import { saveNextAction } from "./next-action.service.js";
 import { getCurrentApprovedMapping } from "./skill-mapping.service.js";
 
@@ -76,7 +76,7 @@ function gradeStructuredAnswer(
         const expectedMap = new Map(
             parsed.data.pairs.map((p) => [p.leftId, p.rightId]),
         );
-        return answer.pairs.every(
+        return new Set(answer.pairs.map(p => p.leftId)).size === expectedMap.size && answer.pairs.every(
             (p) => expectedMap.get(p.leftId) === p.rightId,
         );
     }
@@ -165,11 +165,13 @@ function replayAttempt(input: QuizSubmission, attempt: StoredAttempt): QuizSubmi
     return { status: 200, result: toSubmissionResult(attempt) };
 }
 
-function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResult> {
+function submitInTransaction(input: QuizSubmission, grade: (reference: string) => ShortGradeResult): Promise<QuizSubmissionResult> {
     const submissionKey = encodeSubmissionKey(input);
     const { userId, questionId, questionVersionId, idempotencyKey } = input;
 
     return prisma.$transaction(async (tx) => {
+        // Dùng cùng thứ tự khóa với Review để hai luồng ghi quyết định nhất quán.
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
         // Retry đọc lượt nộp cũ kể cả khi mapping hiện hành đã đổi.
         const existing = await findAttempt(input, tx);
         if (existing) {
@@ -186,6 +188,8 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
                 },
             },
             select: {
+                type: true,
+                answerPayload: true,
                 options: true,
                 answerKey: true,
                 question: { select: { lesson: { select: { course: { select: { id: true, status: true } } } } } },
@@ -218,6 +222,9 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
         let isCorrect: boolean;
         let shortGrade: ShortGradeResult | null = null;
         if (input.selectedOptionId !== undefined) {
+            if (version.type !== "single_choice") {
+                throw new AppError(422, "QUESTION_TYPE_MISMATCH", "Loại câu trả lời không khớp với câu hỏi");
+            }
             const optionIds = new Set(optionsSchema.parse(version.options).map(({ id }) => id));
             if (!optionIds.has(version.answerKey)) {
                 throw new Error(`Answer key is missing from the options of question version ${questionVersionId}`);
@@ -227,22 +234,15 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
             }
             isCorrect = input.selectedOptionId === version.answerKey;
         } else if (input.answer !== undefined) {
-            const qvFull = await tx.questionVersion.findUnique({
-                where: { id: questionVersionId },
-                select: { type: true, answerPayload: true, answerKey: true },
-            });
-            if (!qvFull) {
-                throw new AppError(404, "QUESTION_VERSION_NOT_FOUND", "Không tìm thấy phiên bản câu hỏi");
-            }
-            if (qvFull.type === "short" && input.answer.type === "short") {
-                const parsedPayload = correctAnswerSchema.safeParse(qvFull.answerPayload);
+            if (version.type === "short" && input.answer.type === "short") {
+                const parsedPayload = correctAnswerSchema.safeParse(version.answerPayload);
                 const refText = parsedPayload.success && parsedPayload.data.type === "short"
                     ? parsedPayload.data.text
-                    : qvFull.answerKey;
-                shortGrade = await gradeShortAnswerWithCascade(refText, input.answer.text);
+                    : version.answerKey;
+                shortGrade = grade(refText);
                 isCorrect = shortGrade.isCorrect;
             } else {
-                isCorrect = gradeStructuredAnswer(qvFull.type, qvFull.answerPayload, input.answer);
+                isCorrect = gradeStructuredAnswer(version.type, version.answerPayload, input.answer);
             }
         } else {
             throw new AppError(400, "INVALID_INPUT", "Thiếu đáp án nộp bài");
@@ -292,6 +292,34 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
             });
         }
 
+        if (!isCorrect) {
+            // Một lỗi mở cho mỗi phiên bản câu hỏi, kể cả khi mapping đổi KC chính.
+            const lastWrongAt = attempt.submittedAt;
+            const mistake = await tx.learnerMistake.findUnique({
+                where: { userId_questionVersionId: { userId, questionVersionId } },
+                select: { skillId: true },
+            });
+            if (mistake && mistake.skillId !== skillId) {
+                await tx.reviewCard.updateMany({
+                    where: { userId, questionVersionId, skillId: mistake.skillId },
+                    data: { skillId },
+                });
+            }
+            await tx.learnerMistake.upsert({
+                where: { userId_questionVersionId: { userId, questionVersionId } },
+                create: { userId, skillId, questionVersionId, firstAttemptId: attempt.id, lastWrongAt },
+                update: {
+                    skillId, lastWrongAt, occurrenceCount: { increment: 1 },
+                    consecutiveCorrect: 0, status: "open", resolvedAt: null,
+                },
+            });
+            await tx.reviewCard.upsert({
+                where: { userId_skillId_questionVersionId: { userId, skillId, questionVersionId } },
+                create: { userId, skillId, questionVersionId, dueAt: lastWrongAt },
+                update: { dueAt: lastWrongAt, scheduledDays: 0, state: "relearning" },
+            });
+        }
+
         await updateLearnerSkillState(tx, userId, skillId);
         await saveNextAction(tx, userId, course.id, mapping.id);
         return { status: 201, result: toSubmissionResult(attempt) };
@@ -299,10 +327,15 @@ function submitInTransaction(input: QuizSubmission): Promise<QuizSubmissionResul
 }
 
 export async function submitQuizAttempt(input: QuizSubmission): Promise<QuizSubmissionResult> {
+    const text = input.answer?.type === "short" ? input.answer.text : undefined;
+    return withShortGrading(text, grade => submitWithRetry(input, grade));
+}
+
+async function submitWithRetry(input: QuizSubmission, grade: (reference: string) => ShortGradeResult) {
     const maxRetries = 4;
     for (let retries = 0; ; retries++) {
         try {
-            return await submitInTransaction(input);
+            return await submitInTransaction(input, grade);
         } catch (error) {
             const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
             if (code === "P2002") {

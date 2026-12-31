@@ -33,6 +33,8 @@ async function cleanup() {
     if (courseIds.size > 0) {
         await prisma.policyDecision.deleteMany({ where: { courseId: { in: [...courseIds] } } });
         await prisma.learnerSkillState.deleteMany({ where: { skill: { courseId: { in: [...courseIds] } } } });
+        await prisma.learnerMistake.deleteMany({ where: { questionVersion: { question: { lesson: { courseId: { in: [...courseIds] } } } } } });
+        await prisma.reviewCard.deleteMany({ where: { questionVersion: { question: { lesson: { courseId: { in: [...courseIds] } } } } } });
         await prisma.learningEvent.deleteMany({ where: { questionVersion: { question: { lesson: { courseId: { in: [...courseIds] } } } } } });
         await prisma.quizAttempt.deleteMany({ where: { questionVersion: { question: { lesson: { courseId: { in: [...courseIds] } } } } } });
         await prisma.generationJob.deleteMany({ where: { courseId: { in: [...courseIds] } } });

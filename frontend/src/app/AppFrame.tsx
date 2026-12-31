@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { UserPublicDTO } from '@sopiskill/shared'
 import Icon, { type IconName } from '../handoff/Icon'
+import { useAuth } from '../features/auth/auth-context'
 import {
   loadMeStats,
   loadNotifications,
@@ -35,6 +36,7 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open,
   open: (overlay: Overlay) => void
   user: UserPublicDTO | null
 }) {
+  const auth = useAuth()
   const [stats, setStats] = useState<MeStatsDTO | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
   const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false)
@@ -99,11 +101,12 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open,
   const displayName = resolveUserDisplayName(user)
   const avatar = resolveUserAvatar(user)
   return <div className={'app-shell' + (focused ? ' is-focus' : '')}>
+    <a className="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
     {!focused && <aside className="side-nav">
       <Brand />
       <nav className="side-nav-group" aria-label="Điều hướng chính">{navLinks()}
-        <button className="nav-row" onClick={() => open('globalTutor')}><span className="nav-glyph"><Icon name="chat" /></span>Hỏi Sopi</button>
-        <button className="nav-row" onClick={() => open('notifications')}>
+        <button type="button" className="nav-row" onClick={() => open('globalTutor')}><span className="nav-glyph"><Icon name="chat" /></span>Hỏi Sopi</button>
+        <button type="button" className="nav-row" onClick={() => open('notifications')}>
           <span className="nav-glyph"><Icon name="bell" /></span>
           Thông báo
           {unreadCount > 0 && <span className="preview-unread">{unreadCount}</span>}
@@ -122,10 +125,12 @@ export function AppFrame({ children, pathname, focused, dark, toggleTheme, open,
             <span className="caption muted">Hồ sơ học tập</span>
           )}
         </div>
-        <button className="nav-row" onClick={toggleTheme}><span className="nav-glyph"><Icon name={dark ? 'sun' : 'moon'} /></span>{dark ? 'Chế độ sáng' : 'Chế độ tối'}</button><a className="nav-row" href="/settings"><span className="nav-glyph"><Icon name="settings" /></span>Cài đặt</a>
+        <button type="button" className="nav-row" onClick={toggleTheme}><span className="nav-glyph"><Icon name={dark ? 'sun' : 'moon'} /></span>{dark ? 'Chế độ sáng' : 'Chế độ tối'}</button>
+        <a className={'nav-row' + (active('/settings') ? ' is-active' : '')} href="/settings" aria-current={active('/settings') ? 'page' : undefined}><span className="nav-glyph"><Icon name="settings" /></span>Cài đặt</a>
+        <button type="button" className="nav-row" onClick={() => { void auth.logout() }}><span className="nav-glyph"><Icon name="logout" /></span>Đăng xuất</button>
       </div>
     </aside>}
-    <main className="app-content">
+    <main id="main-content" className="app-content" tabIndex={-1}>
       {(offline || pendingQueueCount > 0) && (
         <div className="offline-banner" role="status" data-testid="pwa-offline-banner">
           <span>

@@ -28,6 +28,8 @@ async function resetDemoStudentLearningHistory() {
     await prisma.$transaction([
         prisma.policyDecision.deleteMany({ where: { userId: DEMO_STUDENT_ID } }),
         prisma.learnerSkillState.deleteMany({ where: { userId: DEMO_STUDENT_ID } }),
+        prisma.learnerMistake.deleteMany({ where: { userId: DEMO_STUDENT_ID } }),
+        prisma.reviewCard.deleteMany({ where: { userId: DEMO_STUDENT_ID } }),
         prisma.learningEvent.deleteMany({ where: { userId: DEMO_STUDENT_ID } }),
         prisma.quizAttempt.deleteMany({ where: { userId: DEMO_STUDENT_ID } }),
         prisma.refreshSession.deleteMany({ where: { userId: DEMO_STUDENT_ID } }),
@@ -313,7 +315,7 @@ describe("W3-COURSE: Kịch bản demo học thích ứng qua QUIZ-02 thật và
             const { data: decision } = nextActionResponseSchema.parse(recommendation.body);
             expect(decision).toMatchObject({
                 targetSkillId: scenario.expectedAdaptiveDecision.targetSkillId,
-                policyVersion: "adaptive-v1",
+                policyVersion: "adaptive-memory-v1",
             });
             expect(scenario.expectedAdaptiveDecision.allowedActions).toContain(decision?.action);
             expect((decision?.message ?? "").trim()).not.toBe("");

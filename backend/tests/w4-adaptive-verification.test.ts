@@ -28,14 +28,16 @@ const EXPECTED_REASON_CODE_BY_SCENARIO: Record<
 > = {
     S1_INSUFFICIENT_DATA: "SKILL_EVIDENCE_NEEDED",
     S2_PROFICIENT_ADVANCE: "PREREQUISITES_MASTERED",
-    S3_NEEDS_REVIEW: "RECENT_ERRORS",
-    S4_PREREQUISITE_GATE_BLOCK: "RECENT_ERRORS",
+    S3_NEEDS_REVIEW: "OPEN_MISTAKE_DUE",
+    S4_PREREQUISITE_GATE_BLOCK: "OPEN_MISTAKE_DUE",
 };
 
 async function resetDemoHistory(): Promise<void> {
     await prisma.$transaction([
         prisma.policyDecision.deleteMany({ where: { userId: STUDENT_ID } }),
         prisma.learnerSkillState.deleteMany({ where: { userId: STUDENT_ID } }),
+        prisma.learnerMistake.deleteMany({ where: { userId: STUDENT_ID } }),
+        prisma.reviewCard.deleteMany({ where: { userId: STUDENT_ID } }),
         prisma.learningEvent.deleteMany({ where: { userId: STUDENT_ID } }),
         prisma.quizAttempt.deleteMany({ where: { userId: STUDENT_ID } }),
         prisma.refreshSession.deleteMany({ where: { userId: STUDENT_ID } }),
@@ -145,7 +147,7 @@ describe("W4-ADAPT: Kiểm chứng toàn luồng Quiz → Mastery → Adaptive P
             expect(decision?.targetSkillId).toBe(scenario.expectedAdaptiveDecision.targetSkillId);
             expect(scenario.expectedAdaptiveDecision.allowedActions).toContain(decision?.action);
             expect(decision?.reasonCode).toBe(EXPECTED_REASON_CODE_BY_SCENARIO[scenario.id]);
-            expect(decision?.policyVersion).toBe("adaptive-v1");
+            expect(decision?.policyVersion).toBe("adaptive-memory-v1");
             expect((decision?.message ?? "").trim().length).toBeGreaterThan(0);
 
             const fixedNext = getFixedOrderNextLesson(
@@ -211,7 +213,7 @@ describe("W4-ADAPT: Kiểm chứng toàn luồng Quiz → Mastery → Adaptive P
             action: "mini_pretest",
             targetSkillId: skills.nodePointer.id,
             reasonCode: "SKILL_EVIDENCE_NEEDED",
-            policyVersion: "adaptive-v1",
+            policyVersion: "adaptive-memory-v1",
         });
 
         // 2. Hoàn thành 3/3 câu đúng ở Hiểu Node (KC-LL-01) -> cả A và B đều proficient -> mở khóa Chèn phần tử (KC-LL-03)
@@ -255,7 +257,7 @@ describe("W4-ADAPT: Kiểm chứng toàn luồng Quiz → Mastery → Adaptive P
             action: "next_lesson",
             targetSkillId: skills.headInsertion.id,
             reasonCode: "PREREQUISITES_MASTERED",
-            policyVersion: "adaptive-v1",
+            policyVersion: "adaptive-memory-v1",
         });
         expect(stateReads[1]).toEqual(stateReads[0]);
         expect(stateReads[2]).toEqual(stateReads[0]);
@@ -278,8 +280,8 @@ describe("W4-ADAPT: Kiểm chứng toàn luồng Quiz → Mastery → Adaptive P
         expect(reviewAction).toMatchObject({
             action: "review_skill",
             targetSkillId: skills.nodePointer.id,
-            reasonCode: "RECENT_ERRORS",
-            policyVersion: "adaptive-v1",
+            reasonCode: "OPEN_MISTAKE_DUE",
+            policyVersion: "adaptive-memory-v1",
         });
     });
 });

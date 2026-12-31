@@ -53,6 +53,12 @@ describe("AUTH learning API access", () => {
                     prisma.learnerSkillState.deleteMany({
                         where: { skill: { courseId: { in: courseIds } } },
                     }),
+                    prisma.learnerMistake.deleteMany({
+                        where: { skill: { courseId: { in: courseIds } } },
+                    }),
+                    prisma.reviewCard.deleteMany({
+                        where: { skill: { courseId: { in: courseIds } } },
+                    }),
                     prisma.learningEvent.deleteMany({
                         where: { skill: { courseId: { in: courseIds } } },
                     }),

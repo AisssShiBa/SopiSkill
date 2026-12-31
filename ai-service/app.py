@@ -3,9 +3,14 @@ import hashlib
 import hmac
 import io
 import os
+import shutil
+import subprocess
 import time
 import zipfile
-from typing import List, Optional
+from typing import List, Literal, Optional
+from functools import lru_cache
+from threading import Lock
+from asyncio import to_thread
 
 import defusedxml.ElementTree as ET
 from pypdf import PdfReader
@@ -52,6 +57,7 @@ class ExtractRequest(BaseModel):
 
 
 class EmbedRequest(BaseModel):
+    provider: Literal["hashing", "e5"] = "hashing"
     texts: List[str] = Field(..., min_length=1, max_length=64)
     dim: int = Field(default=384, ge=64, le=1536)
 
@@ -128,9 +134,10 @@ def _grade_short_transformers(reference: str, student: str) -> dict:
 
     tokenizer = _SYSTEM1_CACHE["tokenizer"]
     model = _SYSTEM1_CACHE["model"]
+    # The student's answer must entail the reference. The reverse accepts incomplete answers.
     inputs = tokenizer(
-        reference,
         student,
+        reference,
         truncation=True,
         max_length=384,
         return_tensors="pt",
@@ -184,12 +191,76 @@ def _hashing_embed(text: str, dim: int) -> List[float]:
     return vec
 
 
+_E5_LOCK = Lock()
+
+
+@lru_cache(maxsize=1)
+def _load_e5(directory: str):
+    from transformers import AutoModel, AutoTokenizer
+    tokenizer = AutoTokenizer.from_pretrained(directory, local_files_only=True)
+    model = AutoModel.from_pretrained(directory, local_files_only=True, use_safetensors=True)
+    if model.config.hidden_size != 384:
+        raise ValueError("Expected a 384-dimensional E5 model")
+    return tokenizer, model.eval()
+
+
+def _embed_e5(texts: List[str]) -> List[List[float]]:
+    import torch
+    # Serialize CPU inference and load once, including during concurrent cold starts.
+    with _E5_LOCK, torch.inference_mode():
+        tokenizer, model = _load_e5(os.environ["E5_MODEL_DIR"])
+        vectors = []
+        for start in range(0, len(texts), 4):
+            batch = tokenizer(texts[start:start + 4], padding=True, truncation=True,
+                              max_length=512, return_tensors="pt")
+            hidden = model(**batch).last_hidden_state
+            mask = batch["attention_mask"].unsqueeze(-1)
+            pooled = (hidden * mask).sum(1) / mask.sum(1).clamp_min(1)
+            vectors.extend(torch.nn.functional.normalize(pooled, dim=1).tolist())
+        return vectors
+
+
 @app.get("/health")
 def health():
     return {
         "status": "ok",
-        "embedding_provider": os.getenv("EMBEDDING_PROVIDER", "hashing"),
+        "embedding_provider": "hashing",
     }
+
+
+def _extract_pdf_safe(raw: bytes) -> str:
+    """Extract PDF text with Poppler pdftotext (-raw preserves 2-column reading order and spacing)
+    and fall back to pypdf when pdftotext is unavailable or returns empty output."""
+    raw_text = ""
+    pdftotext_bin = shutil.which("pdftotext")
+    if pdftotext_bin:
+        try:
+            proc = subprocess.run(
+                [pdftotext_bin, "-raw", "-", "-"],
+                input=raw,
+                capture_output=True,
+                timeout=20,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout:
+                candidate = proc.stdout.decode("utf-8", errors="replace").strip()
+                if candidate:
+                    raw_text = candidate
+        except Exception:
+            raw_text = ""
+
+    if not raw_text:
+        reader = PdfReader(io.BytesIO(raw))
+        raw_text = "\n\n".join((page.extract_text() or "").strip() for page in reader.pages).strip()
+
+    # Strip lone UTF-16 surrogates, form-feeds, and NUL bytes that PDF extractors may emit.
+    return (
+        raw_text.encode("utf-8", errors="ignore")
+        .decode("utf-8")
+        .replace("\x00", "")
+        .replace("\x0c", "\n")
+        .strip()
+    )
 
 
 @app.post("/extract")
@@ -211,8 +282,7 @@ async def extract(
     elif lower.endswith(".docx"):
         text = _extract_docx_safe(raw)
     elif lower.endswith(".pdf"):
-        reader = PdfReader(io.BytesIO(raw))
-        text = "\n\n".join((page.extract_text() or "").strip() for page in reader.pages).strip()
+        text = _extract_pdf_safe(raw)
     else:
         raise HTTPException(status_code=400, detail="Unsupported file format")
 
@@ -228,6 +298,16 @@ async def embed(
     raw_body = await request.body()
     verify_hmac(request.method, request.url.path, raw_body, x_internal_timestamp, x_internal_signature)
     payload = EmbedRequest.model_validate_json(raw_body)
+    if payload.provider == "e5":
+        if payload.dim != 384 or any(len(t) > 4096 for t in payload.texts):
+            raise HTTPException(status_code=400, detail="E5 requires dim=384 and texts up to 4096 characters")
+        if not os.getenv("E5_MODEL_DIR"):
+            raise HTTPException(status_code=503, detail="E5 unavailable")
+        try:
+            vectors = await to_thread(_embed_e5, payload.texts)
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=503, detail="E5 unavailable") from exc
+        return {"provider": "e5", "dim": 384, "embeddings": vectors}
     embeddings = [_hashing_embed(t, payload.dim) for t in payload.texts]
     return {"provider": "hashing", "dim": payload.dim, "embeddings": embeddings}
 

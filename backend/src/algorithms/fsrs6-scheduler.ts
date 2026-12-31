@@ -28,7 +28,7 @@ export function computeRetrievability(elapsedDays: number, stability: number): n
 export function deriveFsrsRating(isCorrect: boolean, durationMs?: number | null): FsrsRating {
     if (!isCorrect) return "again";
     if (typeof durationMs === "number" && durationMs > 0) {
-        if (durationMs < 5000) return "easy";
+        if (durationMs >= 1500 && durationMs <= 8000) return "easy";
         if (durationMs > 25000) return "hard";
     }
     return "good";
@@ -40,39 +40,48 @@ export function scheduleFsrs6Review(
     now: Date = new Date(),
     elapsedDays = 1,
 ): FsrsScheduleResult {
-    const r = computeRetrievability(elapsedDays, Math.max(0.1, state.stability));
-    let difficulty = state.difficulty;
-    let stability = state.stability;
-    let reps = state.reps + 1;
-    let lapses = state.lapses;
+    const grade = { again: 1, hard: 2, good: 3, easy: 4 }[rating];
+    const s = Math.max(0.1, state.stability);
+    const d = clamp(state.difficulty, 1, 10);
+    const initial = state.reps === 0;
+    const forgot = rating === "again";
+    const r = initial ? 1 : Math.max(0.01, computeRetrievability(elapsedDays, s));
+    const initialDifficulty = (g: number) => clamp(7.1949 - Math.exp(0.5345 * (g - 1)) + 1, 1, 10);
+    const adjusted = d - 1.4604 * (grade - 3) * (10 - d) / 9;
+    const difficulty = initial ? initialDifficulty(grade)
+        : clamp(0.0046 * initialDifficulty(4) + 0.9954 * adjusted, 1, 10);
 
-    if (rating === "again") {
-        lapses += 1;
-        difficulty = Math.min(10, difficulty + 1.2);
-        stability = Math.max(0.5, stability * 0.4);
-    } else if (rating === "hard") {
-        difficulty = Math.min(10, difficulty + 0.4);
-        stability = Math.max(1, stability * (1 + 0.4 * (11 - difficulty) * (1 - r * 0.5)));
-    } else if (rating === "good") {
-        difficulty = Math.max(1, Math.min(10, difficulty - 0.1));
-        stability = Math.max(1, stability * (1 + 0.9 * (11 - difficulty) * (1 - r * 0.4)));
+    let stability: number;
+    if (initial) {
+        // Giới hạn kỳ đầu ở 8 ngày theo lịch tham chiếu.
+        stability = { again: 0.40255, hard: 1.18385, good: 3.173, easy: 8 }[rating];
+    } else if (elapsedDays < 1) {
+        const sameDay = s * Math.exp(0.51655 * (grade - 3 + 0.6621)) * s ** -0.0658;
+        stability = forgot ? Math.max(0.25, Math.min(0.6 * s, sameDay))
+            : clamp(Math.max(s, sameDay), 0.4, 365);
+    } else if (forgot) {
+        const reduced = 1.9395 * d ** -0.11 * ((s + 1) ** 0.29605 - 1) * Math.exp(2.2698 * (1 - r));
+        stability = Math.max(0.25, Math.min(s, reduced));
     } else {
-        // easy
-        difficulty = Math.max(1, difficulty - 0.5);
-        stability = Math.max(2, stability * (1 + 1.4 * (11 - difficulty) * (1 - r * 0.3)));
+        const bonus = rating === "hard" ? 0.2315 : rating === "easy" ? 2.9898 : 1;
+        const gain = Math.exp(1.54575) * (11 - d) * s ** -0.1192 * Math.expm1(1.01925 * (1 - r)) * bonus;
+        stability = clamp(s * (1 + gain), 0.4, 365);
     }
 
-    const scheduledDays = rating === "again" ? 0 : Math.max(1, Math.round(stability));
-    const nextDueAt = new Date(now.getTime() + scheduledDays * 24 * 60 * 60 * 1000);
-
+    // scheduledDays lưu số ngày trọn vẹn. nextDueAt giữ độ chính xác đến giờ.
+    const hours = forgot
+        ? (initial ? 4 : clamp(Math.round(stability * 12), 4, 24))
+        : clamp(Math.round(stability * 24), 12, 365 * 24);
     return {
-        stability: Number(stability.toFixed(4)),
-        difficulty: Number(difficulty.toFixed(4)),
-        reps,
-        lapses,
-        scheduledDays,
-        nextDueAt,
-        retrievability: Number(r.toFixed(4)),
+        stability, difficulty,
+        reps: state.reps + 1,
+        lapses: state.lapses + Number(forgot),
+        scheduledDays: Math.floor(hours / 24),
+        nextDueAt: new Date(now.getTime() + hours * 3_600_000),
+        retrievability: r,
     };
 }
 
+function clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value));
+}

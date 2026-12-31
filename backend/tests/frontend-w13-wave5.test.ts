@@ -10,6 +10,7 @@ import { clearAccessToken, setAccessToken } from "../../frontend/src/shared/auth
 import {
     createInMemoryOfflineDriver,
     setOfflineDriverForTests,
+    setOfflineOwner,
 } from "../../frontend/src/shared/offline/offlineDb";
 import {
     enqueueOfflineQuizAttempt,
@@ -45,6 +46,39 @@ describe("W13 Wave 5 Offline PWA (IndexedDB lesson/quiz cache & offline Quiz que
         setOfflineDriverForTests(null);
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
+    });
+
+    it("does not replay the previous account's pending quiz", async () => {
+        setOfflineOwner("owner-a");
+        await enqueueOfflineQuizAttempt({
+            questionId, lessonId, idempotencyKey: generateIdempotencyKey(),
+            payload: { questionVersionId, selectedOptionId: "a" },
+        });
+        expect(await listOfflineQuizQueue()).toHaveLength(1);
+        setOfflineOwner("owner-b");
+        const send = vi.fn();
+        await syncOfflineQuizQueue(send);
+        expect(send).not.toHaveBeenCalled();
+        expect(await listOfflineQuizQueue()).toHaveLength(0);
+        setOfflineOwner(null);
+    });
+
+    it("stops the batch when the account changes during a request", async () => {
+        setOfflineOwner("owner-a");
+        for (let i = 0; i < 2; i++) {
+            await enqueueOfflineQuizAttempt({
+                questionId, lessonId, idempotencyKey: generateIdempotencyKey(),
+                payload: { questionVersionId, selectedOptionId: "a" },
+            });
+        }
+        const send = vi.fn(async () => {
+            setOfflineOwner("owner-b");
+            throw new TypeError("offline");
+        });
+        await syncOfflineQuizQueue(send);
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(await listOfflineQuizQueue()).toHaveLength(0);
+        setOfflineOwner(null);
     });
 
     it("caches opened lessons and questions in IndexedDB and serves them when offline", async () => {

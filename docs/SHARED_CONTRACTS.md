@@ -525,3 +525,16 @@ Dựa trên đối chiếu **tài liệu ERD/API hiện có**, đây là các đ
 - `phase=proposal` chỉ là mặc định DB cho job cũ; `status` là nguồn sự thật khi proposal bằng null.
 - `kind` lưu `VARCHAR(32)` thay enum Postgres để mở rộng dễ dàng.
 - Zod strict phải tương thích FE cục bộ; FE được phép dùng `safeExtend` cho schema quiz nhưng không được làm nới lỏng bất biến bảo mật.
+
+### Kết quả Quiz theo bài học
+
+`lessonResultsResponseSchema` và `LessonResultsDTO` được export qua @sopiskill/shared từ quiz.ts. Dùng cho GET /api/v1/lessons/:lessonId/results. Mỗi dòng kết quả có latestAttempt nullable, gồm isCorrect và submittedAt khi đã nộp. Schema đóng ở cả cấp câu và lượt nộp, loại trừ lựa chọn, khóa đáp án và lời giải. Xem [hợp đồng HTTP](API_CONTRACTS.md).
+
+### Bản đồ kỹ năng và câu kiểm tra xuyên khóa
+
+Mỗi phần tử trong `knowledgeMapResponseSchema.data.skills` bổ sung ba trường bắt buộc. `description` nhận chuỗi hoặc null. `prerequisiteSkillIds` là danh sách UUID v4. `quizQuestions` gồm các object đóng với hai UUID v4 `lessonId` và `questionVersionId`. Danh sách rỗng khi chưa có dữ liệu phù hợp. Không chấp nhận đáp án hoặc trường thừa. Cần triển khai đồng bộ shared, backend và frontend vì client kiểm tra strict.
+
+### Gợi ý ôn tập và lỗi trích dẫn
+
+- `adaptive-memory-v1` bổ sung hai lý do cho `review_skill`. `OPEN_MISTAKE_DUE` ưu tiên thẻ có lỗi chưa đóng. `REVIEW_DUE` dành cho thẻ đến hạn khác. Client vẫn đọc được các lý do cũ.
+- Job tạo khóa chỉ được có `errorCode` khi trạng thái là `failed`. Trường này tùy chọn và chỉ chấp nhận `INVALID_CITATION`. API duyệt dùng cùng mã trong envelope lỗi HTTP 422. Xem [kiểm thử hợp đồng](../packages/shared/tests/contracts.test.ts).
