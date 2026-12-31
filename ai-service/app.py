@@ -232,6 +232,14 @@ async def embed(
     return {"provider": "hashing", "dim": payload.dim, "embeddings": embeddings}
 
 
+def _resolve_system_one_provider() -> str:
+    explicit = os.getenv("SYSTEM_ONE_PROVIDER", "").strip().lower()
+    if explicit:
+        return explicit
+    default_model_dir = os.path.join(os.path.dirname(__file__), "models", "sopiskill-system1")
+    return "transformers" if os.path.isdir(default_model_dir) else "mock"
+
+
 @app.post("/grade-short")
 async def grade_short(
     request: Request,
@@ -241,16 +249,16 @@ async def grade_short(
     raw_body = await request.body()
     verify_hmac(request.method, request.url.path, raw_body, x_internal_timestamp, x_internal_signature)
     payload = GradeShortRequest.model_validate_json(raw_body)
+    provider = _resolve_system_one_provider()
     if _detect_injection(payload.student_answer):
         return {
-            "provider": os.getenv("SYSTEM_ONE_PROVIDER", "mock"),
+            "provider": provider,
             "label": "contradiction",
             "calibrated_score": 0.0,
             "sensor_confidence": 1.0,
             "contradiction_prob": 1.0,
             "injection_detected": True,
         }
-    provider = os.getenv("SYSTEM_ONE_PROVIDER", "mock").lower()
     if provider == "transformers":
         return _grade_short_transformers(payload.reference_answer, payload.student_answer)
     return _grade_short_mock(payload.reference_answer, payload.student_answer)
