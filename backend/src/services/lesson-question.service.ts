@@ -1,4 +1,4 @@
-import { optionPublicSchema, type QuestionPublicDTO } from "@sopiskill/shared";
+import { optionPublicSchema, type LessonResultsDTO, type QuestionPublicDTO } from "@sopiskill/shared";
 import { blankPromptPayloadSchema, shortPromptPayloadSchema, matchPromptPayloadSchema } from "@sopiskill/shared";
 
 import { AppError } from "../lib/errors.js";
@@ -7,13 +7,12 @@ import { getCurrentApprovedMapping } from "./skill-mapping.service.js";
 
 const publicOptionsSchema = optionPublicSchema.strip().array();
 
-export async function listLessonQuestions(
-    ownerId: string,
-    lessonId: string,
-): Promise<QuestionPublicDTO[]> {
-    const lesson = await prisma.lesson.findFirst({
+async function lessonScope(
+    db: Pick<typeof prisma, "lesson" | "skillMappingVersion">, ownerId: string, lessonId: string,
+) {
+    const lesson = await db.lesson.findFirst({
         where: { id: lessonId, course: { ownerId } },
-        select: { id: true, course: { select: { id: true, status: true } } },
+        select: { id: true, title: true, course: { select: { id: true, status: true } } },
     });
 
     if (!lesson) {
@@ -23,14 +22,51 @@ export async function listLessonQuestions(
         throw new AppError(409, "COURSE_NOT_READY", "Khóa học chưa sẵn sàng");
     }
 
-    const mapping = await getCurrentApprovedMapping(lesson.course.id);
-    const questionVersions = await prisma.questionVersion.findMany({
+    const mapping = await getCurrentApprovedMapping(lesson.course.id, db);
+    return {
+        lesson, mapping,
         where: {
-            question: { lessonId: lesson.id, status: "active" },
+            question: { lessonId: lesson.id, status: "active" as const },
             skillMappings: {
                 some: { mappingVersionId: mapping.id, skill: { courseId: lesson.course.id } },
             },
         },
+    };
+}
+
+export function getLessonResults(ownerId: string, lessonId: string): Promise<LessonResultsDTO> {
+    return prisma.$transaction(async tx => {
+        const { lesson, mapping, where } = await lessonScope(tx, ownerId, lessonId);
+        const versions = await tx.questionVersion.findMany({
+            where,
+            orderBy: [{ questionId: "asc" }, { versionNumber: "asc" }],
+            select: {
+                id: true, questionId: true, prompt: true,
+                quizAttempts: {
+                    where: { userId: ownerId, mappingVersionId: mapping.id },
+                    orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+                    take: 1,
+                    select: { isCorrect: true, submittedAt: true },
+                },
+            },
+        });
+        return {
+            lessonId, title: lesson.title, courseId: lesson.course.id,
+            questions: versions.map(({ id, questionId, prompt, quizAttempts: [last] }) => ({
+                questionId, questionVersionId: id, prompt,
+                latestAttempt: last ? { isCorrect: last.isCorrect, submittedAt: last.submittedAt.toISOString() } : null,
+            })),
+        };
+    }, { isolationLevel: "RepeatableRead" });
+}
+
+export async function listLessonQuestions(
+    ownerId: string,
+    lessonId: string,
+): Promise<QuestionPublicDTO[]> {
+    const { mapping, where } = await lessonScope(prisma, ownerId, lessonId);
+    const questionVersions = await prisma.questionVersion.findMany({
+        where,
         orderBy: [{ questionId: "asc" }, { versionNumber: "asc" }],
         select: {
             id: true,

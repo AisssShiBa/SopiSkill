@@ -1,7 +1,7 @@
 import type { MasteryStatus } from "@sopiskill/shared";
 import { describe, expect, it } from "vitest";
 
-import { recommendNextAction } from "../src/algorithms/adaptive-policy.js";
+import { recommendNextAction, recommendWithMemory } from "../src/algorithms/adaptive-policy.js";
 
 const node = (status: MasteryStatus) => ({ skillId: "node", name: "Hiểu Node", status });
 const traversal = (status: MasteryStatus) => ({ skillId: "traversal", name: "Duyệt danh sách", status });
@@ -60,5 +60,29 @@ describe("adaptive-v1", () => {
     it("cho phép học tiếp sau khi thành thạo cả khóa", () => {
         expect(recommendNextAction([node("proficient"), traversal("proficient")], [prerequisite]))
             .toMatchObject({ action: "continue_learning", targetSkillId: null });
+    });
+});
+
+describe("chính sách độ nhớ ngoại tuyến", () => {
+    const now = new Date(1000);
+    const card = { skillId: "insertion", openMistake: true, retrievability: 0.5, dueAt: now };
+    it("không vượt điều kiện tiên quyết gián tiếp", () => {
+        const skills = [node("learning"), traversal("proficient"), insertion];
+        expect(recommendWithMemory(skills, prerequisiteChain, [card], now)?.targetSkillId).toBe("node");
+    });
+    it("chỉ ưu tiên lỗi khi đến hạn, sau đó xét độ nhớ", () => {
+        const skills = [node("proficient"), traversal("proficient"), insertion];
+        expect(recommendWithMemory(skills, prerequisiteChain, [card], new Date(999)))
+            .toEqual(recommendNextAction(skills, prerequisiteChain));
+        const other = { ...card, skillId: "node", openMistake: false, retrievability: 0.1 };
+        expect(recommendWithMemory(skills, prerequisiteChain, [other, card], now)?.targetSkillId).toBe("insertion");
+        expect(recommendWithMemory(skills, prerequisiteChain, [other, { ...card, openMistake: false }], now)?.targetSkillId).toBe("node");
+    });
+    it("thiếu độ nhớ thì xét hạn rồi thứ tự skillKey đã sắp xếp", () => {
+        const skills = [node("proficient"), traversal("proficient"), insertion];
+        const missing = { ...card, skillId: "node", retrievability: null };
+        const early = { ...card, dueAt: new Date(900) };
+        expect(recommendWithMemory(skills, prerequisiteChain, [early, missing], now)?.targetSkillId).toBe("insertion");
+        expect(recommendWithMemory(skills, prerequisiteChain, [card, missing], now)?.targetSkillId).toBe("node");
     });
 });

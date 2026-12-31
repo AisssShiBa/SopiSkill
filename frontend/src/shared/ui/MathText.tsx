@@ -1,13 +1,21 @@
-import katex from 'katex'
+import { lazy, Suspense } from 'react'
 
-export function MathText({ text }: { text: string }) {
-  return text.split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g).map((part, index) => {
-    if (!part.startsWith('$') || !part.endsWith('$')) return part
-    const delimiter = part.startsWith('$$') ? 2 : 1
-    const html = katex.renderToString(part.slice(delimiter, -delimiter), {
+// Giữ nguyên công thức dạng văn bản khi tải chậm hoặc học ngoại tuyến.
+const Formula = lazy(() => import('katex').then(({ default: katex }) => ({
+  default: ({ source }: { source: string }) => {
+    const delimiter = source.startsWith('$$') ? 2 : 1
+    const html = katex.renderToString(source.slice(delimiter, -delimiter), {
       displayMode: delimiter === 2,
       throwOnError: false,
     })
-    return <span key={index} dangerouslySetInnerHTML={{ __html: html }} />
-  })
+    return <span dangerouslySetInnerHTML={{ __html: html }} />
+  },
+})).catch(() => ({ default: ({ source }: { source: string }) => <span>{source}</span> })))
+
+export function MathText({ text }: { text: string }) {
+  return text.split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g).map((part, index) =>
+    index % 2 === 0 ? part : (
+      <Suspense key={index} fallback={part}><Formula source={part} /></Suspense>
+    ),
+  )
 }

@@ -1,4 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import * as z from 'zod'
+import Icon from '../../handoff/Icon'
+import { readDraft, writeDraft } from '../courses/generationDraft'
 import { ApiError } from '../../shared/api/client'
 import { navigateTo } from '../../shared/navigation'
 import { generateIdempotencyKey } from '../learning/api'
@@ -23,8 +26,14 @@ const STATUS_LABELS: Record<SourceItemDTO['status'], string> = {
   failed: 'Trích xuất thất bại',
 }
 
-export function Sources() {
-  const [tab, setTab] = useState<'mine' | 'public'>('mine')
+const selectionSchema = z.strictObject({
+  expanded: z.string().nullable(), anchors: z.record(z.string(), z.array(z.string())), tab: z.enum(['mine', 'public']),
+})
+
+export function Sources({ userId }: { userId: string }) {
+  const selectionKey = 'sopiskill.sections.' + userId
+  const [saved] = useState(() => readDraft(selectionKey, selectionSchema))
+  const [tab, setTab] = useState<'mine' | 'public'>(saved?.tab ?? 'mine')
   const [sources, setSources] = useState<SourceItemDTO[]>([])
   const [publicSources, setPublicSources] = useState<SourceItemDTO[]>([])
   const [loading, setLoading] = useState(true)
@@ -36,9 +45,14 @@ export function Sources() {
   const [uploading, setUploading] = useState(false)
   const [uploadStatus, setUploadStatus] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [busySourceId, setBusySourceId] = useState<string | null>(null)
+  const [itemError, setItemError] = useState<string | null>(null)
 
-  const [expandedSourceId, setExpandedSourceId] = useState<string | null>(null)
-  const [selectedAnchorsBySource, setSelectedAnchorsBySource] = useState<Record<string, string[]>>({})
+  const [expandedSourceId, setExpandedSourceId] = useState<string | null>(saved?.expanded ?? null)
+  const [selectedAnchorsBySource, setSelectedAnchorsBySource] = useState<Record<string, string[]>>(saved?.anchors ?? {})
+  useEffect(() => {
+    writeDraft(selectionKey, { expanded: expandedSourceId, anchors: selectedAnchorsBySource, tab })
+  }, [selectionKey, expandedSourceId, selectedAnchorsBySource, tab])
 
   useEffect(() => {
     let cancelled = false
@@ -131,6 +145,7 @@ export function Sources() {
             : 'Chưa tải lên được tài liệu. Vui lòng thử lại.',
       )
       setUploadStatus(null)
+      setRefreshTick(tick => tick + 1)
     } finally {
       setUploading(false)
     }
@@ -148,7 +163,7 @@ export function Sources() {
 
   function handleCreateCourseFromSource(source: SourceItemDTO) {
     const selectedSectionAnchors = selectedAnchorsBySource[source.id] ?? []
-    saveSelectedSourceContext({
+    saveSelectedSourceContext(userId, {
       sourceId: source.id,
       sourceTitle: source.title,
       selectedSectionAnchors,
@@ -162,21 +177,37 @@ export function Sources() {
     <section className="preview-form-page preview-stack">
       <header className="preview-row">
         <div>
-          <p className="eyebrow">Nguồn học tập · Verified RAG</p>
-          <h1>Tài liệu của tôi</h1>
+          <p className="eyebrow">Thư viện &amp; Verified RAG</p>
+          <h1 className="page-title">Tài liệu học tập</h1>
         </div>
-        <a className="btn btn-secondary" href="/">Trang chủ</a>
+        <a className="btn btn-secondary btn-sm" href="/">
+          <Icon name="arrowLeft" size={16} /> Trang chủ
+        </a>
       </header>
 
       <form className="card preview-stack" onSubmit={event => { void handleUpload(event) }}>
-        <h2>Tải lên tài liệu học tập</h2>
-        <p className="caption muted">
-          Hỗ trợ {ALLOWED_SOURCE_EXTENSIONS.map(ext => `.${ext}`).join(', ')} (tối đa 25 MB). Sau khi trích xuất, bạn có thể tick chọn đúng chương/mục để tạo khóa học.
-        </p>
-        <label className="field">
-          Chọn tệp tài liệu
+        <div className="upload-header">
+          <span className="source-type-badge" aria-hidden="true">
+            <Icon name="file" size={20} />
+          </span>
+          <div>
+            <h2>Tải lên tài liệu học tập</h2>
+            <p className="caption muted">
+              Hỗ trợ {ALLOWED_SOURCE_EXTENSIONS.map(ext => `.${ext}`).join(', ')} (tối đa 25 MB). Sau khi trích xuất, bạn có thể chọn đúng chương/mục để tạo khóa học.
+            </p>
+          </div>
+        </div>
+        <label className="upload-dropzone">
+          <span className="upload-dropzone-title">
+            {selectedFile ? selectedFile.name : 'Chọn tệp PDF, DOCX, EPUB, Markdown hoặc TXT'}
+          </span>
+          <span className="caption muted">
+            {selectedFile
+              ? `${Math.max(1, Math.round(selectedFile.size / 1024))} KB · Bấm để đổi tệp khác`
+              : 'Nhấn để chọn tệp từ máy tính'}
+          </span>
           <input
-            className="input"
+            className="sr-only"
             type="file"
             accept=".pdf,.docx,.epub,.md,.txt"
             disabled={uploading}
@@ -204,7 +235,19 @@ export function Sources() {
         </div>
       </form>
 
-      <div className="preview-chips" role="tablist" aria-label="Phân loại tài liệu">
+      <div
+        className="preview-chips"
+        role="tablist"
+        aria-label="Phân loại tài liệu"
+        onKeyDown={event => {
+          if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault()
+            const nextIdx = tab === 'mine' ? 1 : 0
+            setTab(nextIdx === 0 ? 'mine' : 'public')
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIdx]?.focus()
+          }
+        }}
+      >
         <button
           type="button"
           role="tab"
@@ -226,7 +269,25 @@ export function Sources() {
       </div>
 
       {loading && <p className="muted" role="status">Đang tải danh sách tài liệu…</p>}
-      {loadError && <p className="card card-wrong" role="alert">{loadError}</p>}
+      {loadError && (
+        <div className="card card-wrong preview-stack" role="alert">
+          <p>{loadError}</p>
+          <div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setLoading(true)
+                setLoadError(null)
+                setRefreshTick(tick => tick + 1)
+              }}
+            >
+              Thử lại
+            </button>
+          </div>
+        </div>
+      )}
+      {itemError && <p className="card card-wrong" role="alert">{itemError}</p>}
 
       {!loading && !loadError && activeList.length === 0 && (
         <p className="card muted">
@@ -240,15 +301,30 @@ export function Sources() {
         const expanded = expandedSourceId === source.id
         const sections = source.briefJson?.sections ?? []
         const chosen = selectedAnchorsBySource[source.id] ?? []
+        const statusBadgeClass =
+          source.status === 'ready'
+            ? 'badge badge-success'
+            : source.status === 'failed'
+              ? 'badge badge-danger'
+              : 'badge badge-muted'
 
         return (
           <article className="card preview-stack" key={source.id}>
             <div className="preview-row">
-              <div className="preview-stack">
-                <h3>{source.title}</h3>
-                <span className="caption muted">{STATUS_LABELS[source.status]}</span>
+              <div className="source-card-head">
+                <span className="source-type-badge" aria-hidden="true">
+                  {source.sourceType.toUpperCase()}
+                </span>
+                <div className="preview-stack" style={{ gap: '2px' }}>
+                  <h3>{source.title}</h3>
+                  <div className="preview-chips">
+                    <span className={statusBadgeClass}>{STATUS_LABELS[source.status]}</span>
+                    {sections.length > 0 && (
+                      <span className="caption muted">{sections.length} chương/mục</span>
+                    )}
+                  </div>
+                </div>
               </div>
-              <span className="pill">.{source.sourceType}</span>
             </div>
 
             {source.briefJson?.summary && <p className="muted">{source.briefJson.summary}</p>}
@@ -281,13 +357,17 @@ export function Sources() {
                           return (
                             <label
                               key={section.anchor}
-                              className={'card preview-option' + (checked ? ' is-selected' : '')}
+                              className={'quiz-option' + (checked ? ' selected' : '')}
                             >
                               <input
+                                className="sr-only"
                                 type="checkbox"
                                 checked={checked}
                                 onChange={() => toggleSection(source.id, section.anchor)}
                               />
+                              <span className="option-letter" aria-hidden="true">
+                                {checked ? '✓' : '·'}
+                              </span>
                               <span>
                                 <strong>{section.title}</strong>
                                 {pageHint && <span className="caption muted">{pageHint}</span>}
@@ -300,12 +380,13 @@ export function Sources() {
                   </>
                 )}
 
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <div className="preview-chips">
                   <button
                     type="button"
                     className="btn btn-light btn-sm"
                     onClick={() => handleCreateCourseFromSource(source)}
                   >
+                    <Icon name="sparkle" size={15} />
                     Tạo khóa học từ tài liệu này
                     {chosen.length > 0 ? ` (${chosen.length} mục)` : ''}
                   </button>
@@ -313,18 +394,61 @@ export function Sources() {
               </div>
             )}
 
-            <div style={{ marginTop: '8px' }}>
-              <button
-                type="button"
-                className="btn btn-light btn-sm"
-                onClick={async () => {
-                  await deleteSource(source.id)
-                  setSources(prev => prev.filter(item => item.id !== source.id))
-                }}
-              >
-                Xóa tài liệu
-              </button>
-            </div>
+            {tab === 'mine' && (source.status === 'failed' || source.status === 'uploaded') && (
+              <div className="preview-chips">
+                <button
+                  type="button"
+                  className="btn btn-light btn-sm"
+                  disabled={busySourceId === source.id}
+                  onClick={async () => {
+                    setBusySourceId(source.id)
+                    setItemError(null)
+                    try {
+                      await triggerSourceIngest(source.id, generateIdempotencyKey())
+                      setRefreshTick(tick => tick + 1)
+                    } catch (error) {
+                      setItemError(
+                        error instanceof ApiError
+                          ? error.message
+                          : 'Chưa thể thử lại trích xuất tài liệu. Vui lòng thử lại.',
+                      )
+                    } finally {
+                      setBusySourceId(null)
+                    }
+                  }}
+                >
+                  {busySourceId === source.id ? 'Đang trích xuất…' : 'Thử lại trích xuất'}
+                </button>
+              </div>
+            )}
+
+            {tab === 'mine' && (
+              <div className="preview-chips">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={busySourceId === source.id}
+                  onClick={async () => {
+                    setBusySourceId(source.id)
+                    setItemError(null)
+                    try {
+                      await deleteSource(source.id)
+                      setSources(prev => prev.filter(item => item.id !== source.id))
+                    } catch (error) {
+                      setItemError(
+                        error instanceof ApiError
+                          ? error.message
+                          : 'Chưa xóa được tài liệu. Vui lòng thử lại.',
+                      )
+                    } finally {
+                      setBusySourceId(null)
+                    }
+                  }}
+                >
+                  {busySourceId === source.id ? 'Đang xóa…' : 'Xóa tài liệu'}
+                </button>
+              </div>
+            )}
           </article>
         )
       })}

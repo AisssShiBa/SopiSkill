@@ -3,13 +3,15 @@ import {
   courseDetailResponseSchema, courseListResponseSchema,
   createCourseResponseSchema, lessonBlocksSchema, lessonDetailSchema, lessonListResponseSchema,
   generationAcceptedResponseSchema, generationJobResponseSchema, courseApprovalResponseSchema,
+  interviewAnswerResponseSchema, interviewStartResponseSchema,
   dataResponseSchema,
-  type CreateCourseRequest, type GenerationRequest,
+  type CreateCourseRequest, type GenerationRequest, type InterviewAnswerRequest,
 } from '@sopiskill/shared'
 import { request } from '../../shared/api/client'
 import {
   cacheLesson,
   getCachedLesson,
+  getOfflineDriver,
   isLikelyNetworkError,
 } from '../../shared/offline/offlineDb'
 
@@ -87,12 +89,13 @@ export async function loadCourse(courseId: string) {
 }
 
 export async function loadLesson(lessonId: string) {
+  const driver = getOfflineDriver()
   try {
     const { data } = await request('/lessons/' + encodeURIComponent(lessonId), wave1LessonDetailResponseSchema, { auth: true })
-    await cacheLesson(data)
+    if (driver === getOfflineDriver()) await cacheLesson(data)
     return data
   } catch (error) {
-    if (isLikelyNetworkError(error)) {
+    if (driver === getOfflineDriver() && isLikelyNetworkError(error)) {
       const cached = await getCachedLesson<z.infer<typeof wave1LessonDetailResponseSchema>['data']>(lessonId)
       if (cached) {
         return cached.data
@@ -136,5 +139,23 @@ export async function retryGeneration(courseId: string) {
   const { data } = await request(`/courses/${encodeURIComponent(courseId)}/retry`, generationAcceptedResponseSchema, {
     auth: true, method: 'POST',
   })
+  return data
+}
+
+export async function startCourseInterview(courseId: string, language?: 'vi' | 'en') {
+  const { data } = await request(
+    `/courses/${encodeURIComponent(courseId)}/interview/start`,
+    interviewStartResponseSchema,
+    { auth: true, method: 'POST', body: language ? { language } : {} },
+  )
+  return data.questions
+}
+
+export async function submitCourseInterviewAnswers(courseId: string, body: InterviewAnswerRequest) {
+  const { data } = await request(
+    `/courses/${encodeURIComponent(courseId)}/interview/answer`,
+    interviewAnswerResponseSchema,
+    { auth: true, method: 'POST', body },
+  )
   return data
 }

@@ -1,3 +1,4 @@
+import { retrieveSource } from "./source-retrieval.service.js";
 import {
     optionPublicSchema,
     type CourseApprovalResultDTO,
@@ -39,6 +40,11 @@ function toAcceptedDto(courseId: string, jobId: string): GenerationAcceptedDTO {
     };
 }
 
+const generationSource = {
+    where: { role: "primary" },
+    select: { sourceId: true, selectedSectionAnchors: true },
+} as const;
+
 async function findExistingJob(
     userId: string,
     idempotencyKey: string,
@@ -49,6 +55,8 @@ async function findExistingJob(
         select: {
             id: true,
             courseId: true,
+            userId: true,
+            course: { select: { sources: generationSource } },
             learningGoal: true,
             targetLevel: true,
             lessonCount: true,
@@ -61,6 +69,8 @@ function replayExistingJob(
     existing: NonNullable<Awaited<ReturnType<typeof findExistingJob>>>,
 ): { created: false; accepted: GenerationAcceptedDTO } {
     if (
+        existing.course.sources[0]?.sourceId !== input.sourceId?.toLowerCase() ||
+        JSON.stringify(existing.course.sources[0]?.selectedSectionAnchors ?? []) !== JSON.stringify(input.selectedSectionAnchors ?? []) ||
         existing.courseId !== input.courseId ||
         existing.learningGoal !== input.learningGoal ||
         existing.targetLevel !== input.targetLevel ||
@@ -116,6 +126,26 @@ function createGenerationInTransaction(
                 "COURSE_STATE_CONFLICT",
                 "Khóa học không ở trạng thái nháp để tạo nội dung",
             );
+        }
+
+        if (input.sourceId) {
+            const source = await tx.source.findFirst({
+                where: { id: input.sourceId, status: "ready", OR: [{ ownerId: userId }, { isPublic: true }] },
+                select: { id: true },
+            });
+            if (!source) throw new AppError(404, "SOURCE_NOT_FOUND", "Không tìm thấy tài liệu sẵn sàng");
+            const anchors = input.selectedSectionAnchors ?? [];
+            const sections = await tx.sourceChunk.findMany({
+                where: { sourceId: source.id, ...(anchors.length ? { sectionAnchor: { in: anchors } } : {}) },
+                distinct: ["sectionAnchor"], select: { sectionAnchor: true }, take: anchors.length || 1,
+            });
+            if (!sections.length || (anchors.length && sections.length !== new Set(anchors).size)) {
+                throw new AppError(400, "INVALID_INPUT", "Chương đã chọn không có trong tài liệu");
+            }
+            await tx.courseSource.deleteMany({ where: { courseId, role: "primary" } });
+            await tx.courseSource.create({ data: {
+                courseId, sourceId: source.id, selectedSectionAnchors: anchors,
+            } });
         }
 
         const job = await tx.generationJob.create({
@@ -251,6 +281,8 @@ export async function processGenerationJob(
         select: {
             id: true,
             courseId: true,
+            userId: true,
+            course: { select: { sources: generationSource } },
             learningGoal: true,
             targetLevel: true,
             lessonCount: true,
@@ -263,7 +295,13 @@ export async function processGenerationJob(
     const adapter = adapterOverride ?? resolveGenerationAdapter();
 
     try {
+        const source = job.course.sources[0];
+        const excerpts = source ? await retrieveSource(
+            job.userId, source.sourceId, source.selectedSectionAnchors as string[], job.learningGoal, true,
+        ) : undefined;
+        if (source && !excerpts?.length) throw new GenerationValidationError("INVALID_CITATION", "Missing course source");
         const rawOutput = await adapter.generate({
+            ...(source ? { sourceId: source.sourceId, selectedSectionAnchors: source.selectedSectionAnchors as string[], excerpts } : {}),
             learningGoal: job.learningGoal,
             targetLevel: job.targetLevel,
             lessonCount: job.lessonCount,
@@ -329,14 +367,42 @@ export async function processGenerationJob(
                 });
             }
 
+            // Resolve only anchors that were actually sent to the generator, inside the write transaction.
+            const chunks = source && excerpts ? await tx.sourceChunk.findMany({
+                where: {
+                    sourceId: source.sourceId, sectionAnchor: { in: excerpts.map(row => row.anchor) },
+                    source: { status: "ready", OR: [{ ownerId: job.userId }, { isPublic: true }] },
+                },
+                select: { id: true, sectionAnchor: true, content: true, pageNumber: true },
+            }) : [];
             for (const lesson of validated.lessons) {
+                const blocks = lesson.blocks;
+                if (blocks) delete blocks.citations;
+                const body = blocks?.sections.map(section => section.body).join("\n") ?? "";
+                const anchors = new Set([...body.matchAll(/\[(sec-\d+)\]/g)].map(match => match[1]));
+                if (source && !anchors.size) {
+                    throw new GenerationValidationError("INVALID_CITATION", "Missing source anchor");
+                }
+                const citations = [...anchors].map(anchor => {
+                    const excerpt = excerpts?.find(item => item.anchor === anchor);
+                    const chunk = chunks.find(item => item.sectionAnchor === anchor && excerpt &&
+                        item.content.startsWith(excerpt.content));
+                    if (!chunk || !source || !excerpt) {
+                        throw new GenerationValidationError("INVALID_CITATION", "Unknown source anchor");
+                    }
+                    return {
+                        sourceId: source.sourceId, chunkId: chunk.id, pageNumber: chunk.pageNumber,
+                        quote: excerpt.content.slice(0, 500).trim(), verified: true,
+                    };
+                });
                 const createdLesson = await tx.lesson.create({
                     data: {
                         courseId: job.courseId,
                         title: lesson.title,
                         position: lesson.position,
                         content: lesson.content,
-                        ...(lesson.blocks !== undefined ? { blocks: lesson.blocks ?? undefined } : {}),
+                        ...(blocks ? { blocks } : {}),
+                        ...(citations.length ? { citations: { create: citations } } : {}),
                     },
                     select: { id: true },
                 });
@@ -468,7 +534,7 @@ export async function processGenerationJob(
             });
         });
     } catch (error) {
-        console.error("[generation.service] runGenerationJob failed:", error);
+        console.error(`Generation failed [jobId=${job.id}]`);
         const errorCode = error instanceof GenerationValidationError
             ? error.code
             : "GENERATION_FAILED";
@@ -494,6 +560,7 @@ export async function getGenerationJobStatus(
             courseId: true,
             status: true,
             progress: true,
+            errorCode: true,
             lessonCount: true,
             readyLessonCount: true,
             proposal: true,
@@ -510,6 +577,8 @@ export async function getGenerationJobStatus(
         courseId: job.courseId,
         status: job.status,
         progress: job.progress,
+        ...(job.status === "failed" && job.errorCode === "INVALID_CITATION"
+            ? { errorCode: "INVALID_CITATION" as const } : {}),
         finishedAt: job.finishedAt ? job.finishedAt.toISOString() : null,
         ...(job.proposal ? { proposal: job.proposal as GenerationJobPublicDTO["proposal"] } : {}),
         ...(job.readyLessonCount > 0
@@ -555,8 +624,16 @@ export async function approveGeneratedCourse(
             );
         }
 
-        const [lessonsCount, skills, prerequisites, questions] = await Promise.all([
-            tx.lesson.count({ where: { courseId: course.id } }),
+        const [lessons, skills, prerequisites, questions] = await Promise.all([
+            tx.lesson.findMany({
+                where: { courseId: course.id },
+                select: {
+                    id: true, blocks: true, citations: { select: {
+                        sourceId: true, verified: true, quote: true,
+                        chunk: { select: { sourceId: true, content: true, sectionAnchor: true } },
+                    } },
+                },
+            }),
             tx.skill.findMany({
                 where: { courseId: course.id },
                 select: { id: true },
@@ -613,6 +690,30 @@ export async function approveGeneratedCourse(
             );
         }
 
+        const lessonsCount = lessons.length;
+        const attached = await tx.courseSource.findFirst({
+            where: { courseId: course.id, role: "primary" },
+            select: { sourceId: true, selectedSectionAnchors: true,
+                source: { select: { ownerId: true, isPublic: true, status: true } } },
+        });
+        const allowed = new Set((attached?.selectedSectionAnchors ?? []) as string[]);
+        const invalidCitation = lessons.some(lesson => {
+            const sections = (lesson.blocks as { sections?: { body: string }[] } | null)?.sections ?? [];
+            const markers = new Set([...sections.map(section => section.body).join("\n")
+                .matchAll(/\[(sec-\d+)\]/g)].map(match => match[1]));
+            if (!attached) return markers.size > 0 || lesson.citations.length > 0;
+            return !markers.size || markers.size !== lesson.citations.length ||
+                lesson.citations.some(citation =>
+                    !citation.verified || citation.sourceId !== attached.sourceId ||
+                    citation.chunk.sourceId !== attached.sourceId || !citation.quote.trim() ||
+                    !citation.chunk.content.includes(citation.quote) ||
+                    !markers.delete(citation.chunk.sectionAnchor) ||
+                    (allowed.size > 0 && !allowed.has(citation.chunk.sectionAnchor)));
+        });
+        if (invalidCitation || (attached && (attached.source.status !== "ready" ||
+            (!attached.source.isPublic && attached.source.ownerId !== userId)))) {
+            throw new AppError(422, "INVALID_CITATION", "Trích dẫn không còn khớp tài liệu hoặc chương đã chọn. Hãy kiểm tra lại nguồn.");
+        }
         if (lessonsCount === 0 || questions.length === 0) {
             throw new AppError(
                 422,

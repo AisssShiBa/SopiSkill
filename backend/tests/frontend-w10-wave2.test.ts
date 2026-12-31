@@ -1,3 +1,4 @@
+import { prerequisitesMet, similarity, transferSource } from "../../frontend/src/features/learning/skillTransfer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuestionPublicDTO } from "@sopiskill/shared";
 
@@ -195,6 +196,8 @@ describe("W10 Wave 2 frontend review, OLM knowledge map & quiz durationMs", () =
                                 skillKey: "KC-01",
                                 name: "Stack",
                                 courseId,
+                                description: null, prerequisiteSkillIds: [],
+                                quizQuestions: [{ lessonId: lesson1Id, questionVersionId: qv1Id }],
                                 pHat: 0.84,
                                 retrievability: 0.91,
                                 masteryStatus: "proficient",
@@ -209,6 +212,8 @@ describe("W10 Wave 2 frontend review, OLM knowledge map & quiz durationMs", () =
                                 skillKey: "KC-02",
                                 name: "Queue",
                                 courseId,
+                                description: null, prerequisiteSkillIds: [],
+                                quizQuestions: [{ lessonId: lesson2Id, questionVersionId: qv2Id }],
                                 pHat: 0.42,
                                 retrievability: 0.55,
                                 masteryStatus: "needs_review",
@@ -243,5 +248,44 @@ describe("W10 Wave 2 frontend review, OLM knowledge map & quiz durationMs", () =
             occurrenceCount: 3,
             targetLessonId: lesson2Id,
         });
+    });
+});
+
+
+describe("Kiểm tra kỹ năng giữa hai khóa", () => {
+    const target = {
+        skillId: skill1Id, name: "Ngăn xếp", description: "Thêm lấy phần tử LIFO",
+        courseId, skillKey: "KC1", masteryStatus: "insufficient_data" as const,
+        openMistakes: [], prerequisiteSkillIds: [], pHat: 0, retrievability: 1,
+        lastReviewAt: null, nextDueAt: null,
+        quizQuestions: [{ lessonId: lesson1Id, questionVersionId: qv1Id }],
+    };
+    const current = { courseId, courseTitle: "B", knowledgeMap: {
+        courseId, modelType: "rule_based" as const, modelVersion: "rule-v1", skills: [target],
+    } };
+    const known = { ...target, courseId: "A", skillId: skill2Id, masteryStatus: "proficient" as const };
+    const prior = { courseId: "A", courseTitle: "A", knowledgeMap: {
+        ...current.knowledgeMap, courseId: "A", skills: [known],
+    } };
+
+    it("cho phép đổi thứ tự từ nhưng tách nghĩa gần và trùng tên khác nghĩa", () => {
+        expect(similarity(target, { name: "LIFO", description: "Ngăn xếp lấy thêm phần tử" })).toBe(1);
+        expect(similarity(target, { name: "Hàng đợi", description: "Thêm lấy phần tử FIFO" })).toBeLessThan(0.82);
+        expect(similarity(target, { name: "Ngăn xếp", description: "Bố trí đồ đạc trong tủ" })).toBeLessThan(0.82);
+    });
+
+    it("chỉ gợi ý từ khóa khác, không sao chép mastery hoặc mở khi thiếu câu", () => {
+        expect(transferSource(target, current, [current, prior])?.courseTitle).toBe("A");
+        expect(transferSource(target, current, [current])).toBeNull();
+        expect(transferSource({ ...target, quizQuestions: [] }, current, [prior])).toBeNull();
+        expect(target.masteryStatus).toBe("insufficient_data");
+    });
+
+    it("không vượt qua tiên quyết gián tiếp hoặc cạnh bị thiếu", () => {
+        const child = { ...target, prerequisiteSkillIds: [known.skillId] };
+        const parent = { ...known, prerequisiteSkillIds: ["base"] };
+        expect(prerequisitesMet(child, [child, parent])).toBe(false);
+        expect(prerequisitesMet(child, [child, parent, { ...target, skillId: "base" }])).toBe(false);
+        expect(prerequisitesMet(child, [child, parent, { ...known, skillId: "base" }])).toBe(true);
     });
 });

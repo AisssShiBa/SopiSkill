@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import {
     courseApprovalResponseSchema,
@@ -16,9 +16,10 @@ import {
     submitAttemptResponseSchema,
 } from "@sopiskill/shared";
 
+import { retrieveSource } from "../src/services/source-retrieval.service.js";
 import { app } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
-import { setGenerationAdapterForTests } from "../src/services/generation-adapter.js";
+import { MockCourseGenerationAdapter, setGenerationAdapterForTests } from "../src/services/generation-adapter.js";
 import {
     processGenerationJob,
     waitForPendingGenerationJobs,
@@ -44,6 +45,12 @@ async function cleanupGeneratedData(): Promise<void> {
         await prisma.$transaction([
             prisma.policyDecision.deleteMany({ where: { courseId: { in: courseIds } } }),
             prisma.learnerSkillState.deleteMany({ where: { skill: { courseId: { in: courseIds } } } }),
+            prisma.learnerMistake.deleteMany({
+                where: { questionVersion: { question: { lesson: { courseId: { in: courseIds } } } } },
+            }),
+            prisma.reviewCard.deleteMany({
+                where: { questionVersion: { question: { lesson: { courseId: { in: courseIds } } } } },
+            }),
             prisma.learningEvent.deleteMany({
                 where: { questionVersion: { question: { lesson: { courseId: { in: courseIds } } } } },
             }),
@@ -55,10 +62,12 @@ async function cleanupGeneratedData(): Promise<void> {
                 where: { question: { lesson: { courseId: { in: courseIds } } } },
             }),
             prisma.question.deleteMany({ where: { lesson: { courseId: { in: courseIds } } } }),
+            prisma.lessonCitation.deleteMany({ where: { lesson: { courseId: { in: courseIds } } } }),
             prisma.lesson.deleteMany({ where: { courseId: { in: courseIds } } }),
             prisma.skillPrerequisite.deleteMany({ where: { mappingVersion: { courseId: { in: courseIds } } } }),
             prisma.skillMappingVersion.deleteMany({ where: { courseId: { in: courseIds } } }),
             prisma.skill.deleteMany({ where: { courseId: { in: courseIds } } }),
+            prisma.courseSource.deleteMany({ where: { courseId: { in: courseIds } } }),
             prisma.generationJob.deleteMany({ where: { courseId: { in: courseIds } } }),
             prisma.course.deleteMany({ where: { id: { in: courseIds } } }),
         ]);
@@ -68,6 +77,8 @@ async function cleanupGeneratedData(): Promise<void> {
     if (userIds.length > 0) {
         await prisma.$transaction([
             prisma.idempotencyKey.deleteMany({ where: { userId: { in: userIds } } }),
+            prisma.sourceChunk.deleteMany({ where: { source: { ownerId: { in: userIds } } } }),
+            prisma.source.deleteMany({ where: { ownerId: { in: userIds } } }),
             prisma.refreshSession.deleteMany({ where: { userId: { in: userIds } } }),
             prisma.user.deleteMany({ where: { id: { in: userIds } } }),
         ]);
@@ -94,6 +105,130 @@ describe("W6-GEN-API: GEN-01, GEN-02, GEN-03 & P0 integration", () => {
 
     afterAll(async () => {
         await cleanupGeneratedData();
+    });
+
+    it("ranks the same six chapters with SQL and optional local E5", async () => {
+        const owner = await createUser("rerank");
+        const auth = `Bearer ${owner.accessToken}`;
+        const chapters = [
+            "Ngăn xếp lấy phần tử vào sau cùng ra trước theo LIFO.",
+            "Hàng đợi xử lý phần tử theo thứ tự đến trước phục vụ trước.",
+            "Tìm kiếm nhị phân liên tục chia đôi mảng đã sắp xếp.",
+            "Danh sách liên kết có các nút chứa dữ liệu và con trỏ kế tiếp.",
+            "Duyệt theo chiều rộng xét lần lượt từng mức của đồ thị.",
+            "Đệ quy gọi lại chính hàm đang chạy cho tới điều kiện dừng.",
+        ];
+        const file = Buffer.from(chapters.map((text, i) => `Chương ${i + 1}: ${text}`).join("\n"));
+        const upload = await request(app).post("/api/v1/sources/upload").set("Authorization", auth)
+            .send({ title: "Ôn tập", sourceType: "txt", byteSize: file.length }).expect(201);
+        const id = upload.body.data.sourceId;
+        await request(app).put(`/api/v1/sources/${id}/content`).set("Authorization", auth)
+            .set("Content-Type", "application/octet-stream").send(file).expect(200);
+        await request(app).post(`/api/v1/sources/${id}/ingest`).set("Authorization", auth)
+            .set("Idempotency-Key", randomUUID()).expect(202);
+        const queries = ["Ngăn xếp", "Hàng đợi", "Tìm kiếm nhị phân", "Danh sách liên kết",
+            "Duyệt theo chiều rộng", "Đệ quy", "Last in first out", "First in first out",
+            "Binary search", "Linked list", "Breadth first traversal", "Recursive function"];
+        try {
+            for (const provider of process.env.TEST_E5 === "1" ? ["sql", "e5"] : ["sql"]) {
+                vi.stubEnv("RAG_RERANKER", provider);
+                const top = [];
+                for (const q of queries) {
+                    const hits = await retrieveSource(owner.id, id, [], q, true);
+                    expect(hits).toHaveLength(5);
+                    top.push(hits[0]!.anchor);
+                }
+                const correct = top.map((anchor, i) => anchor === `sec-${i % chapters.length + 1}`);
+                if (process.env.TEST_E5 === "1") process.stdout.write(`${provider} ${correct.filter(Boolean).length}/12 ${top.join(",")}\n`);
+                expect(correct.slice(0, 6)).toEqual(Array(6).fill(true));
+                if (provider === "e5") expect(correct.slice(6).filter(Boolean).length).toBeGreaterThan(1);
+                expect(await retrieveSource(owner.id, id, ["sec-2"], "LIFO", true))
+                    .toEqual([{ anchor: "sec-2", content: "Chương 2: " + chapters[1] }]);
+                expect(await retrieveSource(owner.id, id, [], "xyzunknown")).toEqual([]);
+            }
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    }, 30000);
+
+    it("only passes the selected chapter to the course generator", async () => {
+        setGenerationAdapterForTests(new MockCourseGenerationAdapter());
+        const owner = await createUser("document-owner");
+        const other = await createUser("unrelated");
+        const course = await createDraftCourseViaApi(owner.accessToken);
+        const otherCourse = await createDraftCourseViaApi(other.accessToken);
+        const auth = `Bearer ${owner.accessToken}`;
+        const file = Buffer.from("Chương 1: secretchapterone\nChương 2: linkedlistchaptertwo");
+        const upload = await request(app).post("/api/v1/sources/upload").set("Authorization", auth)
+            .send({ title: "Cấu trúc dữ liệu", sourceType: "txt", byteSize: file.length }).expect(201);
+        const sourceId = upload.body.data.sourceId;
+        await request(app).put(`/api/v1/sources/${sourceId}/content`).set("Authorization", auth)
+            .set("Content-Type", "application/octet-stream").send(file).expect(200);
+        await request(app).post(`/api/v1/sources/${sourceId}/ingest`).set("Authorization", auth)
+            .set("Idempotency-Key", randomUUID()).expect(202);
+        const otherAuth = `Bearer ${other.accessToken}`;
+        const similar = Buffer.from("Chương 1: linkedlistchaptertwo privateother");
+        const second = await request(app).post("/api/v1/sources/upload").set("Authorization", otherAuth)
+            .send({ title: "Cấu trúc dữ liệu", sourceType: "txt", byteSize: similar.length }).expect(201);
+        const secondId = second.body.data.sourceId;
+        const put = (body: Buffer) => request(app).put(`/api/v1/sources/${secondId}/content`)
+            .set("Authorization", otherAuth).set("Content-Type", "application/octet-stream").send(body);
+        const retryKey = randomUUID();
+        const ingest = () => request(app).post(`/api/v1/sources/${secondId}/ingest`)
+            .set("Authorization", otherAuth).set("Idempotency-Key", retryKey);
+        await put(Buffer.alloc(similar.length, 255)).expect(200);
+        await ingest().expect(400);
+        expect(await prisma.sourceChunk.count({ where: { sourceId: secondId } })).toBe(0);
+        await put(similar).expect(200);
+        await ingest().expect(202);
+        expect(await retrieveSource(owner.id, secondId, [], "linkedlistchaptertwo")).toEqual([]);
+        expect(await retrieveSource(other.id, sourceId, [], "linkedlistchaptertwo", true)).toEqual([]);
+        expect(await retrieveSource(other.id, secondId, [], "linkedlistchaptertwo"))
+            .toEqual([{ anchor: "sec-1", content: similar.toString() }]);
+        const generate = (id: string, token: string, anchor: string, key: string) =>
+            request(app).post(`/api/v1/courses/${id}/generations`).set("Authorization", `Bearer ${token}`)
+                .set("Idempotency-Key", key).send({ learningGoal: "linkedlistchaptertwo", lessonCount: 1,
+                    targetLevel: "beginner", sourceId, selectedSectionAnchors: [anchor] });
+        await generate(otherCourse, other.accessToken, "sec-2", randomUUID()).expect(404);
+        await generate(course, owner.accessToken, "sec-99", randomUUID()).expect(400);
+        const key = randomUUID();
+        await generate(course, owner.accessToken, "sec-2", key).expect(202);
+        await waitForPendingGenerationJobs();
+        await generate(course, owner.accessToken, "sec-1", key).expect(409);
+        const lesson = await prisma.lesson.findFirstOrThrow({ where: { courseId: course } });
+        expect(JSON.stringify(lesson.blocks)).toContain("[sec-2]");
+        expect(JSON.stringify(lesson.blocks)).not.toContain("secretchapterone");
+        expect(JSON.stringify(lesson.blocks)).not.toContain("privateother");
+        const citation = await prisma.lessonCitation.findFirstOrThrow({ where: { lessonId: lesson.id } });
+        expect(citation).toMatchObject({ sourceId, verified: true, quote: "Chương 2: linkedlistchaptertwo" });
+        const approve = () => request(app).post(`/api/v1/courses/${course}/approve`).set("Authorization", auth);
+        await prisma.lessonCitation.update({ where: { id: citation.id }, data: { quote: "unverified" } });
+        const failure = await approve().expect(422);
+        expect(failure.body.error.code).toBe("INVALID_CITATION");
+        await prisma.lessonCitation.update({ where: { id: citation.id }, data: { quote: citation.quote } });
+        await approve().expect(200);
+        const detail = await request(app).get(`/api/v1/lessons/${lesson.id}`).set("Authorization", auth).expect(200);
+        expect(detail.body.data.blocks.citations).toEqual([{
+            sourceTitle: "Cấu trúc dữ liệu", verified: true, quote: citation.quote, pageNumber: null,
+        }]);
+
+        const badCourse = await createDraftCourseViaApi(owner.accessToken);
+        const adapter = new MockCourseGenerationAdapter();
+        setGenerationAdapterForTests({
+            provider: "mock", modelName: "bad-citation",
+            async generate(input) {
+                const draft = await adapter.generate(input);
+                draft.lessons[0].blocks!.sections[0].body = "[sec-1] Unselected chapter";
+                return draft;
+            },
+        });
+        const rejected = await generate(badCourse, owner.accessToken, "sec-2", randomUUID()).expect(202);
+        await waitForPendingGenerationJobs();
+        const job = await request(app).get(`/api/v1/jobs/${rejected.body.data.jobId}`).set("Authorization", auth).expect(200);
+        expect(job.body.data).toMatchObject({ status: "failed", errorCode: "INVALID_CITATION" });
+        expect(await prisma.lesson.count({ where: { courseId: badCourse } })).toBe(0);
+        await request(app).delete(`/api/v1/courses/${course}`).set("Authorization", auth).expect(204);
+        expect(await prisma.source.count({ where: { id: sourceId } })).toBe(1);
     });
 
     it("GEN-01: validates input, enforces Idempotency-Key, handles replay vs 409 conflict & course state conflict", async () => {

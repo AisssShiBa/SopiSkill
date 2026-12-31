@@ -29,13 +29,20 @@ export function DraftCourse() {
     }
   }
 
-  return <section className="preview-form-page preview-stack"><BackLink href="/" label="Khóa học của bạn" /><h1>Tạo bản nháp</h1>
+  return <section className="preview-form-page preview-stack">
+    <BackLink href="/new" label="Tạo khóa học" />
+    <header>
+      <p className="eyebrow">Tạo thủ công</p>
+      <h1 className="page-title">Tạo bản nháp khóa học</h1>
+    </header>
     <form className="card preview-stack" onSubmit={submit}>
-      <label className="field">Tên khóa học<input className="input" required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} /></label>
-      <label className="field">Mô tả (tùy chọn)<textarea className="input" rows={4} maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} /></label>
-      {error && <p role="alert">{error}</p>}
-      <button className="btn btn-light" disabled={saving || !title.trim()}>{saving ? 'Đang lưu…' : 'Lưu bản nháp'}</button>
+      <label className="field">Tên khóa học<input className="input" required maxLength={200} placeholder="Ví dụ: Cấu trúc dữ liệu căn bản" value={title} onChange={e => setTitle(e.target.value)} /></label>
+      <label className="field">Mô tả (tùy chọn)<textarea className="input" rows={4} maxLength={2000} placeholder="Tóm tắt mục tiêu và phạm vi khóa học…" value={description} onChange={e => setDescription(e.target.value)} /></label>
+      {error && <p className="card card-wrong" role="alert">{error}</p>}
+      <button type="submit" className="btn btn-light btn-lg btn-block" disabled={saving || !title.trim()}>{saving ? 'Đang lưu…' : 'Lưu bản nháp'}</button>
     </form>
-    <a href="/preview/new">Xem thử quy trình tạo khóa từ chủ đề</a>
+    <p className="caption muted">
+      Hoặc để Sopi tự xây lộ trình: <a className="link" href="/new/interview">Phỏng vấn tạo khóa bằng AI</a>
+    </p>
   </section>
 }

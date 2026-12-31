@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { QuestionPublicDTO, SubmitAttemptResult } from '@sopiskill/shared'
 import { ApiError } from '../../shared/api/client'
-import { isLikelyNetworkError } from '../../shared/offline/offlineDb'
+import { Progress } from '../../shared/ui/primitives'
+import { getOfflineDriver, isLikelyNetworkError } from '../../shared/offline/offlineDb'
 import {
   enqueueOfflineQuizAttempt,
   OFFLINE_QUEUE_UPDATED_EVENT,
@@ -68,13 +69,15 @@ export function LessonQuizSection({
       const synced = custom.detail?.syncedResults
       if (!synced || synced.length === 0) return
 
-      let matchedAny = false
+      const matched = synced.filter(entry =>
+        questions.some(q => q.id === entry.questionId && q.questionVersionId === entry.result.questionVersionId)
+        && states[entry.questionId]?.idempotencyKey === entry.idempotencyKey)
+      if (!matched.length) return
       setStates(prev => {
         const next = { ...prev }
-        for (const entry of synced) {
+        for (const entry of matched) {
           const current = next[entry.questionId]
           if (!current) continue
-          matchedAny = true
           next[entry.questionId] = {
             ...current,
             submitting: false,
@@ -87,14 +90,12 @@ export function LessonQuizSection({
         }
         return next
       })
-      if (matchedAny) {
-        void onSubmitted()
-      }
+      void onSubmitted()
     }
 
     window.addEventListener(OFFLINE_QUEUE_UPDATED_EVENT, handleQueueUpdated)
     return () => window.removeEventListener(OFFLINE_QUEUE_UPDATED_EVENT, handleQueueUpdated)
-  }, [onSubmitted])
+  }, [onSubmitted, questions, states])
 
   function getState(question: QuestionPublicDTO): QuestionSubmissionState {
     return states[question.id] ?? {
@@ -149,6 +150,7 @@ export function LessonQuizSection({
   }
 
   async function handleSubmit(question: QuestionPublicDTO, currentKey?: string) {
+    const driver = getOfflineDriver()
     const current = getState(question)
     if (current.submitting) return
 
@@ -197,6 +199,7 @@ export function LessonQuizSection({
         }))
         return
       }
+      if (driver !== getOfflineDriver()) return
       if (isLikelyNetworkError(error)) {
         await enqueueOfflineQuizAttempt({
           questionId: question.id,
@@ -240,16 +243,10 @@ export function LessonQuizSection({
         <h2>Câu hỏi kiểm tra ({safeIndex + 1}/{questions.length})</h2>
         <span className="pill">{Math.round(((safeIndex + 1) / questions.length) * 100)}%</span>
       </div>
-      <div style={{ height: 6, borderRadius: 999, background: 'var(--linen)', overflow: 'hidden' }}>
-        <div
-          style={{
-            height: '100%',
-            width: `${Math.round(((safeIndex + 1) / questions.length) * 100)}%`,
-            background: '#6d28d9',
-            transition: 'width 0.25s ease',
-          }}
-        />
-      </div>
+      <Progress
+        value={Math.round(((safeIndex + 1) / questions.length) * 100)}
+        label="Tiến độ câu hỏi kiểm tra"
+      />
 
       {visibleQuestions.map(({ question, index }) => {
         const state = getState(question)
@@ -276,21 +273,28 @@ export function LessonQuizSection({
                   <span className="pill">Lần thử {Math.min(effectiveAttemptNumber, 2)}/2</span>
                 )}
               </div>
-              <span className="caption muted"></span>
             </div>
             <h3>{question.prompt}</h3>
 
             {question.type === 'single_choice' && (
               <fieldset className="preview-options" disabled={state.submitting}>
                 <legend className="sr-only">Chọn đáp án cho câu {index + 1}</legend>
-                {question.options.map(option => {
+                {question.options.map((option, optIdx) => {
                   const selected = state.draft.selectedOptionId === option.id
+                  const letter = String.fromCharCode(65 + optIdx)
+                  const gradedClass =
+                    selected && state.result
+                      ? state.result.isCorrect
+                        ? ' is-correct'
+                        : ' is-wrong'
+                      : ''
                   return (
                     <label
                       key={option.id}
-                      className={'card preview-option' + (selected ? ' is-selected' : '')}
+                      className={'quiz-option' + (selected ? ' selected' : '') + gradedClass}
                     >
                       <input
+                        className="sr-only"
                         type="radio"
                         name={`question-${question.id}`}
                         checked={selected}
@@ -298,6 +302,7 @@ export function LessonQuizSection({
                           updateDraft(question, draft => ({ ...draft, selectedOptionId: option.id }))
                         }
                       />
+                      <span className="option-letter" aria-hidden="true">{letter}</span>
                       <span>{option.text}</span>
                     </label>
                   )
@@ -434,14 +439,6 @@ export function LessonQuizSection({
                       Làm lại (lượt mới)
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={state.submitting}
-                    onClick={() => { void handleSubmit(question, state.idempotencyKey) }}
-                  >
-                    Gửi lại cùng khóa
-                  </button>
                 </>
               )}
 
@@ -516,7 +513,7 @@ export function LessonQuizSection({
                     Đáp án chuẩn được giữ kín ở lần thử đầu. Hãy xem gợi ý trên rồi bấm «Thử lại (lần 2)» hoặc «Hỏi Sopi về câu này».
                   </p>
                 )}
-                {!state.result.isCorrect && shouldRevealAnswer && (
+                {!state.result.isCorrect && (
                   <p className="caption muted">
                     Câu hỏi này đã được ghi nhận vào <a href="/review">Sổ lỗi sai</a> để bạn ôn lại theo lịch FSRS-6.
                   </p>
@@ -556,12 +553,11 @@ export function LessonQuizSection({
                     <p>{state.result.explanation}</p>
                   </div>
                 )}
-                <p className="caption muted">
-                  {null}
-                  {state.lastReplayStatus === 'replayed'
-                    ? ' · Đã trả lại kết quả cũ (idempotent replay, không ghi trùng)'
-                    : ''}
-                </p>
+                {state.lastReplayStatus === 'replayed' && (
+                  <p className="caption muted">
+                    Đã trả lại kết quả cũ (idempotent replay, không ghi trùng)
+                  </p>
+                )}
               </div>
             )}
           </article>

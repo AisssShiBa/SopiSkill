@@ -13,6 +13,8 @@ describe("W9-WAVE1-BE: PATCH /auth/me, GET /me/stats & Notifications", () => {
             await prisma.idempotencyKey.deleteMany({
                 where: { userId: { in: createdUserIds } },
             });
+            await prisma.learnerMistake.deleteMany({ where: { userId: { in: createdUserIds } } });
+            await prisma.reviewCard.deleteMany({ where: { userId: { in: createdUserIds } } });
             await prisma.learningEvent.deleteMany({
                 where: { userId: { in: createdUserIds } },
             });

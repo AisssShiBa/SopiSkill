@@ -20,6 +20,7 @@ import {
   learnerStateResponseSchema,
   lessonDetailResponseSchema,
   lessonListResponseSchema,
+  lessonResultsResponseSchema,
   nextActionResponseSchema,
   paginationQuerySchema,
   questionListResponseSchema,
@@ -296,6 +297,10 @@ describe("generation.ts – job khác trạng thái Course", () => {
   });
 
   it("GEN-02 khi chưa hoàn thành có thể chưa có finishedAt", () => {
+    const invalidCitation = { jobId: JOB, courseId: COURSE, status: "failed", errorCode: "INVALID_CITATION" };
+    expect(generationJobResponseSchema.safeParse({ data: invalidCitation }).success).toBe(true);
+    expect(generationJobResponseSchema.safeParse({ data: { ...invalidCitation, status: "running" } }).success).toBe(false);
+    expect(generationJobResponseSchema.safeParse({ data: { ...invalidCitation, errorCode: "provider internals" } }).success).toBe(false);
     expect(generationJobResponseSchema.safeParse({ data: {
       jobId: JOB, courseId: COURSE, status: "running", progress: null,
     } }).success).toBe(true);
@@ -524,6 +529,8 @@ describe("W10 Wave 2 – knowledge map và review contracts", () => {
       skillKey: "KC-01",
       name: "Node",
       courseId: COURSE,
+      description: null, prerequisiteSkillIds: [],
+      quizQuestions: [{ lessonId: LESSON, questionVersionId: QUESTION_VERSION }],
       pHat: 0.75,
       retrievability: 0.6,
       masteryStatus: "learning",
@@ -544,6 +551,9 @@ describe("W10 Wave 2 – knowledge map và review contracts", () => {
       },
     };
     expect(knowledgeMapResponseSchema.safeParse(response).success).toBe(true);
+    const leaked = { ...skill.quizQuestions[0], answerKey: "secret" };
+    expect(knowledgeMapResponseSchema.safeParse({ data: { ...response.data,
+      skills: [{ ...skill, quizQuestions: [leaked] }] } }).success).toBe(false);
     expect(knowledgeMapResponseSchema.safeParse({ data: { ...response.data, skills: [{ ...skill, pHat: 1.1 }] } }).success).toBe(false);
     expect(knowledgeMapResponseSchema.safeParse({ data: { ...response.data, skills: [{ ...skill, retrievability: undefined }] } }).success).toBe(false);
     expect(knowledgeMapResponseSchema.safeParse({ data: { ...response.data, skills: [{ ...skill, extra: "secret" }] } }).success).toBe(false);
@@ -921,6 +931,20 @@ describe("W12 Wave 4 – Interview và Short-Answer Grade", () => {
     }));
     expect(interviewStartResponseSchema.safeParse({ data: { questions } }).success).toBe(true);
     expect(interviewStartResponseSchema.safeParse({
+      data: {
+        questions: questions.map((q, i) => ({
+          ...q,
+          kind: i === 1 ? "multi" : "single",
+          choices: ["Lựa chọn A", "Lựa chọn B", "Lựa chọn C"],
+        })),
+      },
+    }).success).toBe(true);
+    expect(interviewStartResponseSchema.safeParse({
+      data: {
+        questions: questions.map(q => ({ ...q, choices: ["Chỉ một lựa chọn"] })),
+      },
+    }).success).toBe(false);
+    expect(interviewStartResponseSchema.safeParse({
       data: { questions: [{ id: QUESTION, prompt: "x".repeat(501) }] },
     }).success).toBe(false);
     expect(interviewStartResponseSchema.safeParse({
@@ -1146,4 +1170,17 @@ describe("W13 Wave 5 – Narrated Reel contracts", () => {
       }).success).toBe(false);
     }
   });
+});
+
+it("lesson results allow unattempted questions and reject private fields", () => {
+  const id = "22222222-2222-4222-8222-222222222201";
+  const question = { questionId: id, questionVersionId: id, prompt: "2+2?", latestAttempt: null };
+  const parse = (item: unknown) => lessonResultsResponseSchema.safeParse({
+    data: { lessonId: id, courseId: id, title: "Math", questions: [item] },
+  }).success;
+  expect(parse(question)).toBe(true);
+  const latestAttempt = { isCorrect: false, submittedAt: "2026-12-31T00:00:00.000Z" };
+  expect(parse({ ...question, latestAttempt })).toBe(true);
+  expect(parse({ ...question, answerKey: "A" })).toBe(false);
+  expect(parse({ ...question, latestAttempt: { ...latestAttempt, selectedOptionId: "a" } })).toBe(false);
 });

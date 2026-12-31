@@ -1,9 +1,13 @@
 import * as z from "zod";
 import { dataResponseSchema, uuidSchema } from "./common.js";
 
+export const interviewQuestionKindSchema = z.enum(["single", "multi", "freeform"]);
+
 export const interviewQuestionSchema = z.strictObject({
   id: uuidSchema,
   prompt: z.string().trim().min(1).max(500),
+  kind: interviewQuestionKindSchema.optional(),
+  choices: z.array(z.string().trim().min(1).max(200)).min(2).max(6).optional(),
 });
 
 export const interviewStartResponseSchema = dataResponseSchema(z.strictObject({

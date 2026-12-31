@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import Icon from '../../handoff/Icon'
 
 export function Brand({ marketing = false }: { marketing?: boolean }) {
@@ -32,20 +32,39 @@ export function Progress({ value, label, animated = false }: { value: number; la
 
 export function Dialog({ title, children, onClose, dock = false }: { title: string; children: ReactNode; onClose: () => void; dock?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
     const element = dialog.current
-    element?.showModal()
-    return () => element?.close()
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (element && !element.open) {
+      element.showModal()
+    }
+    return () => {
+      if (element?.open) element.close()
+      if (
+        previouslyFocused &&
+        previouslyFocused.isConnected &&
+        (!document.activeElement || document.activeElement === document.body || element?.contains(document.activeElement))
+      ) {
+        previouslyFocused.focus()
+      }
+    }
   }, [])
   return (
     <dialog
       ref={dialog}
       className={dock ? 'preview-dialog preview-dock' : 'preview-dialog'}
-      aria-labelledby="dialog-title"
-      onCancel={onClose}
+      aria-labelledby={titleId}
+      onCancel={event => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={event => {
+        if (event.target === dialog.current) onClose()
+      }}
     >
       <header className="preview-dialog-header preview-row">
-        <h2 id="dialog-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button className="btn-icon" type="button" aria-label="Đóng" onClick={onClose}>
           <Icon name="close" />
         </button>

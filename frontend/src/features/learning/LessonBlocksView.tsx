@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { LessonDetailDTO } from '@sopiskill/shared'
+import Icon from '../../handoff/Icon'
 import { AuthenticatedFigure, type LessonFigureSpec } from '../../shared/ui/AuthenticatedFigure'
 import { FunctionPlotSvg, type FunctionPlotSpec } from '../../shared/ui/FunctionPlotSvg'
 import { MathText } from '../../shared/ui/MathText'
-import { Progress } from '../../shared/ui/primitives'
 
 export type CodeExampleBlock = {
   title: string
@@ -26,21 +26,55 @@ export type ExtendedLessonBlocks = NonNullable<LessonDetailDTO['blocks']> & {
   citations?: LessonCitationBlock[]
 }
 
-function renderParagraphs(body: string) {
-  const paragraphs = body
+function renderInlineRichText(text: string) {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+  return tokens.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx}>
+          <MathText text={part.slice(2, -2)} />
+        </strong>
+      )
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code key={idx} className="inline-code">
+          {part.slice(1, -1)}
+        </code>
+      )
+    }
+    return <MathText key={idx} text={part} />
+  })
+}
+
+function renderRichBody(body: string) {
+  const chunks = body
     .split(/\n{2,}/)
     .map(part => part.trim())
     .filter(Boolean)
 
-  if (paragraphs.length === 0) {
-    return <p className="course-copy"><MathText text={body} /></p>
+  if (chunks.length === 0) {
+    return <p className="lesson-editorial-copy">{renderInlineRichText(body)}</p>
   }
 
-  return paragraphs.map((paragraph, index) => (
-    <p key={index} className="course-copy">
-      <MathText text={paragraph} />
-    </p>
-  ))
+  return chunks.map((chunk, index) => {
+    const lines = chunk.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+    const isBulletList = lines.length > 1 && lines.every(line => /^[-*•]\s+/.test(line))
+    if (isBulletList) {
+      return (
+        <ul key={index} className="lesson-bullet-list">
+          {lines.map((line, lIdx) => (
+            <li key={lIdx}>{renderInlineRichText(line.replace(/^[-*•]\s+/, ''))}</li>
+          ))}
+        </ul>
+      )
+    }
+    return (
+      <p key={index} className="lesson-editorial-copy">
+        {renderInlineRichText(chunk)}
+      </p>
+    )
+  })
 }
 
 function CodeExampleCard({ example }: { example: CodeExampleBlock }) {
@@ -64,7 +98,11 @@ function CodeExampleCard({ example }: { example: CodeExampleBlock }) {
           <strong>{example.title}</strong>
           <span className="pill">{example.language}</span>
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { void handleCopy() }}>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => { void handleCopy() }}
+        >
           {copied ? 'Đã sao chép' : 'Sao chép'}
         </button>
       </div>
@@ -85,7 +123,7 @@ function InteractiveMediaSection({ blocks }: { blocks: ExtendedLessonBlocks }) {
     <div className="preview-stack">
       {codeExamples.length > 0 && (
         <section className="preview-stack" aria-label="Ví dụ mã nguồn">
-          <h3>Ví dụ mã nguồn ({codeExamples.length})</h3>
+          <p className="eyebrow">Thực hành &amp; Mã nguồn</p>
           {codeExamples.map((example, index) => (
             <CodeExampleCard key={`${example.title}-${index}`} example={example} />
           ))}
@@ -93,7 +131,7 @@ function InteractiveMediaSection({ blocks }: { blocks: ExtendedLessonBlocks }) {
       )}
       {plots.length > 0 && (
         <section className="preview-stack" aria-label="Đồ thị minh họa">
-          <h3>Đồ thị tương tác ({plots.length})</h3>
+          <p className="eyebrow">Đồ thị tương tác</p>
           {plots.map((plot, index) => (
             <FunctionPlotSvg key={`${plot.title}-${index}`} plot={plot} />
           ))}
@@ -101,7 +139,7 @@ function InteractiveMediaSection({ blocks }: { blocks: ExtendedLessonBlocks }) {
       )}
       {figures.length > 0 && (
         <section className="preview-stack" aria-label="Hình minh họa từ tài liệu">
-          <h3>Hình minh họa từ tài liệu ({figures.length})</h3>
+          <p className="eyebrow">Hình minh họa từ tài liệu</p>
           {figures.map((figure, index) => (
             <AuthenticatedFigure key={`${figure.sourceId}-${figure.figureId}-${index}`} figure={figure} />
           ))}
@@ -111,42 +149,60 @@ function InteractiveMediaSection({ blocks }: { blocks: ExtendedLessonBlocks }) {
   )
 }
 
-function TakeawayAndTerms({ blocks }: { blocks: ExtendedLessonBlocks }) {
+export function TakeawayAndTerms({ blocks }: { blocks: ExtendedLessonBlocks }) {
   const citations = blocks.citations ?? []
+  const [selectedTerm, setSelectedTerm] = useState<string | null>(blocks.terms[0]?.term ?? null)
+  const activeTermObj = blocks.terms.find(item => item.term === selectedTerm) ?? blocks.terms[0]
+
   return (
     <div className="preview-stack">
       <section className="preview-takeaway" aria-label="Ghi nhớ nhanh">
-        <strong>Ghi nhớ nhanh. </strong>
-        <MathText text={blocks.takeaway} />
+        <strong>Ghi nhớ nhanh: </strong>
+        {renderInlineRichText(blocks.takeaway)}
       </section>
 
       {blocks.terms.length > 0 && (
-        <section className="preview-stack" aria-label="Thuật ngữ trọng tâm">
-          <h3>Thuật ngữ trọng tâm ({blocks.terms.length})</h3>
-          <dl className="preview-list lesson-terms-list">
-            {blocks.terms.map((item, index) => (
-              <div className="card preview-stack" key={`${item.term}-${index}`}>
-                <dt><strong>{item.term}</strong></dt>
-                <dd className="muted"><MathText text={item.definition} /></dd>
-              </div>
-            ))}
-          </dl>
+        <section className="preview-stack" aria-label="Thuật ngữ trọng tâm" style={{ gap: 'var(--space-md)' }}>
+          <div className="preview-chips" role="group" aria-label="Chọn thuật ngữ để xem định nghĩa">
+            {blocks.terms.map((item, index) => {
+              const active = activeTermObj?.term === item.term
+              return (
+                <button
+                  key={`${item.term}-${index}`}
+                  type="button"
+                  aria-pressed={active}
+                  className={'tutor-chip' + (active ? ' is-active-term' : '')}
+                  onClick={() => setSelectedTerm(item.term)}
+                >
+                  {item.term}
+                </button>
+              )
+            })}
+          </div>
+          {activeTermObj && (
+            <div className="card preview-stack" style={{ gap: 'var(--space-xs)' }}>
+              <strong>{activeTermObj.term}</strong>
+              <p className="muted">{renderInlineRichText(activeTermObj.definition)}</p>
+            </div>
+          )}
         </section>
       )}
 
       {citations.length > 0 && (
-        <section className="preview-stack" aria-label="Nguồn trích dẫn xác thực">
-          <h3>Nguồn trích dẫn xác thực ({citations.length})</h3>
+        <section className="card lesson-citations preview-stack" aria-label="Nguồn của bài học">
+          <h3 className="lesson-citations-title">Nguồn của bài học</h3>
           <ul className="preview-list">
             {citations.map((citation, index) => (
-              <li className="card preview-stack" key={`${citation.sourceTitle}-${index}`}>
+              <li className="preview-stack" key={`${citation.sourceTitle}-${index}`} style={{ gap: 'var(--space-xs)' }}>
                 <div className="preview-row">
                   <strong>
                     {citation.sourceTitle}
                     {citation.pageNumber != null ? ` · trang ${citation.pageNumber}` : ''}
                   </strong>
-                  {citation.verified !== false && (
-                    <span className="badge badge-success">Đã xác thực</span>
+                  {citation.verified === true && (
+                    <span className="badge badge-success">
+                      <Icon name="check" size={13} /> Đã xác thực
+                    </span>
                   )}
                 </div>
                 <blockquote className="lesson-citation-quote">{citation.quote}</blockquote>
@@ -159,95 +215,94 @@ function TakeawayAndTerms({ blocks }: { blocks: ExtendedLessonBlocks }) {
   )
 }
 
-export function LessonBlocksView({ blocks }: { blocks: ExtendedLessonBlocks }) {
-  const [step, setStep] = useState(0)
-  const [showAll, setShowAll] = useState(false)
+export function RichLessonBody({ body }: { body: string }) {
+  return <>{renderRichBody(body)}</>
+}
 
+function getLessonTheoryStepCount(blocks: ExtendedLessonBlocks): number {
   const hasInteractiveMedia =
     (blocks.codeExamples?.length ?? 0) > 0 ||
     (blocks.plots?.length ?? 0) > 0 ||
     (blocks.figures?.length ?? 0) > 0
-  const mediaStepIndex = hasInteractiveMedia ? blocks.sections.length : -1
-  const summaryStepIndex = blocks.sections.length + (hasInteractiveMedia ? 1 : 0)
-  const totalSteps = summaryStepIndex + 1
+  return blocks.sections.length + (hasInteractiveMedia ? 1 : 0)
+}
 
-  const currentStep = Math.min(step, totalSteps - 1)
-  const isMediaStep = hasInteractiveMedia && currentStep === mediaStepIndex
-  const isSummaryStep = currentStep === summaryStepIndex
-  const currentSection = !isMediaStep && !isSummaryStep ? blocks.sections[currentStep] : null
-  const percent = Math.round(((currentStep + 1) / totalSteps) * 100)
+export function LessonBlocksView({
+  blocks,
+  step,
+  showAll,
+  lessonTitle,
+  lessonPosition,
+}: {
+  blocks: ExtendedLessonBlocks
+  step: number
+  showAll: boolean
+  lessonTitle: string
+  lessonPosition: number
+}) {
+  const hasInteractiveMedia =
+    (blocks.codeExamples?.length ?? 0) > 0 ||
+    (blocks.plots?.length ?? 0) > 0 ||
+    (blocks.figures?.length ?? 0) > 0
+  const totalSteps = getLessonTheoryStepCount(blocks)
+  const safeStep = Math.max(0, Math.min(step, totalSteps - 1))
+  const isMediaStep = hasInteractiveMedia && safeStep === blocks.sections.length
+  const isLastStep = safeStep === totalSteps - 1
+  const currentSection = !isMediaStep ? blocks.sections[safeStep] : null
+  const firstCitation = blocks.citations?.[0]
 
-  const nextLabel =
-    currentStep === summaryStepIndex - 1
-      ? 'Xem ghi nhớ & thuật ngữ'
-      : hasInteractiveMedia && currentStep === mediaStepIndex - 1
-        ? 'Xem mã nguồn & đồ thị'
-        : 'Bước tiếp theo'
+  if (showAll) {
+    return (
+      <div className="lesson-editorial preview-stack">
+        <header className="preview-stack" style={{ gap: 'var(--space-xs)' }}>
+          <p className="eyebrow">Bài {lessonPosition} · Toàn bộ lý thuyết</p>
+          <h1 className="lesson-editorial-title">{lessonTitle}</h1>
+          {firstCitation && (
+            <span className="pill preview-citation">
+              {firstCitation.sourceTitle}
+              {firstCitation.pageNumber != null ? ` · tr. ${firstCitation.pageNumber}` : ''}
+            </span>
+          )}
+        </header>
+        {blocks.sections.map((section, index) => (
+          <section className="lesson-section-block preview-stack" key={`${section.heading}-${index}`}>
+            <h2>{section.heading}</h2>
+            {renderRichBody(section.body)}
+          </section>
+        ))}
+        {hasInteractiveMedia && <InteractiveMediaSection blocks={blocks} />}
+        <TakeawayAndTerms blocks={blocks} />
+      </div>
+    )
+  }
 
   return (
-    <section className="preview-stack" aria-label="Nội dung bài học theo từng bước">
-      <div className="card preview-stack">
-        <div className="preview-row">
-          <span className="eyebrow">
-            {showAll
-              ? `${blocks.sections.length} phần · Ghi nhớ & thuật ngữ`
-              : `Bước ${currentStep + 1}/${totalSteps}`}
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => setShowAll(prev => !prev)}
-          >
-            {showAll ? 'Xem từng bước' : 'Xem toàn bộ'}
-          </button>
-        </div>
-        {!showAll && <Progress value={percent} label="Tiến độ đọc bài học" />}
+    <div className="lesson-editorial preview-stack">
+      {currentSection ? (
+        <section className="lesson-section-block preview-stack">
+          <p className="eyebrow">
+            Bài {lessonPosition} · Phần {safeStep + 1}/{blocks.sections.length}
+          </p>
+          <h1 className="lesson-editorial-title">{currentSection.heading}</h1>
+          {safeStep === 0 && firstCitation && (
+            <span className="pill preview-citation">
+              {firstCitation.sourceTitle}
+              {firstCitation.pageNumber != null ? ` · tr. ${firstCitation.pageNumber}` : ''}
+            </span>
+          )}
+          {renderRichBody(currentSection.body)}
+        </section>
+      ) : (
+        <section className="lesson-section-block preview-stack">
+          <p className="eyebrow">Bài {lessonPosition} · Ví dụ &amp; Minh họa</p>
+          <h1 className="lesson-editorial-title">{lessonTitle}</h1>
+          <InteractiveMediaSection blocks={blocks} />
+        </section>
+      )}
 
-        {showAll ? (
-          <div className="preview-stack">
-            {blocks.sections.map((section, index) => (
-              <section className="preview-stack" key={`${section.heading}-${index}`}>
-                <h2>{section.heading}</h2>
-                {renderParagraphs(section.body)}
-              </section>
-            ))}
-            {hasInteractiveMedia && <InteractiveMediaSection blocks={blocks} />}
-            <TakeawayAndTerms blocks={blocks} />
-          </div>
-        ) : (
-          <div className="preview-stack">
-            {currentSection ? (
-              <section className="preview-stack">
-                <h2>{currentSection.heading}</h2>
-                {renderParagraphs(currentSection.body)}
-              </section>
-            ) : isMediaStep ? (
-              <InteractiveMediaSection blocks={blocks} />
-            ) : (
-              <TakeawayAndTerms blocks={blocks} />
-            )}
+      {isLastStep && <TakeawayAndTerms blocks={blocks} />}
 
-            <nav className="preview-row" aria-label="Điều hướng bước học">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={currentStep === 0}
-                onClick={() => setStep(prev => Math.max(0, prev - 1))}
-              >
-                Bước trước
-              </button>
-              <button
-                type="button"
-                className="btn btn-light"
-                disabled={currentStep >= totalSteps - 1}
-                onClick={() => setStep(prev => Math.min(totalSteps - 1, prev + 1))}
-              >
-                {nextLabel}
-              </button>
-            </nav>
-          </div>
-        )}
-      </div>
-    </section>
+      <p className="caption muted lesson-footnote">{lessonTitle}</p>
+    </div>
   )
 }

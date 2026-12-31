@@ -1,3 +1,7 @@
+import { shortLlmOptions } from "../lib/llm-options.js";
+import { readSourceObject, sourceUploadUrl } from "../services/source-storage.service.js";
+import { hashingVector } from "../services/source-retrieval.service.js";
+import { splitSourceText } from "../services/source-chunking.service.js";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import express, { Router } from "express";
 import {
@@ -16,6 +20,10 @@ import { runIdempotentOperation } from "../services/idempotency.service.js";
 
 export const sourcesRouter = Router();
 const uploadedBuffers = new Map<string, Buffer>();
+
+function sanitizePgText(value: string): string {
+    return Buffer.from(value, "utf8").toString("utf8").replace(/\u0000/g, "");
+}
 
 async function extractViaAiService(filename: string, raw: Buffer): Promise<string | null> {
     const baseUrl = (process.env.AI_SERVICE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
@@ -84,11 +92,9 @@ sourcesRouter.post("/sources/upload", requireAuth, async (req, res, next) => {
         const userId = req.auth!.userId;
         const sourceId = randomUUID();
         const objectKey = `sources/${userId}/${sourceId}.${parsed.data.sourceType}`;
-        const minioBase = process.env.MINIO_PUBLIC_URL?.trim().replace(/\/+$/, "");
         const origin = typeof req.headers.origin === "string" ? req.headers.origin.replace(/\/+$/, "") : "http://127.0.0.1:4000";
-        const uploadUrl = minioBase
-            ? `${minioBase}/sopiskill/${objectKey}`
-            : `${origin}/api/v1/sources/${sourceId}/content`;
+        const uploadUrl = await sourceUploadUrl(objectKey)
+            ?? `${origin}/api/v1/sources/${sourceId}/content`;
 
         await prisma.source.create({
             data: {
@@ -114,26 +120,31 @@ sourcesRouter.post("/sources/upload", requireAuth, async (req, res, next) => {
             }),
         );
     } catch (err) {
-        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
 
 sourcesRouter.put(
     "/sources/:sourceId/content",
-    express.raw({ type: "*/*", limit: "26mb" }),
+    requireAuth,
+    express.raw({ type: "*/*", limit: "25mb" }),
     async (req, res, next) => {
     try {
         const sourceIdParsed = uuidSchema.safeParse(req.params.sourceId);
         if (!sourceIdParsed.success) {
             throw new AppError(400, "INVALID_INPUT", "Invalid sourceId");
         }
-        if (Buffer.isBuffer(req.body)) {
-            uploadedBuffers.set(sourceIdParsed.data.toLowerCase(), req.body);
+        const source = await prisma.source.findFirst({
+            where: { id: sourceIdParsed.data, ownerId: req.auth!.userId },
+            select: { id: true, byteSize: true },
+        });
+        if (!source) throw new AppError(404, "SOURCE_NOT_FOUND", "Không tìm thấy tài liệu");
+        if (!Buffer.isBuffer(req.body) || req.body.length !== source.byteSize) {
+            throw new AppError(400, "INVALID_INPUT", "Kích thước tệp không khớp");
         }
+        uploadedBuffers.set(source.id, req.body);
         res.status(200).json({ ok: true });
     } catch (err) {
-        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -165,95 +176,62 @@ sourcesRouter.post("/sources/:sourceId/ingest", requireAuth, async (req, res, ne
                     throw new AppError(404, "SOURCE_NOT_FOUND", "Không tìm thấy tài liệu");
                 }
 
-                const rawBuf = uploadedBuffers.get(source.id);
-                const extractedText = rawBuf
-                    ? await extractViaAiService(`${source.title}.${source.sourceType}`, rawBuf)
+                const rawBuf = uploadedBuffers.get(source.id) ??
+                    (source.status === "ready" ? null : await readSourceObject(source.objectKey, source.byteSize));
+                const decodeText = (buffer: Buffer) => {
+                    try {
+                        return new TextDecoder("utf-8", { fatal: true }).decode(buffer).replace(/\u0000/g, "").trim();
+                    } catch {
+                        throw new AppError(400, "INVALID_INPUT", "Tệp văn bản cần dùng mã hóa UTF-8. Hãy lưu lại và thử lại.");
+                    }
+                };
+                const rawExtractedText = rawBuf
+                    ? ["md", "txt"].includes(source.sourceType)
+                        ? decodeText(rawBuf)
+                        : await extractViaAiService(`${source.title}.${source.sourceType}`, rawBuf)
                     : null;
+                const extractedText = rawExtractedText ? sanitizePgText(rawExtractedText).trim() : null;
 
-                let briefJson = source.briefJson;
+
                 if (extractedText) {
-                    // 1. Ưu tiên tách theo tiêu đề Chương / Chapter / Phần / Bài hoặc Markdown/số mục
-                    let chunks = extractedText
-                        .split(/(?=(?:^|\n)\s*(?:Chương|Chapter|Phần|Bài|CHƯƠNG|CHAPTER)\s+\d+[^\n]*)/)
-                        .map((s) => s.trim())
-                        .filter((s) => s.length > 0);
-
-                    if (chunks.length <= 1) {
-                        chunks = extractedText
-                            .split(/(?=(?:^|\n)\s*(?:#{1,3}\s+\S|[IVXLCDM]+\.\s+\S|\d+\.\d*\s+[A-ZÀ-Ỹ]))/)
-                            .map((s) => s.trim())
-                            .filter((s) => s.length > 0);
-                    }
-
-                    // 2. Semantic fallback: gộp theo ranh giới đoạn văn (\n\n) tối đa ~1500 ký tự, chỉ cắt theo câu nếu 1 đoạn quá dài
-                    if (chunks.length <= 1 && extractedText.length > 1500) {
-                        const paragraphs = extractedText.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-                        chunks = [];
-                        let current = "";
-                        for (const para of paragraphs) {
-                            if (current && current.length + para.length + 2 > 1500) {
-                                chunks.push(current);
-                                current = "";
-                            }
-                            if (para.length > 1500) {
-                                if (current) {
-                                    chunks.push(current);
-                                    current = "";
-                                }
-                                let cursor = 0;
-                                while (cursor < para.length) {
-                                    let end = Math.min(cursor + 1500, para.length);
-                                    if (end < para.length) {
-                                        const dot = para.lastIndexOf(". ", end);
-                                        if (dot > cursor + 600) end = dot + 1;
-                                    }
-                                    chunks.push(para.slice(cursor, end).trim());
-                                    cursor = end;
-                                }
-                            } else {
-                                current = current ? `${current}\n\n${para}` : para;
-                            }
+                    const sections = splitSourceText(extractedText);
+                    const rows = sections.map((section, idx) => {
+                        const content = sanitizePgText(section.content).slice(0, 50_000);
+                        return {
+                            id: randomUUID(),
+                            idx,
+                            anchor: `sec-${idx + 1}`,
+                            content,
+                            embedding: hashingVector(content),
+                        };
+                    });
+                    const briefJson = {
+                        summary: sanitizePgText(extractedText).slice(0, 300) || source.title,
+                        sections: sections.slice(0, 40).map((section, idx) => ({
+                            anchor: `sec-${idx + 1}`,
+                            title: (sanitizePgText(section.title).trim() || `Mục ${idx + 1}`).slice(0, 120),
+                            pageStart: null,
+                            pageEnd: null,
+                        })),
+                    };
+                    await prisma.$transaction(async tx => {
+                        await tx.sourceChunk.deleteMany({ where: { sourceId: source.id } });
+                        for (let offset = 0; offset < rows.length; offset += 100) {
+                            const batch = JSON.stringify(rows.slice(offset, offset + 100));
+                            await tx.$executeRaw`
+                                INSERT INTO source_chunks (id, source_id, chunk_index, section_anchor, content, embedding)
+                                SELECT id, ${source.id}::uuid, idx, anchor, content, embedding::vector
+                                FROM jsonb_to_recordset(${batch}::jsonb)
+                                  AS t(id uuid, idx int, anchor text, content text, embedding text)
+                            `;
                         }
-                        if (current) chunks.push(current);
-                    }
-
-                    await prisma.sourceChunk.deleteMany({ where: { sourceId: source.id } });
-                    for (let idx = 0; idx < chunks.length; idx++) {
-                        await prisma.$executeRaw`
-                            INSERT INTO "source_chunks" ("id", "source_id", "chunk_index", "section_anchor", "content")
-                            VALUES (${randomUUID()}::uuid, ${source.id}::uuid, ${idx}, ${`sec-${idx + 1}`}, ${chunks[idx].replace(/\u0000/g, "")})
-                        `;
-                    }
-                    briefJson = {
-                        summary: extractedText.replace(/\u0000/g, "").slice(0, 300),
-                        sections: chunks.slice(0, 20).map((c, idx) => {
-                            const cleanChunk = c.replace(/\u0000/g, "");
-                            const firstLine = cleanChunk.split(/\r?\n/)[0]?.trim() || cleanChunk.slice(0, 70);
-                            return {
-                                anchor: `sec-${idx + 1}`,
-                                title: firstLine.slice(0, 100),
-                                pageStart: idx + 1,
-                                pageEnd: idx + 1,
-                            };
-                        }),
-                    };
-                } else if (!briefJson) {
-                    briefJson = {
-                        summary: `Tóm tắt tài liệu "${source.title}".`,
-                        sections: [
-                            { anchor: "sec-1", title: "Phần 1: Tổng quan", pageStart: 1, pageEnd: 3 },
-                        ],
-                    };
+                        await tx.source.update({ where: { id: source.id }, data: { status: "ready", briefJson } });
+                    }, { timeout: 30_000, maxWait: 10_000 });
+                } else if (rawBuf || source.status !== "ready" || !source.briefJson) {
+                    throw new AppError(400, "INVALID_INPUT", "Không đọc được nội dung. Hãy kiểm tra tệp và thử lại.");
                 }
 
-                await prisma.source.update({
-                    where: { id: source.id },
-                    data: {
-                        status: "ready",
-                        briefJson,
-                    },
-                });
-
+                if (uploadedBuffers.get(source.id) === rawBuf) uploadedBuffers.delete(source.id);
                 return {
                     statusCode: 202,
                     body: sourceIngestResponseSchema.parse({
@@ -268,7 +246,6 @@ sourcesRouter.post("/sources/:sourceId/ingest", requireAuth, async (req, res, ne
 
         res.status(statusCode).json(body);
     } catch (err) {
-        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -287,7 +264,6 @@ sourcesRouter.get("/sources/discover", requireAuth, async (_req, res, next) => {
             }),
         );
     } catch (err) {
-        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -307,7 +283,6 @@ sourcesRouter.get("/sources", requireAuth, async (req, res, next) => {
             }),
         );
     } catch (err) {
-        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -330,7 +305,6 @@ sourcesRouter.get("/sources/:sourceId", requireAuth, async (req, res, next) => {
         }
         res.status(200).json(sourceDetailResponseSchema.parse({ data: toSourceDto(source) }));
     } catch (err) {
-        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -356,9 +330,9 @@ sourcesRouter.delete("/sources/:sourceId", requireAuth, async (req, res, next) =
             await tx.sourceChunk.deleteMany({ where: { sourceId: source.id } });
             await tx.source.delete({ where: { id: source.id } });
         });
+        uploadedBuffers.delete(source.id);
         res.status(204).send();
     } catch (err) {
-        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });
@@ -409,6 +383,7 @@ sourcesRouter.post("/sources/:sourceId/interview-questions", requireAuth, async 
                 choices: ["Ngắn gọn, đi thẳng vào ví dụ", "Giải thích chi tiết từng bước", "Nhiều câu hỏi thực hành kiểm tra"],
             },
         ];
+        const options = shortLlmOptions(700, 15_000, 0.3);
         const apiKey = process.env.LLM_API_KEY?.trim();
         const baseUrl = (process.env.LLM_BASE_URL ?? "https://api.deepseek.com/v1").replace(/\/$/, "");
         if (chunks.length > 0 && apiKey && process.env.LLM_PROVIDER !== "mock") {
@@ -418,9 +393,7 @@ sourcesRouter.post("/sources/:sourceId/interview-questions", requireAuth, async 
                     method: "POST",
                     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
                     body: JSON.stringify({
-                        model: "deepseek-chat",
-                        temperature: 0.3,
-                        max_tokens: 700,
+                        ...options.completion,
                         messages: [
                             {
                                 role: "system",
@@ -429,7 +402,7 @@ sourcesRouter.post("/sources/:sourceId/interview-questions", requireAuth, async 
                             { role: "user", content: `Document: ${source.title}\nExcerpts:\n${snippet}` },
                         ],
                     }),
-                    signal: AbortSignal.timeout(15_000),
+                    signal: AbortSignal.timeout(options.timeout),
                 });
                 if (resp.ok) {
                     const json = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
@@ -488,7 +461,6 @@ sourcesRouter.get("/library/figures/:sourceId/:figureId", requireAuth, async (re
         res.setHeader("Content-Type", "image/webp");
         res.status(200).send(tinyWebp);
     } catch (err) {
-        console.error("[sources/ingest] error:", err);
         next(err);
     }
 });

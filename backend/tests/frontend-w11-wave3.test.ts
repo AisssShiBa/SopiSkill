@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { draftKey, interviewDraft, readDraft, writeDraft } from "../../frontend/src/features/courses/generationDraft";
 import { loadLesson } from "../../frontend/src/features/courses/api";
 import { generateIdempotencyKey } from "../../frontend/src/features/learning/api";
 import {
+    saveSelectedSourceContext, readSelectedSourceContext, clearSelectedSourceContext,
     listSources,
     loadSourceDetail,
     MAX_SOURCE_BYTES,
     requestSourceUpload,
+    uploadFileToPresignedUrl,
     triggerSourceIngest,
     validateSourceFile,
 } from "../../frontend/src/features/resources/api";
@@ -62,6 +65,46 @@ describe("W11 Wave 3 frontend sources, Tutor SSE, Learner Memory & figures/citat
     afterEach(() => {
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
+    });
+
+    it("restores answers and generated question IDs only for the same account and chapters", () => {
+        const store = new Map<string, string>();
+        vi.stubGlobal("sessionStorage", {
+            getItem: (key: string) => store.get(key) ?? null,
+            setItem: (key: string, value: string) => store.set(key, value),
+            removeItem: (key: string) => store.delete(key),
+        });
+        const source = { sourceId, sourceTitle: "Notes", selectedSectionAnchors: ["sec-2"] };
+        saveSelectedSourceContext("A", source);
+        expect(readSelectedSourceContext("B")).toBeNull();
+        const key = draftKey("A", source, "interview");
+        const draft = {
+            topic: "Stack", step: 0, questions: [{ id: "q", kind: "freeform", prompt: "Goal" }],
+            answers: { q: "LIFO" },
+        };
+        writeDraft(key, draft);
+        expect(readDraft(draftKey("A", readSelectedSourceContext("A"), "interview"), interviewDraft)).toEqual(draft);
+        expect(readDraft(draftKey("B", source, "interview"), interviewDraft)).toBeNull();
+        expect(readDraft(draftKey("A", { ...source, selectedSectionAnchors: [] }, "interview"), interviewDraft)).toBeNull();
+        writeDraft(key, { ...draft, step: 3 });
+        expect(readDraft(key, interviewDraft)).toBeNull();
+        clearSelectedSourceContext("A");
+        expect(readSelectedSourceContext("A")).toBeNull();
+    });
+
+    it("authenticates local PUT only and keeps credentials away from storage", async () => {
+        vi.stubGlobal("location", { origin: "http://localhost:5173" });
+        const file = new Blob(["test"]);
+        const fetchMock = vi.spyOn(globalThis, "fetch")
+            .mockResolvedValueOnce(jsonResponse({ ok: true }))
+            .mockResolvedValueOnce(new Response());
+        const path = `/api/v1/sources/${sourceId}/content`;
+        await uploadFileToPresignedUrl("http://localhost:5173" + path, file);
+        await uploadFileToPresignedUrl("https://storage.example" + path, file);
+        expect(fetchMock.mock.calls[0][0]).toBe(path);
+        expect(fetchMock.mock.calls[0][1]?.body).toBe(file);
+        expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("Authorization")).toBe("Bearer test-access-token");
+        expect(new Headers(fetchMock.mock.calls[1][1]?.headers).has("Authorization")).toBe(false);
     });
 
     it("validates source files (.pdf/.docx/.epub/.md/.txt <= 25MB) and runs upload/ingest/list", async () => {

@@ -1,4 +1,7 @@
-import { createHash, createHmac } from "node:crypto";
+import { shortLlmOptions } from "../lib/llm-options.js";
+import { z } from "zod";
+import { AppError } from "../lib/errors.js";
+import { signAiServiceRequest } from "../lib/ai-signature.js";
 
 export interface ShortGradeResult {
     isCorrect: boolean;
@@ -8,19 +11,6 @@ export interface ShortGradeResult {
     contradictionProb: number;
     misconceptionCode: string | null;
     escalatedToLlm: boolean;
-}
-
-function signAiServiceRequest(method: string, path: string, rawBody: string): Record<string, string> {
-    const secret = process.env.AI_SERVICE_HMAC_SECRET ?? "sopiskill-internal-dev-secret";
-    const timestamp = String(Math.floor(Date.now() / 1000));
-    const bodySha256 = createHash("sha256").update(rawBody).digest("hex");
-    const canonical = `${timestamp}\n${method.toUpperCase()}\n${path}\n${bodySha256}`;
-    const signature = createHmac("sha256", secret).update(canonical).digest("hex");
-    return {
-        "Content-Type": "application/json",
-        "X-Internal-Timestamp": timestamp,
-        "X-Internal-Signature": signature,
-    };
 }
 
 export async function gradeShortAnswerWithCascade(
@@ -42,6 +32,7 @@ export async function gradeShortAnswerWithCascade(
     }
 
     const aiBaseUrl = (process.env.AI_SERVICE_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+    let localAvailable = false;
     let sys1 = {
         calibrated_score: 0,
         sensor_confidence: 0.5,
@@ -62,7 +53,14 @@ export async function gradeShortAnswerWithCascade(
             signal: AbortSignal.timeout(3_000),
         });
         if (resp.ok) {
-            sys1 = (await resp.json()) as typeof sys1;
+            sys1 = z.object({
+                label: z.enum(["entailment", "neutral", "contradiction"]),
+                calibrated_score: z.number().min(0).max(1),
+                sensor_confidence: z.number().min(0).max(1),
+                contradiction_prob: z.number().min(0).max(1),
+                injection_detected: z.boolean(),
+            }).parse(await resp.json());
+            localAvailable = true;
         }
     } catch {
         // ai-service offline -> fall back to uncertain zone so Tier 2 or rule handles it
@@ -82,6 +80,7 @@ export async function gradeShortAnswerWithCascade(
 
     // Confidence-Gated Cascade: escalate to System-2 LLM only in uncertain zone [0.45, 0.80)
     const inUncertainZone = sys1.sensor_confidence >= 0.45 && sys1.sensor_confidence < 0.8;
+    const options = shortLlmOptions(120, 10_000, 0);
     const apiKey = process.env.LLM_API_KEY?.trim();
     const baseUrl = (process.env.LLM_BASE_URL ?? "https://api.deepseek.com/v1").replace(/\/$/, "");
     if (inUncertainZone && apiKey && process.env.LLM_PROVIDER !== "mock") {
@@ -90,9 +89,7 @@ export async function gradeShortAnswerWithCascade(
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
                 body: JSON.stringify({
-                    model: "deepseek-chat",
-                    temperature: 0,
-                    max_tokens: 120,
+                    ...options.completion,
                     messages: [
                         {
                             role: "system",
@@ -104,16 +101,18 @@ export async function gradeShortAnswerWithCascade(
                         },
                     ],
                 }),
-                signal: AbortSignal.timeout(10_000),
+                signal: AbortSignal.timeout(options.timeout),
             });
             if (llmResp.ok) {
                 const json = (await llmResp.json()) as { choices?: Array<{ message?: { content?: string } }> };
                 const raw = json.choices?.[0]?.message?.content ?? "";
                 const clean = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-                const parsed = JSON.parse(clean) as { isCorrect?: boolean; score?: number };
-                const score = typeof parsed.score === "number" ? Math.max(0, Math.min(1, parsed.score)) : (parsed.isCorrect ? 1 : 0);
+                const parsed = z.object({
+                    isCorrect: z.boolean(), score: z.number().min(0).max(1),
+                }).parse(JSON.parse(clean));
+                const score = parsed.score;
                 return {
-                    isCorrect: Boolean(parsed.isCorrect ?? score >= 0.65),
+                    isCorrect: parsed.isCorrect,
                     grader: "cascade",
                     calibratedScore: score,
                     sensorConfidence: sys1.sensor_confidence,
@@ -127,7 +126,11 @@ export async function gradeShortAnswerWithCascade(
         }
     }
 
-    const isCorrect = sys1.label === "entailment" || sys1.calibrated_score >= 0.65;
+    if (!localAvailable) {
+        throw new AppError(503, "GRADING_UNAVAILABLE", "Chưa thể chấm câu trả lời. Vui lòng thử lại.");
+    }
+    // The local score includes partial credit for neutral answers.
+    const isCorrect = sys1.label === "entailment";
     return {
         isCorrect,
         grader: "system1",
@@ -139,3 +142,27 @@ export async function gradeShortAnswerWithCascade(
     };
 }
 
+
+// Giao dịch đầu chỉ đọc và xác minh quyền. Khi cần AI, thoát giao dịch,
+// chấm một lần rồi kiểm tra lại quyền, phiên bản và khóa trong giao dịch ghi.
+class GradeRequired extends Error {
+    constructor(readonly reference: string) { super("Short grade required"); }
+}
+
+export async function withShortGrading<T>(
+    answer: string | undefined,
+    run: (grade: (reference: string) => ShortGradeResult) => Promise<T>,
+): Promise<T> {
+    try {
+        return await run(reference => { throw new GradeRequired(reference); });
+    } catch (error) {
+        if (!(error instanceof GradeRequired) || answer === undefined) throw error;
+        const result = await gradeShortAnswerWithCascade(error.reference, answer);
+        return run(reference => {
+            if (reference !== error.reference) {
+                throw new AppError(503, "GRADING_UNAVAILABLE", "Câu hỏi đã thay đổi. Vui lòng tải lại.");
+            }
+            return result;
+        });
+    }
+}

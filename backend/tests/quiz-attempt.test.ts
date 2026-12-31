@@ -88,6 +88,8 @@ describe("QUIZ-02 qua Express và PostgreSQL", () => {
                     prisma.refreshSession.deleteMany({ where: { userId: owner.id } }),
                     prisma.learnerSkillState.deleteMany({ where: { userId: owner.id } }),
                     prisma.policyDecision.deleteMany({ where: { userId: owner.id } }),
+                    prisma.learnerMistake.deleteMany({ where: { userId: owner.id } }),
+                    prisma.reviewCard.deleteMany({ where: { userId: owner.id } }),
                     prisma.learningEvent.deleteMany({ where: { userId: owner.id } }),
                     prisma.quizAttempt.deleteMany({ where: { userId: owner.id } }),
                     prisma.questionSkill.deleteMany({ where: { mappingVersion: { courseId } } }),
@@ -421,13 +423,13 @@ describe("QUIZ-02 qua Express và PostgreSQL", () => {
         expect(await getSkillState(skill.id)).toMatchObject({ status: "learning" });
         const practice = await readNextAction(course.id, owner.accessToken).expect(200);
         expect(nextActionResponseSchema.parse(practice.body).data)
-            .toMatchObject({ action: "practice_skill", targetSkillId: skill.id });
+            .toMatchObject({ action: "review_skill", reasonCode: "OPEN_MISTAKE_DUE", targetSkillId: skill.id });
         await submit(randomUUID(), { selectedOptionId: "b" }, learnerFixture).expect(201);
         const saved = await getSkillState(skill.id);
         expect(saved).toMatchObject({ status: "needs_review" });
         const firstRead = await readNextAction(course.id, owner.accessToken).expect(200);
         expect(nextActionResponseSchema.parse(firstRead.body).data).toMatchObject({
-            action: "review_skill", targetSkillId: skill.id, reasonCode: "RECENT_ERRORS", policyVersion: "adaptive-v1",
+            action: "review_skill", targetSkillId: skill.id, reasonCode: "OPEN_MISTAKE_DUE", policyVersion: "adaptive-memory-v1",
         });
 
         const duplicate = await submit(keys[0], {}, learnerFixture).expect(200);

@@ -48,3 +48,36 @@ def test_extract_and_embed_hashing():
     assert res_emb.status_code == 200
     assert len(res_emb.json()["embeddings"][0]) == 64
 
+
+
+def test_local_grading_semantics():
+    import pytest
+    if os.getenv("SYSTEM_ONE_PROVIDER") != "transformers" or not os.getenv("SYSTEM_ONE_MODEL_DIR"):
+        pytest.skip("Set SYSTEM_ONE_MODEL_DIR and SYSTEM_ONE_PROVIDER=transformers for the local model")
+    for answer, label in [
+        ("Stack dùng LIFO", "entailment"),
+        ("Stack không hoạt động theo LIFO", "contradiction"),
+        ("Stack hoạt động", "neutral"),
+    ]:
+        body = json.dumps({"reference_answer": "Stack hoạt động theo LIFO", "student_answer": answer}).encode()
+        res = client.post("/grade-short", content=body, headers=sign("POST", "/grade-short", body))
+        assert res.status_code == 200
+        result = res.json()
+        assert result["provider"] == "system1-xlmr"
+        assert result["label"] == label
+
+
+def test_e5_is_opt_in_and_can_be_unavailable(monkeypatch):
+    monkeypatch.delenv("E5_MODEL_DIR", raising=False)
+
+    def post(**args):
+        body = json.dumps({"texts": ["query: stack", "passage: LIFO"], **args}).encode()
+        return client.post("/embed", content=body, headers=sign("POST", "/embed", body))
+
+    assert post().json()["provider"] == "hashing"
+    assert post(provider="e5").status_code == 503
+    assert post(provider="e5", dim=64).status_code == 400
+    monkeypatch.setenv("E5_MODEL_DIR", "test")
+    monkeypatch.setattr("app._embed_e5", lambda texts: [[1.] + [0.] * 383 for _ in texts])
+    result = post(provider="e5").json()
+    assert result["provider"] == "e5" and len(result["embeddings"]) == 2

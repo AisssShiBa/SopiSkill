@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../../shared/api/client'
-import { Brand } from '../../shared/ui/primitives'
+import { Brand, Progress } from '../../shared/ui/primitives'
 import Icon from '../../handoff/Icon'
 import { navigateTo } from '../../shared/navigation'
 import { useAuth } from './auth-context'
@@ -62,10 +62,12 @@ export function Login() {
       setSubmitting(false)
     }
   }
-  return <main className="auth-shell"><section className="preview-auth">
-    <a className="eyebrow" href="/">SopiSkill</a>
-    <h1>Học bất cứ điều gì.</h1>
-    <p className="muted">Nói cho Sopi biết bạn muốn học điều gì. Hệ thống sẽ hỏi vài câu, rồi giúp bạn học theo cách phù hợp với bạn.</p>
+  return <main className="auth-shell"><section className="card preview-auth">
+    <div className="auth-brand-wrap">
+      <Brand />
+    </div>
+    <h1>{register ? 'Tạo tài khoản mới' : 'Chào mừng trở lại'}</h1>
+    <p className="muted">Nói cho Sopi biết bạn muốn học điều gì. Hệ thống sẽ thiết kế lộ trình riêng và đồng hành từng bước.</p>
     <form className="auth-form" onSubmit={submit} noValidate>
       <label className="field">Email<input className="input" type="email" placeholder="ban@sopiskill.test" autoComplete="email" required aria-describedby={error ? 'auth-error' : undefined} value={email} onChange={event => setEmail(event.target.value)} /></label>
       <label className="field">Mật khẩu<input className="input" type="password" placeholder="Tối thiểu 8 ký tự" autoComplete={register ? 'new-password' : 'current-password'} required minLength={8} aria-describedby={error ? 'auth-error' : undefined} value={password} onChange={event => setPassword(event.target.value)} /></label>
@@ -75,7 +77,6 @@ export function Login() {
       {error && <p className="auth-error" id="auth-error" role="alert">{error}</p>}
       <button type="submit" className="btn btn-light btn-lg btn-block" disabled={submitting}>{submitting ? 'Đang xử lý…' : register ? 'Đăng ký' : 'Đăng nhập'}</button>
     </form>
-    <div className="preview-auth-secondary"><span className="caption muted">Hoặc tiếp tục với</span><button type="button" className="btn btn-secondary btn-block" disabled>Tiếp tục với Google</button><button type="button" className="btn btn-secondary btn-block" disabled>Tiếp tục với Apple</button></div>
     <p className="caption">{register ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'} <button type="button" className="btn-text preview-link" onClick={() => setRegister(!register)}>{register ? 'Đăng nhập' : 'Đăng ký'}</button></p>
   </section></main>
 }
@@ -90,10 +91,48 @@ export function Onboarding() {
   const [step, setStep] = useState(0)
   const [choice, setChoice] = useState('')
   const [prompt, ...options] = onboarding[step]
-  return <section className="onboarding-page"><p className="eyebrow">Cá nhân hóa · xem thử</p><h1>Thiết lập lộ trình học của bạn</h1>
-    <div className="card preview-stack"><h3>{step + 1}. {prompt}</h3>
-      <div className="onboarding-chip-grid">{options.map(option => <button type="button" key={option} className={'onboarding-chip' + (choice === option ? ' is-selected' : '')} aria-pressed={choice === option} onClick={() => setChoice(option)}>{option}</button>)}</div>
-      <div className="preview-row"><a className="btn btn-secondary" href="/">Bỏ qua</a><button className="btn btn-light" disabled={!choice} onClick={() => { if (step === onboarding.length - 1) navigateTo('/'); else { setStep(step + 1); setChoice('') } }}>Tiếp tục</button></div>
+  return <section className="preview-form-page preview-stack onboarding-page">
+    <div className="preview-row">
+      <p className="eyebrow">Cá nhân hóa trải nghiệm</p>
+      <span className="pill">Bước {step + 1}/{onboarding.length}</span>
+    </div>
+    <h1 className="page-title">Thiết lập lộ trình học của bạn</h1>
+    <Progress value={Math.round(((step + 1) / onboarding.length) * 100)} label="Tiến độ thiết lập" />
+    <div className="card preview-stack">
+      <h2>{prompt}</h2>
+      <div className="preview-options">
+        {options.map((option, idx) => {
+          const selected = choice === option
+          return (
+            <button
+              type="button"
+              key={option}
+              className={'quiz-option' + (selected ? ' selected' : '')}
+              aria-pressed={selected}
+              onClick={() => setChoice(option)}
+            >
+              <span className="option-letter" aria-hidden="true">
+                {selected ? '✓' : String.fromCharCode(65 + idx)}
+              </span>
+              <span>{option}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="preview-row">
+        <a className="btn btn-secondary" href="/">Bỏ qua</a>
+        <button
+          type="button"
+          className="btn btn-light"
+          disabled={!choice}
+          onClick={() => {
+            if (step === onboarding.length - 1) navigateTo('/')
+            else { setStep(step + 1); setChoice('') }
+          }}
+        >
+          {step === onboarding.length - 1 ? 'Hoàn tất' : 'Tiếp tục'}
+        </button>
+      </div>
     </div>
   </section>
 }

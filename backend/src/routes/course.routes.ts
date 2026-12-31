@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { z } from "zod";
 import {
     generationAcceptedResponseSchema,
     interviewAnswerRequestSchema,
@@ -7,6 +8,7 @@ import {
     interviewStartResponseSchema,
 } from "@sopiskill/shared";
 import { startCourseGeneration } from "../services/generation.service.js";
+import { generateCourseInterviewQuestions } from "../services/interview.service.js";
 
 import {
     createCourseHandler,
@@ -29,16 +31,27 @@ export const courseRouter = Router();
 
 courseRouter.use(requireAuth);
 
+const interviewStartBodySchema = z.strictObject({
+    language: z.enum(["vi", "en"]).optional(),
+}).optional();
+
 courseRouter.post("/:courseId/interview/start", async (req, res, next) => {
     try {
         const parsed = uuidSchema.safeParse(req.params.courseId);
         if (!parsed.success) {
             throw new AppError(400, "INVALID_INPUT", "Invalid courseId");
         }
+        const rawBody = req.body && typeof req.body === "object" && Object.keys(req.body as object).length > 0
+            ? req.body
+            : undefined;
+        const parsedBody = interviewStartBodySchema.safeParse(rawBody);
+        if (!parsedBody.success) {
+            throw new AppError(400, "INVALID_INPUT", parsedBody.error.issues[0]?.message ?? "Invalid request body");
+        }
         const userId = req.auth!.userId;
         const course = await prisma.course.findFirst({
             where: { id: parsed.data, ownerId: userId },
-            select: { id: true, title: true },
+            select: { id: true, title: true, description: true },
         });
         if (!course) {
             throw new AppError(404, "COURSE_NOT_FOUND", "Không tìm thấy khóa học");
@@ -53,11 +66,6 @@ courseRouter.post("/:courseId/interview/start", async (req, res, next) => {
             }));
             return;
         }
-        let questions = [
-            { id: randomUUID(), prompt: `Mục tiêu chính của bạn khi học "${course.title}" là gì?` },
-            { id: randomUUID(), prompt: "Bạn đã có kiến thức nền tảng nào liên quan đến chủ đề này chưa?" },
-            { id: randomUUID(), prompt: "Bạn muốn ưu tiên thực hành bài tập hay nắm vững lý thuyết trước?" },
-        ];
 
         const chunks = await prisma.$queryRaw<Array<{ content: string }>>`
             SELECT sc.content
@@ -67,44 +75,12 @@ courseRouter.post("/:courseId/interview/start", async (req, res, next) => {
             ORDER BY sc.chunk_index ASC
             LIMIT 4
         `;
-        const apiKey = process.env.LLM_API_KEY?.trim();
-        const baseUrl = (process.env.LLM_BASE_URL ?? "https://api.deepseek.com/v1").replace(/\/$/, "");
-        if (chunks.length > 0 && apiKey && process.env.LLM_PROVIDER !== "mock") {
-            try {
-                const snippet = chunks.map((c) => c.content.slice(0, 400)).join("\n---\n");
-                const resp = await fetch(`${baseUrl}/chat/completions`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-                    body: JSON.stringify({
-                        model: "deepseek-chat",
-                        temperature: 0.3,
-                        max_tokens: 400,
-                        messages: [
-                            {
-                                role: "system",
-                                content: 'Return ONLY a JSON object: {"questions":["q1","q2","q3"]} with 3 short Vietnamese diagnostic questions tailored to the document so we know what the learner already knows and wants to focus on.',
-                            },
-                            { role: "user", content: `Course: ${course.title}\nDocument excerpts:\n${snippet}` },
-                        ],
-                    }),
-                    signal: AbortSignal.timeout(15_000),
-                });
-                if (resp.ok) {
-                    const json = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
-                    const raw = json.choices?.[0]?.message?.content ?? "";
-                    const clean = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-                    const parsedJson = JSON.parse(clean) as { questions?: unknown };
-                    if (Array.isArray(parsedJson.questions) && parsedJson.questions.length >= 3) {
-                        questions = parsedJson.questions.slice(0, 3).map((q) => ({
-                            id: randomUUID(),
-                            prompt: String(q).slice(0, 500),
-                        }));
-                    }
-                }
-            } catch {
-                // Fallback to default questions
-            }
-        }
+        const questions = await generateCourseInterviewQuestions({
+            courseTitle: course.title,
+            description: course.description,
+            language: parsedBody.data?.language ?? "vi",
+            chunks,
+        });
         await prisma.courseInterview.upsert({
             where: { courseId: course.id },
             create: { courseId: course.id, questionsJson: questions, answersJson: [], status: "pending" },
@@ -215,6 +191,9 @@ courseRouter.delete("/:courseId", async (req, res, next) => {
             await tx.policyDecision.deleteMany({ where: { courseId: course.id } });
             await tx.learnerSkillState.deleteMany({ where: { skill: { courseId: course.id } } });
             await tx.learningEvent.deleteMany({ where: { skill: { courseId: course.id } } });
+            await tx.shortAnswerGrade.deleteMany({ where: { attempt: { questionVersion: { question: { lesson: { courseId: course.id } } } } } });
+            await tx.reviewCard.deleteMany({ where: { skill: { courseId: course.id } } });
+            await tx.learnerMistake.deleteMany({ where: { skill: { courseId: course.id } } });
             await tx.quizAttempt.deleteMany({ where: { questionVersion: { question: { lesson: { courseId: course.id } } } } });
             await tx.questionSkill.deleteMany({ where: { questionVersion: { question: { lesson: { courseId: course.id } } } } });
             await tx.questionVersion.deleteMany({ where: { question: { lesson: { courseId: course.id } } } });
@@ -222,6 +201,9 @@ courseRouter.delete("/:courseId", async (req, res, next) => {
             await tx.skillPrerequisite.deleteMany({ where: { mappingVersion: { courseId: course.id } } });
             await tx.skillMappingVersion.deleteMany({ where: { courseId: course.id } });
             await tx.skill.deleteMany({ where: { courseId: course.id } });
+            await tx.lessonCitation.deleteMany({ where: { lesson: { courseId: course.id } } });
+            await tx.courseSource.deleteMany({ where: { courseId: course.id } });
+            await tx.courseInterview.deleteMany({ where: { courseId: course.id } });
             await tx.lesson.deleteMany({ where: { courseId: course.id } });
             await tx.generationJob.deleteMany({ where: { courseId: course.id } });
             await tx.course.delete({ where: { id: course.id } });

@@ -41,9 +41,10 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'PUT' | 'GET' | 'POST' | 'PATCH' | 'DELETE'
   auth?: boolean
   csrf?: boolean
+  rawBody?: Blob
   body?: unknown
   idempotencyKey?: string
   headers?: Record<string, string>
@@ -101,7 +102,7 @@ export async function request<T>(
     method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
     headers,
     credentials: 'include',
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: options.rawBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
   })
 
   if (response.status === 204) return undefined as T

@@ -34,3 +34,6 @@ if (!process.env.JWT_ACCESS_SECRET && !process.env.JWT_SECRET) {
     process.env.JWT_ACCESS_SECRET =
         "sopiskill-test-jwt-access-secret-fixture-only-32chars";
 }
+
+// Vitest must never inherit a billable provider key from the development environment.
+delete process.env.LLM_API_KEY;

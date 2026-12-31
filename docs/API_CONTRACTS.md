@@ -704,12 +704,14 @@ Lần nộp mới cập nhật `LearnerSkillState` cùng giao dịch với `Quiz
 
 **Auth:** Bearer. **HTTP success:** `200 OK`.
 
-**Nguyên tắc HTTP:** GET chỉ đọc `PolicyDecision` mới nhất của người gọi trong Course họ sở hữu, hoặc trả `data: null` nếu chưa có quyết định. Backend lưu gợi ý mới đồng bộ, sau khi tính mastery và trong cùng giao dịch với lượt nộp Quiz mới. Gửi lại lượt đã lưu giữ nguyên kết quả và số bản ghi.
+GET chỉ đọc `PolicyDecision` mới nhất của người gọi trong khóa họ sở hữu, hoặc trả `data: null`. Backend ghi quyết định `adaptive-memory-v1` trong giao dịch Quiz sau khi tính mastery theo `rule-v1` và sau khi cập nhật thẻ trong giao dịch Review nếu có mapping đã duyệt. Review giữ nguyên mastery. Gửi lại cùng khóa và nội dung không tạo thêm quyết định. Thời gian trôi làm thay đổi danh sách `reviews/due`, còn gợi ý đã lưu giữ nguyên cho tới sự kiện tiếp theo.
 
-**Quy tắc `adaptive-v1`:** Dùng đồ thị của mapping đã duyệt được dùng khi chấm. Xét các kỹ năng mà toàn bộ kỹ năng tiên quyết trực tiếp và gián tiếp đã `proficient`. Ví dụ với A → B → C, cả A và B phải thành thạo mới gợi ý C. Ưu tiên theo thứ tự trong bảng và dùng `skillKey` tăng dần nếu có nhiều kỹ năng cùng mức ưu tiên.
+Chỉ xét kỹ năng có toàn bộ tiên quyết trực tiếp và gián tiếp đã `proficient`. Thẻ đến hạn phải thuộc người học và gắn với kỹ năng chính qua phiên bản câu hỏi hiện hành trong mapping đã duyệt. Trong nhóm ưu tiên cao nhất, chọn xác suất nhớ FSRS thấp nhất, sau đó hạn sớm nhất rồi `skillKey` tăng dần. Nếu thiếu xác suất của bất kỳ thẻ nào trong nhóm, bỏ tiêu chí xác suất cho cả nhóm. Khi không có thẻ phù hợp, dùng thứ tự của `adaptive-v1` từ `RECENT_ERRORS` trở xuống và phân định bằng `skillKey` tăng dần.
 
 | Điều kiện | Hành động | `reasonCode` |
 | --- | --- | --- |
+| Thẻ đến hạn có lỗi mở | `review_skill` | `OPEN_MISTAKE_DUE` |
+| Thẻ đến hạn khác | `review_skill` | `REVIEW_DUE` |
 | Kỹ năng cần ôn | `review_skill` | `RECENT_ERRORS` |
 | Kỹ năng đang học | `practice_skill` | `WEAK_SKILL_PREREQUISITES_MET` |
 | Kỹ năng chưa đủ dữ liệu có các kỹ năng tiên quyết đã thành thạo | `next_lesson` | `PREREQUISITES_MASTERED` |
@@ -725,7 +727,7 @@ Lần nộp mới cập nhật `LearnerSkillState` cùng giao dịch với `Quiz
     "targetSkillId": "550e8400-e29b-41d4-a716-446655440402",
     "reasonCode": "WEAK_SKILL_PREREQUISITES_MET",
     "message": "Nên luyện lại kỹ năng Traversal trước khi sang bài tiếp theo.",
-    "policyVersion": "adaptive-v1",
+    "policyVersion": "adaptive-memory-v1",
     "createdAt": "2026-11-21T09:31:00.000Z"
   }
 }
@@ -784,6 +786,8 @@ Trường `message` là bản diễn giải hiển thị, **không thay thế `r
 
 **Auth:** Bearer. **HTTP success:** `200 OK`. Chỉ người sở hữu job có quyền đọc.
 
+Chỉ job `failed` mới có thể trả trường tùy chọn `errorCode` với giá trị `INVALID_CITATION`. Không công khai mã lỗi nội bộ của nhà cung cấp.
+
 ```json
 {
   "data": {
@@ -823,7 +827,9 @@ GEN-02 cũ không có `proposal` vẫn hợp lệ. Khi job `succeeded` va Course
 }
 ```
 
-**Errors:** `404 COURSE_NOT_FOUND`, `409 COURSE_STATE_CONFLICT`, `422 INVALID_SKILL_GRAPH`, `422 INCOMPLETE_QUESTION_MAPPING`.
+**Errors:** `404 COURSE_NOT_FOUND`, `409 COURSE_STATE_CONFLICT`, `422 INVALID_SKILL_GRAPH`, `422 INCOMPLETE_QUESTION_MAPPING`, `422 INVALID_CITATION`.
+
+Với khóa từ tài liệu, backend đối chiếu các dấu `[sec-N]` trong `blocks.sections[].body` với đoạn đã gửi để sinh bài thuộc nguồn và chương được chọn. Backend tự tạo `lesson_citations` với tối đa 500 ký tự trích từ đoạn gốc. Khi duyệt, kiểm tra lại quyền đọc, nguồn, chương, dấu và nội dung trích. Chi tiết bài lấy trích dẫn từ bản ghi đã xác minh. Xác minh này chỉ chứng minh đoạn trích tồn tại trong nguồn. Khi hỏi Tutor về tài liệu, câu trả lời tra cứu kèm đoạn và dấu nguồn, hoặc thông báo thiếu căn cứ nếu không khớp từ khóa.
 
 ---
 
@@ -975,11 +981,11 @@ Job cũ: `phase=proposal` mặc định nhưng `status` mới là nguồn sự t
 
 ### 10.1. GET `/api/v1/me/knowledge-map`
 
-**Auth:** Bearer. **Trạng thái:** hợp đồng Shared đã chốt; route chờ W10-WAVE2-BE của Đạt.
+Yêu cầu Bearer. Có thể truyền `courseId` dạng UUID v4. Nếu bỏ qua, server chọn khóa ready cập nhật gần nhất của người đang đăng nhập. Mã sai định dạng trả 400 INVALID_INPUT, thiếu xác thực trả 401, khóa ngoài quyền sở hữu hoặc không tồn tại trả 404 COURSE_NOT_FOUND.
 
-Response `{ data: { courseId, modelType, modelVersion, skills } }`. Mỗi phần tử kỹ năng có `skillId`, `skillKey`, `name`, `courseId`, `pHat` (0..1), `retrievability` (0..1), `masteryStatus`, `lastReviewAt` nullable, `nextDueAt` nullable và `openMistakes` strict. `modelType` chấp nhận cả `rule_based` và `bayesian_fsrs6` để tương thích ngược.
+Response `{ data: { courseId, modelType, modelVersion, skills } }`. Mỗi kỹ năng có `skillId`, `skillKey`, `name`, `description` có thể null, `courseId`, `pHat` và `retrievability` trong [0,1], `masteryStatus`, `lastReviewAt` và `nextDueAt` có thể null, `openMistakes`, `prerequisiteSkillIds` và `quizQuestions`. Hai mảng cuối lấy theo mapping approved có versionNumber lớn nhất trong khóa. Nếu chưa duyệt, cả hai mảng rỗng.
 
-**Errors:** `401 UNAUTHORIZED`, `404 COURSE_NOT_FOUND` nếu khóa học không thuộc user.
+Mỗi phần tử `quizQuestions` chỉ có `lessonId` và `questionVersionId` của câu active gắn KC chính trong cùng khóa ready. UI kiểm tra chuỗi tiên quyết và dùng các mã này để chọn tối đa ba câu của bài đích. Mỗi lượt nộp dùng QUIZ-02. Điểm của khóa cũ chỉ dùng để gợi ý, không ghi vào khóa đích.
 
 ### 10.2. GET `/api/v1/reviews/due`
 
@@ -1042,9 +1048,9 @@ Mỗi user chỉ có tối đa một thẻ `lesson_recall` theo kỹ năng cho m
 
 ### 11.1. `POST /api/v1/courses/:courseId/interview/start`
 
-- Trả `3–5` câu hỏi interview công khai.
-- Mỗi câu có `id` UUID và `prompt` tối đa 500 ký tự.
-- Route/backend thuộc W12-BE-ALGO của Đạt.
+- Body tùy chọn `{ language?: "vi" | "en" }` (chặn field thừa với `400`).
+- Trả `3–5` câu hỏi interview công khai gắn sát chủ đề khóa học (và đoạn trích tài liệu nếu có); gọi lại trên cùng khóa trả `200` idempotent.
+- Mỗi câu có `id` UUID, `prompt` tối đa 500 ký tự, cùng trường tùy chọn tương thích ngược `kind?: "single" | "multi" | "freeform"` và `choices?: string[]` (2–6 phương án, mỗi phương án tối đa 200 ký tự).
 
 ### 11.2. `POST /api/v1/courses/:courseId/interview/answer`
 
@@ -1119,3 +1125,29 @@ Response cũ không có hai trường này vẫn hợp lệ 100%.
 | 416 | `REEL_RANGE_NOT_SATISFIABLE` | Header `Range` không hợp lệ hoặc ngoài phạm vi byte của clip |
 
 Các mã lỗi trên chỉ là đề xuất trong W13-WAVE5-SCHEMA, chờ Đạt duyệt trước khi triển khai runtime.
+
+## Bổ sung ngày 31/12/2026 · Kết quả bài học và ôn tập
+
+### GET `/api/v1/lessons/:lessonId/results`
+
+Bearer bắt buộc. Chủ khóa học ở trạng thái ready nhận HTTP 200 theo `lessonResultsResponseSchema`. Trả lessonId, courseId, title và questions trong data. Mỗi câu có questionId, questionVersionId, prompt và latestAttempt. Chỉ xét câu đang hoạt động của mapping đã duyệt hiện hành. Lấy lượt Quiz mới nhất của người học trong mapping này theo submittedAt giảm dần, sau đó ID giảm dần. latestAttempt là null nếu chưa nộp, nếu có chỉ trả isCorrect và submittedAt. Nộp Review không thay đổi kết quả Quiz.
+
+GET chỉ đọc. ID sai trả 400 INVALID_INPUT, thiếu xác thực trả 401 UNAUTHORIZED, bài không tồn tại hoặc thuộc người khác trả 404 LESSON_NOT_FOUND. Khóa chưa sẵn sàng hoặc chưa có mapping được duyệt trả 409 COURSE_NOT_READY hoặc MAPPING_NOT_APPROVED.
+
+### Ghi nhận và chấm điểm
+
+- Khi Quiz sai, ghi lỗi mở và thẻ đến hạn ngay trong giao dịch Quiz. Sai lại cập nhật cùng thẻ. Ôn đúng đóng lỗi và lên lịch tiếp theo. Review không tạo QuizAttempt hoặc LearningEvent giả. GET reviews/due chỉ đếm thẻ có phiên bản câu hỏi và sắp theo dueAt, ID tăng dần.
+- Khi không thể chấm tự luận bằng local hoặc dịch vụ dự phòng, Quiz và Review trả HTTP 503 GRADING_UNAVAILABLE theo envelope lỗi. Không ghi lượt sai hay thay đổi lịch. Thử lại với cùng Idempotency-Key và payload. Trường hợp trùng đáp án chuẩn có thể chấm trực tiếp.
+- nextDueAt là mốc UTC chính xác. scheduledDays là phần nguyên của khoảng hẹn tính theo ngày, có thể bằng 0 khi cuộc hẹn cách vài giờ. Thời điểm hiển thị dùng nextDueAt.
+- `PUT /api/v1/sources/:sourceId/content` nhận tệp nhị phân qua API nội bộ với Bearer, tối đa 25 MiB, đúng byteSize đã khai báo. Giữ phản hồi 200 `{"ok":true}`. ID hoặc kích thước sai trả 400, thiếu xác thực trả 401, không sở hữu trả 404. Không gửi Bearer ứng dụng tới URL kho lưu trữ bên ngoài.
+- Khi sinh khóa theo tài liệu, nguồn phải sẵn sàng và người gọi có quyền đọc. Nguồn ngoài phạm vi trả 404 SOURCE_NOT_FOUND. Chương không có trong nguồn trả 400 INVALID_INPUT. Đổi chương khi gửi lại cùng khóa trả 409 IDEMPOTENCY_CONFLICT.
+
+### Lưu trữ tài liệu riêng tư
+
+Khi thiếu `MINIO_PUBLIC_URL`, backend dùng bộ nhớ tạm cho tệp tải lên qua PUT nội bộ có xác thực. Với MinIO, tạo sẵn bucket `sopiskill`, cấu hình `MINIO_PUBLIC_URL` là origin không kèm đường dẫn mà cả trình duyệt và backend truy cập được, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` và `MINIO_REGION` (mặc định `us-east-1`). Trình duyệt PUT bằng URL ký sẵn 900 giây, không gửi Bearer. Backend đọc bằng URL GET ký sẵn 60 giây, giới hạn 15 giây, từ chối chuyển hướng và đối chiếu cả Content-Length lẫn số byte thực tế với `byteSize`. Mã chương PDF và DOCX không đại diện cho số trang.
+
+### API nội bộ POST /embed và xếp hạng E5
+
+Backend ký HMAC như khi gọi /grade-short. Trường provider tùy chọn, mặc định `hashing`. Với `e5`, gửi dim 384 và 1–64 chuỗi, mỗi chuỗi tối đa 4096 ký tự. Ví dụ `{"provider":"e5","dim":384,"texts":["query: LIFO","passage: Ngăn xếp"]}`. Kết quả trả provider, dim và embeddings theo thứ tự đầu vào. Sai kích thước E5 hoặc chuỗi quá dài trả 400. Thiếu chữ ký hoặc chữ ký hết hạn trả 401. Thiếu mô hình hoặc không tải được trả 503.
+
+Khi đặt RAG_RERANKER=e5, SQL lấy tối đa 12 đoạn sau khi lọc quyền, chương và trạng thái. Tutor vẫn yêu cầu khớp từ khóa. E5 mã hóa câu hỏi và các đoạn cùng lúc, sắp lại theo cosine, trả tối đa 5 đoạn. Khi không có đủ hai đoạn, dịch vụ lỗi, quá 5 giây hoặc vector không hợp lệ, dùng thứ tự SQL. Không ghi đè vector hashing trong PostgreSQL. Cấu hình và số đo ở [bàn giao](BAN_GIAO_SESSION.md).

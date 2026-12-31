@@ -1,222 +1,475 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import * as z from 'zod'
 import { type GenerationRequest } from '@sopiskill/shared'
-
-const sourceInterviewResponseSchema = z.object({
-  data: z.object({
-    questions: z.array(z.object({
-      id: z.string(),
-      prompt: z.string(),
-      choices: z.array(z.string()).optional(),
-    })),
-  }),
-})
+import Icon from '../../handoff/Icon'
 import demo from '../../handoff/demo.json'
 import { ApiError, request } from '../../shared/api/client'
 import { navigateTo } from '../../shared/navigation'
 import { BackLink, DemoNote, Progress } from '../../shared/ui/primitives'
 import { useAuth } from '../auth/auth-context'
 import { readPreviewTopic, writePreviewTopic } from '../../shared/demo/previewProfile'
-import { generateIdempotencyKey } from '../learning/api'
+import {
+  createDraft,
+  loadCourse,
+  startCourseInterview,
+  submitCourseInterviewAnswers,
+} from './api'
+import {
+  draftKey,
+  interviewDraft,
+  readDraft,
+  submitGeneration,
+  writeDraft,
+  type InterviewQuestion,
+} from './generationDraft'
 import {
   clearSelectedSourceContext,
   readSelectedSourceContext,
   type SelectedSourceContext,
 } from '../resources/api'
-import { createDraft, startGeneration } from './api'
 
-const topicOptions = ['Python cho người mới', 'Kiến trúc Transformer', 'Toán rời rạc', 'Danh sách liên kết']
+const sourceInterviewResponseSchema = z.object({
+  data: z.object({
+    questions: z.array(z.object({
+      id: z.string(),
+      prompt: z.string(),
+      kind: z.enum(['single', 'multi', 'freeform']).optional(),
+      choices: z.array(z.string()).optional(),
+    })),
+  }),
+})
 
-export function CreateCourse({ fromSource = false }: { fromSource?: boolean }) {
-  const auth = useAuth()
-  const [topic, setTopic] = useState('')
-  const [language, setLanguage] = useState('vi')
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (auth.user) writePreviewTopic(auth.user.id, topic.trim())
-    navigateTo('/new/interview')
-  }
-  return <section className="preview-form-page preview-stack">
-    <BackLink href={fromSource ? '/new' : '/'} label={fromSource ? 'Quay lại tạo khóa' : 'Khóa học của bạn'} />
-    <header><h1>{fromSource ? 'Tạo khóa học từ tài liệu' : 'Bạn muốn học gì?'}</h1><p className="muted">{fromSource ? 'Chọn một tài liệu mẫu để xem trước luồng tạo khóa học.' : 'Bắt đầu với chủ đề bất kỳ. Sopi sẽ hỏi vài câu để lên lộ trình phù hợp với bạn.'}</p></header>
-    <form className={'preview-stack' + (fromSource ? ' card' : '')} onSubmit={submit}>
-      <label className="field">{fromSource ? 'Tên hoặc chủ đề của tài liệu' : 'Chủ đề khóa học'}<input className="input" value={topic} onChange={event => setTopic(event.target.value)} placeholder={fromSource ? 'Để trống để dùng tài liệu mẫu' : 'Ví dụ: Python cho người mới'} required={!fromSource} /></label>
-      {fromSource ? <><p className="caption muted">Tài liệu demo: {demo.sources.items[0].title}</p><label><input type="checkbox" required /> Tôi có quyền sử dụng tài liệu cho mục đích học tập.</label></> : <div className="field"><span>Ngôn ngữ bài học</span><div className="preview-chips">{[['vi', 'Tiếng Việt'], ['en', 'English']].map(([code, label]) => <button className={language === code ? 'btn btn-light btn-sm' : 'btn btn-secondary btn-sm'} aria-pressed={language === code} type="button" key={code} onClick={() => setLanguage(code)}>{label}</button>)}</div></div>}
-      <button className="btn btn-light btn-block" type="submit" disabled={!fromSource && !topic.trim()}>Bắt đầu phỏng vấn</button>
-    </form>
-    {!fromSource && <><div className="preview-stack"><strong>Gợi ý chủ đề</strong><div className="preview-chips">{topicOptions.map(option => <button className="btn btn-secondary btn-sm" type="button" key={option} onClick={() => setTopic(option)}>{option}</button>)}</div></div><a href="/sources" className="card">Tạo khóa học từ tài liệu của bạn <span aria-hidden="true">›</span></a></>}
-  </section>
-}
-
-type InterviewQuestion = {
-  id: string
-  prompt: string
-  kind: 'single' | 'multi' | 'freeform'
-  choices?: { value: string; label: string }[]
-}
-
-const INTERVIEW_QUESTIONS: InterviewQuestion[] = [
-  {
-    id: 'level',
-    prompt: 'Trình độ hiện tại của bạn với chủ đề này ở mức nào?',
-    kind: 'single',
-    choices: [
-      { value: 'beginner', label: 'Mới bắt đầu (Cơ bản)' },
-      { value: 'intermediate', label: 'Đã biết nền tảng (Trung cấp)' },
-      { value: 'advanced', label: 'Muốn đào sâu & tối ưu (Nâng cao)' },
-    ],
-  },
-  {
-    id: 'focus',
-    prompt: 'Bạn muốn khóa học tập trung vào những gì?',
-    kind: 'multi',
-    choices: [
-      { value: 'Hiểu rõ bản chất & khái niệm cốt lõi', label: 'Hiểu rõ bản chất & khái niệm cốt lõi' },
-      { value: 'Làm nhiều bài tập & luyện phản xạ', label: 'Làm nhiều bài tập & luyện phản xạ' },
-      { value: 'Ứng dụng vào dự án thực tế', label: 'Ứng dụng vào dự án thực tế' },
-      { value: 'Ôn tập hệ thống & lấp lỗ hổng kiến thức', label: 'Ôn tập hệ thống & lấp lỗ hổng kiến thức' },
-    ],
-  },
-  {
-    id: 'length',
-    prompt: 'Bạn muốn lộ trình gồm khoảng bao nhiêu bài học?',
-    kind: 'single',
-    choices: [
-      { value: '3', label: '3 bài · Học nhanh trọng tâm' },
-      { value: '5', label: '5 bài · Tiêu chuẩn cân bằng' },
-      { value: '8', label: '8 bài · Chuyên sâu từng kỹ năng' },
-      { value: '10', label: '10 bài · Lộ trình toàn diện' },
-    ],
-  },
-  {
-    id: 'note',
-    prompt: 'Có yêu cầu riêng nào cho Sopi không? (Có thể để trống)',
-    kind: 'freeform',
-  },
+const TOPIC_SUGGESTIONS = [
+  'Python cho người mới',
+  'Kiến trúc Transformer',
+  'Cấu trúc dữ liệu & Giải thuật',
+  'Xác suất thống kê cơ bản',
+  'SQL & Thiết kế cơ sở dữ liệu',
 ]
 
-export function Interview() {
-  const auth = useAuth()
+const YOUTUBE_URL_RE = /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\b/i
+
+export function CreateCourse({ userId }: { userId: string }) {
   const [selectedSource, setSelectedSource] = useState<SelectedSourceContext | null>(() =>
-    readSelectedSourceContext(),
+    readSelectedSourceContext(userId),
   )
-  const [topic, setTopic] = useState(() => {
-    const saved = auth.user ? readPreviewTopic(auth.user.id) : null
-    if (saved) return saved
-    const src = readSelectedSourceContext()
-    return src ? `Học trọng tâm từ tài liệu: ${src.sourceTitle}` : ''
-  })
-  const [step, setStep] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, string>>({})
-  const [questions, setQuestions] = useState<InterviewQuestion[]>(INTERVIEW_QUESTIONS)
-  const [loadingQuestions, setLoadingQuestions] = useState(Boolean(selectedSource))
+  const [topic, setTopic] = useState('')
+  const [language, setLanguage] = useState<'vi' | 'en'>('vi')
+  const [creating, setCreating] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleStart(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (creating) return
+    const cleanTopic = topic.trim()
+    if (!cleanTopic) return
+    if (YOUTUBE_URL_RE.test(cleanTopic)) {
+      setError('Hiện chưa hỗ trợ tạo khóa trực tiếp từ liên kết YouTube. Hãy nhập chủ đề hoặc tải tệp tài liệu.')
+      return
+    }
+    setCreating(true)
+    setError('')
+    try {
+      clearSelectedSourceContext(userId)
+      const draft = await createDraft({ title: cleanTopic.slice(0, 200) })
+      writeDraft(draftKey(userId, null, 'interview'), null)
+      navigateTo(`/new/interview?courseId=${encodeURIComponent(draft.id)}&lang=${language}`)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Chưa khởi tạo được khóa học. Vui lòng thử lại.')
+      setCreating(false)
+    }
+  }
+
+  return (
+    <section className="create-entry preview-stack">
+      <BackLink href="/" label="Khóa học của bạn" />
+
+      <header className="preview-stack" style={{ gap: 'var(--space-sm)' }}>
+        <h1 className="display-xl">Bạn muốn học gì?</h1>
+        <p className="lede">
+          Nhập tên khóa học hoặc chủ đề bất kỳ. Sopi sẽ hỏi vài câu sát với đúng chủ đề đó rồi thiết kế lộ trình phù hợp với bạn.
+        </p>
+      </header>
+
+      {selectedSource && (
+        <div className="card card-accent preview-row" role="status">
+          <div className="source-card-head">
+            <span className="source-type-badge" aria-hidden="true">
+              <Icon name="file" size={18} />
+            </span>
+            <div className="preview-stack" style={{ gap: '2px' }}>
+              <span className="eyebrow">Tài liệu nguồn đang chọn</span>
+              <strong>{selectedSource.sourceTitle}</strong>
+              <span className="caption muted">
+                {selectedSource.selectedSectionAnchors.length > 0
+                  ? `${selectedSource.selectedSectionAnchors.length} chương/mục đã chọn`
+                  : 'Toàn bộ tài liệu'}
+              </span>
+            </div>
+          </div>
+          <div className="preview-chips">
+            <a className="btn btn-light btn-sm" href="/new/interview">
+              Phỏng vấn theo tài liệu
+            </a>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                clearSelectedSourceContext(userId)
+                setSelectedSource(null)
+              }}
+            >
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
+
+      <form className="card preview-stack" onSubmit={event => { void handleStart(event) }}>
+        <label className="field">
+          Chủ đề khóa học
+          <input
+            id="topic-input"
+            className="input"
+            type="text"
+            maxLength={200}
+            disabled={creating}
+            placeholder="Ví dụ: Python cho người mới, Kiến trúc Transformer…"
+            value={topic}
+            onChange={event => {
+              setTopic(event.target.value)
+              if (error) setError('')
+            }}
+            required
+          />
+        </label>
+
+        <div className="field" role="group" aria-label="Ngôn ngữ khóa học">
+          <span>Ngôn ngữ khóa học</span>
+          <div className="preview-chips">
+            {([
+              ['vi', 'Tiếng Việt'],
+              ['en', 'English'],
+            ] as const).map(([code, label]) => (
+              <button
+                key={code}
+                type="button"
+                disabled={creating}
+                aria-pressed={language === code}
+                className={'btn btn-sm ' + (language === code ? 'btn-light' : 'btn-secondary')}
+                onClick={() => setLanguage(code)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {error && <p className="card card-wrong" role="alert">{error}</p>}
+
+        <button
+          type="submit"
+          className="btn btn-light btn-lg btn-block"
+          disabled={creating || !topic.trim()}
+        >
+          {creating ? 'Đang chuẩn bị câu hỏi phỏng vấn…' : 'Bắt đầu'}
+        </button>
+      </form>
+
+      <div className="preview-stack" style={{ gap: 'var(--space-sm)' }}>
+        <span className="eyebrow">Cần gợi ý?</span>
+        <div className="preview-chips">
+          {TOPIC_SUGGESTIONS.map(option => (
+            <button
+              key={option}
+              type="button"
+              className="tutor-chip"
+              disabled={creating}
+              onClick={() => {
+                setTopic(option)
+                setError('')
+              }}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <a className="create-mode-card" href="/sources">
+        <span className="source-type-badge" aria-hidden="true">
+          <Icon name="file" size={18} />
+        </span>
+        <div style={{ flex: 1 }}>
+          <strong>Tạo khóa học từ tài liệu của bạn</strong>
+          <p className="caption muted">
+            Tải lên PDF, Word (.docx), EPUB, Markdown hoặc TXT và chọn đúng chương muốn học.
+          </p>
+        </div>
+        <span className="notif-arrow" aria-hidden="true">
+          <Icon name="arrowRight" size={18} />
+        </span>
+      </a>
+
+      <p className="caption muted">
+        Muốn bỏ qua phỏng vấn?{' '}
+        <a className="link" href="/new/quick">Tạo nhanh bằng biểu mẫu</a>
+        {' · '}
+        <a className="link" href="/new/draft">Tạo bản nháp thủ công</a>
+      </p>
+    </section>
+  )
+}
+
+function inferTargetLevel(answers: Record<string, string>, questions: InterviewQuestion[]): GenerationRequest['targetLevel'] {
+  const joined = questions.map(q => answers[q.id] ?? '').join(' ').toLowerCase()
+  if (/(nâng cao|đào sâu|tối ưu|advanced|hands-on experience|deeper mastery|production)/i.test(joined)) {
+    return 'advanced'
+  }
+  if (/(trung cấp|đã biết.*cơ bản|hệ thống.*lại|intermediate|know basic|structured fundamentals)/i.test(joined)) {
+    return 'intermediate'
+  }
+  return 'beginner'
+}
+
+function inferLessonCount(
+  topic: string,
+  answers: Record<string, string>,
+  questions: InterviewQuestion[],
+  isQuickSkip: boolean,
+): number {
+  const topicMatch = /\b(\d{1,2})\s*(bài|chương|lesson|lessons)\b/i.exec(topic)
+  if (topicMatch) {
+    const parsed = Number(topicMatch[1])
+    if (parsed >= 1 && parsed <= 20) return parsed
+  }
+  if (isQuickSkip) return 3
+  for (const q of questions) {
+    const val = answers[q.id] ?? ''
+    const match = /\b(\d{1,2})\s*(bài|lesson)/i.exec(val)
+    if (match) {
+      const parsed = Number(match[1])
+      if (parsed >= 1 && parsed <= 20) return parsed
+    }
+  }
+  return 5
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+export function Interview({ userId }: { userId: string }) {
+  const searchParams = new URLSearchParams(window.location.search)
+  const rawCourseId = searchParams.get('courseId')
+  const courseId = rawCourseId && UUID_RE.test(rawCourseId) ? rawCourseId : null
+  const language: 'vi' | 'en' = searchParams.get('lang') === 'en' ? 'en' : 'vi'
+
+  const [selectedSource] = useState<SelectedSourceContext | null>(() =>
+    courseId ? null : readSelectedSourceContext(userId),
+  )
+
+  const storageKey = courseId
+    ? `sopiskill.generation.${userId}.interview.course.${courseId}`
+    : draftKey(userId, selectedSource, 'interview')
+
+  const [saved] = useState(() => readDraft(storageKey, interviewDraft))
+  const [topic, setTopic] = useState(
+    saved?.topic ?? (selectedSource ? `Học trọng tâm từ tài liệu: ${selectedSource.sourceTitle}` : ''),
+  )
+  const [step, setStep] = useState(saved?.step ?? 0)
+  const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers ?? {})
+  const [otherActive, setOtherActive] = useState<Record<string, boolean>>({})
+  const [otherText, setOtherText] = useState<Record<string, string>>({})
+  const [questions, setQuestions] = useState<InterviewQuestion[]>(saved?.questions ?? [])
+  const [loadingQuestions, setLoadingQuestions] = useState(
+    Boolean((courseId || selectedSource) && !saved),
+  )
+  const [loadError, setLoadError] = useState('')
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!selectedSource) return
+    if (!loadingQuestions && questions.length > 0) {
+      writeDraft(storageKey, { topic, step: Math.min(step, questions.length - 1), answers, questions })
+    }
+  }, [storageKey, topic, step, answers, questions, loadingQuestions])
+
+  const inFlightRef = useRef<{
+    key: string
+    promise: Promise<{ title?: string; questions: InterviewQuestion[] }>
+  } | null>(null)
+  useEffect(() => {
+    if (saved && questions.length > 0) return
+    if (!courseId && !selectedSource) return
+    const key = `${courseId ?? ''}:${selectedSource?.sourceId ?? ''}:${loadAttempt}`
+
+    if (inFlightRef.current?.key !== key) {
+      const promise = courseId
+        ? Promise.all([loadCourse(courseId), startCourseInterview(courseId, language)]).then(
+            ([{ course }, serverQuestions]) => ({
+              title: course.title,
+              questions: serverQuestions.map(q => ({
+                id: q.id,
+                prompt: q.prompt,
+                kind: q.choices && q.choices.length >= 2 ? (q.kind ?? 'single') : ('freeform' as const),
+                choices: q.choices?.map(c => ({ value: c, label: c })),
+              })),
+            }),
+          )
+        : request(
+            `/sources/${selectedSource!.sourceId}/interview-questions`,
+            sourceInterviewResponseSchema,
+            {
+              method: 'POST',
+              auth: true,
+              csrf: true,
+              body: { sectionAnchors: selectedSource!.selectedSectionAnchors },
+            },
+          ).then(res => ({
+            questions: res.data.questions.map(q => ({
+              id: q.id,
+              prompt: q.prompt,
+              kind: q.choices && q.choices.length >= 2 ? (q.kind ?? 'single') : ('freeform' as const),
+              choices: q.choices?.map(c => ({ value: c, label: c })),
+            })),
+          }))
+      inFlightRef.current = { key, promise }
+    }
+
     let active = true
-    setLoadingQuestions(true)
-    request(
-      `/sources/${selectedSource.sourceId}/interview-questions`,
-      sourceInterviewResponseSchema,
-      {
-        method: 'POST',
-        auth: true,
-        csrf: true,
-        body: { sectionAnchors: selectedSource.selectedSectionAnchors },
-      },
-    )
-      .then((res) => {
-        if (!active || !res.data?.questions?.length) return
-        setQuestions(
-          res.data.questions.map((q) => ({
-            id: q.id,
-            prompt: q.prompt,
-            kind: q.choices && q.choices.length >= 2 ? ('single' as const) : ('freeform' as const),
-            choices: q.choices?.map((c) => ({ value: c, label: c })),
-          })),
-        )
+    inFlightRef.current.promise
+      .then(result => {
+        if (!active) return
+        if (result.title) setTopic(result.title)
+        setQuestions(result.questions)
         setStep(0)
       })
-      .catch(() => undefined)
+      .catch(err => {
+        if (!active) return
+        setLoadError(
+          err instanceof ApiError
+            ? err.message
+            : 'Chưa tạo được câu hỏi phỏng vấn. Vui lòng thử lại.',
+        )
+      })
       .finally(() => {
         if (active) setLoadingQuestions(false)
       })
+
     return () => { active = false }
-  }, [selectedSource?.sourceId])
+  }, [courseId, selectedSource, language, saved, questions.length, loadAttempt])
 
-  const question = questions[step] ?? questions[0]
-  const currentAnswer = answers[question.id] ?? ''
-  const selectedValues = currentAnswer ? currentAnswer.split(' · ') : []
+  if (!courseId && !selectedSource) {
+    return (
+      <section className="create-entry preview-stack">
+        <BackLink href="/new" label="Tạo khóa học" />
+        <div className="card preview-stack">
+          <h1>Chọn chủ đề trước khi phỏng vấn</h1>
+          <p className="muted">
+            Hãy nhập tên khóa học hoặc chọn một tài liệu để Sopi tạo bộ câu hỏi phỏng vấn sát với nội dung bạn muốn học.
+          </p>
+          <div className="preview-chips">
+            <a className="btn btn-light" href="/new">Nhập chủ đề khóa học</a>
+            <a className="btn btn-secondary" href="/sources">Chọn từ tài liệu</a>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
-  function choose(value: string) {
-    if (question.kind === 'multi') {
-      const next = selectedValues.includes(value)
-        ? selectedValues.filter(item => item !== value)
-        : [...selectedValues, value]
-      setAnswers(prev => ({ ...prev, [question.id]: next.join(' · ') }))
-    } else {
-      setAnswers(prev => ({ ...prev, [question.id]: value }))
+  const safeStep = questions.length > 0 ? Math.min(step, questions.length - 1) : 0
+  const question = questions[safeStep]
+
+  function getSelectedChoices(q: InterviewQuestion): string[] {
+    const raw = answers[q.id] ?? ''
+    if (!raw || !q.choices?.length) return []
+    const valid = new Set(q.choices.map(c => c.value))
+    return raw.split(' · ').filter(part => valid.has(part))
+  }
+
+  function composeQuestionAnswer(q: InterviewQuestion, nextChoices: string[], useOther: boolean, custom: string): string {
+    const cleanCustom = custom.trim()
+    if (q.kind === 'multi') {
+      const parts = [...nextChoices]
+      if (useOther && cleanCustom) parts.push(cleanCustom)
+      return parts.join(' · ')
     }
+    if (useOther) return cleanCustom
+    return nextChoices[0] ?? ''
+  }
+
+  function handleSelectChoice(q: InterviewQuestion, value: string) {
+    const currentChoices = getSelectedChoices(q)
+    if (q.kind === 'multi') {
+      const nextChoices = currentChoices.includes(value)
+        ? currentChoices.filter(item => item !== value)
+        : [...currentChoices, value]
+      const nextText = composeQuestionAnswer(q, nextChoices, Boolean(otherActive[q.id]), otherText[q.id] ?? '')
+      setAnswers(prev => ({ ...prev, [q.id]: nextText }))
+    } else {
+      setOtherActive(prev => ({ ...prev, [q.id]: false }))
+      setAnswers(prev => ({ ...prev, [q.id]: value }))
+    }
+  }
+
+  function handleToggleOther(q: InterviewQuestion) {
+    const nextUseOther = q.kind === 'multi' ? !otherActive[q.id] : true
+    setOtherActive(prev => ({ ...prev, [q.id]: nextUseOther }))
+    const currentChoices = q.kind === 'multi' ? getSelectedChoices(q) : []
+    const nextText = composeQuestionAnswer(q, currentChoices, nextUseOther, otherText[q.id] ?? '')
+    setAnswers(prev => ({ ...prev, [q.id]: nextText }))
+  }
+
+  function handleOtherInput(q: InterviewQuestion, value: string) {
+    setOtherText(prev => ({ ...prev, [q.id]: value }))
+    setOtherActive(prev => ({ ...prev, [q.id]: true }))
+    const currentChoices = q.kind === 'multi' ? getSelectedChoices(q) : []
+    const nextText = composeQuestionAnswer(q, currentChoices, true, value)
+    setAnswers(prev => ({ ...prev, [q.id]: nextText }))
   }
 
   async function launchProposalGeneration(isQuickSkip: boolean) {
     if (submitting) return
-    const cleanTopic = topic.trim()
-    if (!cleanTopic) {
-      setError('Vui lòng nhập chủ đề bạn muốn học trước khi tạo đề cương.')
-      return
-    }
-
+    const cleanTopic = topic.trim() || 'Khóa học mới'
     setSubmitting(true)
     setError('')
     try {
-      if (auth.user) writePreviewTopic(auth.user.id, cleanTopic)
+      const answeredPairs = questions
+        .map(q => ({ questionId: q.id, prompt: q.prompt, text: (answers[q.id] ?? '').trim() }))
+        .filter(item => item.text.length > 0)
 
-      const rawLevel = answers.level
-      const targetLevel: GenerationRequest['targetLevel'] =
-        rawLevel === 'intermediate' || rawLevel === 'advanced' ? rawLevel : 'beginner'
-      const parsedCount = Number(answers.length ?? 3)
-      const lessonCount = Number.isInteger(parsedCount) && parsedCount >= 1 && parsedCount <= 20
-        ? parsedCount
-        : 3
-
-      const details: string[] = []
-      if (!isQuickSkip) {
-        if (answers.focus?.trim()) details.push(`Trọng tâm: ${answers.focus.trim()}`)
-        if (answers.note?.trim()) details.push(`Ghi chú thêm: ${answers.note.trim()}`)
-        for (const q of questions) {
-          if (q.id !== 'level' && q.id !== 'length' && q.id !== 'focus' && q.id !== 'note') {
-            const ans = answers[q.id]?.trim()
-            if (ans) details.push(`${q.prompt} -> ${ans}`)
-          }
-        }
+      if (courseId) {
+        const validAnswers = answeredPairs
+          .filter(item => UUID_RE.test(item.questionId))
+          .slice(0, 5)
+          .map(item => ({ questionId: item.questionId, text: item.text.slice(0, 500) }))
+        await submitCourseInterviewAnswers(
+          courseId,
+          isQuickSkip || validAnswers.length === 0
+            ? { answers: [], skip: true }
+            : { answers: validAnswers },
+        ).catch(() => undefined)
       }
-      const learningGoal = details.length > 0
-        ? `${cleanTopic}\n${details.join('\n')}`.slice(0, 2000)
-        : cleanTopic.slice(0, 2000)
 
-      const draft = await createDraft({
-        title: cleanTopic.slice(0, 200),
-        description: details.length > 0 ? details.join(' · ').slice(0, 2000) : undefined,
-      })
+      const targetLevel = isQuickSkip ? 'beginner' : inferTargetLevel(answers, questions)
+      const lessonCount = inferLessonCount(cleanTopic, answers, questions, isQuickSkip)
+      const details = isQuickSkip
+        ? []
+        : answeredPairs.map(item => `${item.prompt} -> ${item.text}`)
+      const langNote = language === 'en' ? 'Language: English' : ''
+      const learningGoal = [cleanTopic, langNote, ...details].filter(Boolean).join('\n').slice(0, 2000)
 
-      const generationBody = selectedSource
-        ? {
-            learningGoal,
-            targetLevel,
-            lessonCount,
-            sourceId: selectedSource.sourceId,
-            ...(selectedSource.selectedSectionAnchors.length > 0
-              ? { selectedSectionAnchors: selectedSource.selectedSectionAnchors }
-              : {}),
-          }
-        : { learningGoal, targetLevel, lessonCount }
-
-      const job = await startGeneration(draft.id, generationBody, generateIdempotencyKey())
-      clearSelectedSourceContext()
-      sessionStorage.setItem('sopiskill.generation.job.' + job.courseId, job.jobId)
+      const job = await submitGeneration(
+        userId,
+        selectedSource,
+        { learningGoal, targetLevel, lessonCount },
+        {
+          title: cleanTopic.slice(0, 200),
+          description: details.length > 0 ? details.join(' · ').slice(0, 2000) : undefined,
+        },
+        courseId ?? undefined,
+      )
+      writeDraft(storageKey, null)
       navigateTo('/new/generating/' + encodeURIComponent(job.jobId))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Chưa thể tạo đề cương. Vui lòng thử lại.')
@@ -224,160 +477,231 @@ export function Interview() {
     }
   }
 
-  const isLastStep = step + 1 === questions.length
-  const canProceedStep = question.kind === 'freeform' || Boolean(currentAnswer.trim())
+  const currentAnswer = question ? (answers[question.id] ?? '').trim() : ''
+  const isLastStep = questions.length > 0 && safeStep + 1 === questions.length
+  const canProceed = Boolean(question && (question.kind === 'freeform' || currentAnswer.length > 0))
+  const progressPct = questions.length > 0 ? Math.round(((safeStep + 1) / questions.length) * 100) : 15
 
-  return <section className="preview-form-page preview-stack">
-    <div className="preview-row">
-      <BackLink href="/new" label="Tạo khóa học" />
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
-        disabled={submitting || !topic.trim()}
-        onClick={() => { void launchProposalGeneration(true) }}
-      >
-        {submitting ? 'Đang tạo…' : 'Bỏ qua nhanh & Tạo đề cương'}
-      </button>
-    </div>
-
-    <header className="preview-row">
-      <div>
-        <p className="eyebrow">Phỏng vấn cá nhân hóa</p>
-        <h1>Thiết kế lộ trình học</h1>
-      </div>
-      <span className="pill">{step + 1}/{questions.length}</span>
-    </header>
-
-    <Progress
-      value={Math.round(((step + 1) / questions.length) * 100)}
-      label="Tiến độ phỏng vấn"
-      animated={submitting}
-    />
-
-    <div className="card preview-stack">
-      <label className="field">
-        Chủ đề muốn học
-        <input
-          className="input"
-          value={topic}
-          maxLength={200}
-          disabled={submitting}
-          placeholder="Ví dụ: Python cho người mới, Kiến trúc Transformer…"
-          onChange={event => {
-            setTopic(event.target.value)
-            if (error) setError('')
-          }}
-        />
-      </label>
-      {!topic.trim() && (
-        <div className="preview-chips">
-          {topicOptions.map(option => (
-            <button
-              key={option}
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setTopic(option)}
-            >
-              {option}
-            </button>
-          ))}
+  return (
+    <section className="interview-shell preview-stack">
+      <header className="interview-topbar">
+        <BackLink href="/new" label="Đổi chủ đề" />
+        <div className="interview-topbar-center">
+          <h1>Phỏng vấn ngắn</h1>
+          <span className="caption muted">
+            {questions.length > 0 ? `Câu ${safeStep + 1}/${questions.length}` : 'Đang chuẩn bị'}
+            {topic ? ` · ${topic}` : ''}
+          </span>
         </div>
-      )}
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled={submitting || loadingQuestions}
+          onClick={() => { void launchProposalGeneration(true) }}
+        >
+          {submitting ? 'Đang tạo…' : 'Bỏ qua & tạo ngay'}
+        </button>
+      </header>
+
+      <Progress value={progressPct} label="Tiến độ phỏng vấn" animated={loadingQuestions || submitting} />
+
       {selectedSource && (
-        <div className="preview-row">
-          <span className="caption muted">Tài liệu đính kèm: <strong>{selectedSource.sourceTitle}</strong></span>
+        <div className="card card-tint preview-row">
+          <span className="caption muted">
+            Tài liệu đính kèm: <strong>{selectedSource.sourceTitle}</strong>
+            {' · '}
+            {selectedSource.selectedSectionAnchors.length
+              ? `${selectedSource.selectedSectionAnchors.length} mục đã chọn`
+              : 'Toàn bộ tài liệu'}
+          </span>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={() => {
-              clearSelectedSourceContext()
-              setSelectedSource(null)
+              clearSelectedSourceContext(userId)
+              navigateTo('/new')
             }}
           >
             Bỏ tài liệu
           </button>
         </div>
       )}
-    </div>
 
-    <section className="card preview-stack">
-      {loadingQuestions ? (
-        <p className="muted" role="status" style={{ padding: 'var(--space-md) 0' }}>
-          Sopi đang đọc tài liệu để chuẩn bị câu hỏi phù hợp...
-        </p>
-      ) : (
-        <>
-          <p className="caption muted">Câu {step + 1} / {questions.length}</p>
-          <h3>{question.prompt}</h3>
+      {loadingQuestions && (
+        <div className="card preview-stack" role="status">
+          <div className="tutor-intro">
+            <span className="tutor-avatar" aria-hidden="true">S</span>
+            <div>
+              <strong>Sopi đang soạn câu hỏi riêng cho khóa học của bạn…</strong>
+              <p className="caption muted">
+                {topic ? `Đang phân tích chủ đề «${topic}» để hỏi đúng trọng tâm.` : 'Vui lòng chờ trong giây lát.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
-          {question.kind === 'freeform' || !question.choices?.length ? (
+      {loadError && (
+        <div className="card card-wrong preview-stack" role="alert">
+          <p>{loadError}</p>
+          <div className="preview-chips">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                inFlightRef.current = null
+                setLoadingQuestions(true)
+                setLoadError('')
+                setLoadAttempt(value => value + 1)
+              }}
+            >
+              Thử lại
+            </button>
+            <a className="btn btn-secondary btn-sm" href="/new">Quay lại</a>
+          </div>
+        </div>
+      )}
+
+      {!loadingQuestions && !loadError && question && (
+        <div className="interview-chat preview-stack">
+          {questions.slice(0, safeStep).map((prevQ, idx) => (
+            <div key={prevQ.id} className="interview-turn-past preview-stack">
+              <div className="interview-q-bubble">
+                <span className="caption muted">Câu {idx + 1}</span>
+                <p>{prevQ.prompt}</p>
+              </div>
+              {answers[prevQ.id] && (
+                <div className="interview-a-bubble">
+                  <div className="interview-a-head">
+                    <span>Bạn</span>
+                    <button
+                      type="button"
+                      className="interview-edit-btn"
+                      disabled={submitting}
+                      onClick={() => setStep(idx)}
+                    >
+                      Sửa
+                    </button>
+                  </div>
+                  <p>{answers[prevQ.id]}</p>
+                </div>
+              )}
+            </div>
+          ))}
+
+          <div className="interview-q-bubble is-current">
+            <span className="eyebrow">Câu {safeStep + 1} / {questions.length}</span>
+            <h2>{question.prompt}</h2>
+          </div>
+
+          {question.choices && question.choices.length > 0 && question.kind !== 'freeform' ? (
+            <div className="preview-stack" style={{ gap: 'var(--space-sm)' }}>
+              <span className="caption muted">
+                {question.kind === 'multi'
+                  ? 'Chọn một hoặc nhiều phương án phù hợp:'
+                  : 'Chọn một phương án phù hợp nhất:'}
+              </span>
+              <div className="preview-options">
+                {question.choices.map((option, optIdx) => {
+                  const selected = getSelectedChoices(question).includes(option.value)
+                  return (
+                    <button
+                      type="button"
+                      key={option.value}
+                      disabled={submitting}
+                      className={'quiz-option' + (selected ? ' selected' : '')}
+                      aria-pressed={selected}
+                      onClick={() => handleSelectChoice(question, option.value)}
+                    >
+                      <span className="option-letter" aria-hidden="true">
+                        {selected ? '✓' : String.fromCharCode(65 + optIdx)}
+                      </span>
+                      <span>{option.label}</span>
+                    </button>
+                  )
+                })}
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  className={'quiz-option interview-other-option' + (otherActive[question.id] ? ' selected' : '')}
+                  aria-pressed={Boolean(otherActive[question.id])}
+                  onClick={() => handleToggleOther(question)}
+                >
+                  <span className="option-letter" aria-hidden="true">
+                    {otherActive[question.id] ? '✓' : '+'}
+                  </span>
+                  <span>Khác (tự nhập)</span>
+                </button>
+              </div>
+
+              {otherActive[question.id] && (
+                <label className="field">
+                  Câu trả lời của bạn
+                  <textarea
+                    className="input"
+                    rows={2}
+                    maxLength={500}
+                    disabled={submitting}
+                    placeholder="Nhập câu trả lời cụ thể của bạn…"
+                    value={otherText[question.id] ?? ''}
+                    onChange={event => handleOtherInput(question, event.target.value)}
+                  />
+                </label>
+              )}
+            </div>
+          ) : (
             <label className="field">
-              Ghi chú cho Sopi (tùy chọn)
+              Câu trả lời của bạn
               <textarea
                 className="input"
                 rows={3}
                 maxLength={500}
                 disabled={submitting}
-                placeholder="Ví dụ: ưu tiên giải thích bằng ví dụ trực quan, có bài tập trắc nghiệm cuối bài…"
-                value={currentAnswer}
-                onChange={event => setAnswers(prev => ({ ...prev, [question.id]: event.target.value }))}
+                placeholder="Nhập câu trả lời của bạn…"
+                value={answers[question.id] ?? ''}
+                onChange={event =>
+                  setAnswers(prev => ({ ...prev, [question.id]: event.target.value }))
+                }
               />
             </label>
-          ) : (
-            <div className="preview-options">
-              {question.choices.map(option => {
-                const isSelected = selectedValues.includes(option.value)
-                return (
-                  <button
-                    type="button"
-                    key={option.value}
-                    disabled={submitting}
-                    className={'card preview-option' + (isSelected ? ' is-selected' : '')}
-                    aria-pressed={isSelected}
-                    onClick={() => choose(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                )
-              })}
-            </div>
           )}
-        </>
+
+          {error && <p className="card card-wrong" role="alert">{error}</p>}
+
+          <div className="interview-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={safeStep === 0 || submitting}
+              onClick={() => setStep(Math.max(0, safeStep - 1))}
+            >
+              Câu trước
+            </button>
+            {isLastStep ? (
+              <button
+                type="button"
+                className="btn btn-light btn-lg interview-next-btn"
+                disabled={!canProceed || submitting}
+                onClick={() => { void launchProposalGeneration(false) }}
+              >
+                {submitting ? 'Đang tạo đề cương…' : 'Hoàn thành & Tạo đề cương'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-light btn-lg interview-next-btn"
+                disabled={!canProceed || submitting}
+                onClick={() => setStep(Math.min(questions.length - 1, safeStep + 1))}
+              >
+                Câu tiếp theo
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </section>
-
-    {error && <p className="card card-wrong" role="alert">{error}</p>}
-
-    <div className="preview-row">
-      <button
-        type="button"
-        className="btn btn-secondary"
-        disabled={step === 0 || submitting}
-        onClick={() => setStep(step - 1)}
-      >
-        Câu trước
-      </button>
-      {isLastStep ? (
-        <button
-          type="button"
-          className="btn btn-light"
-          disabled={submitting || !topic.trim()}
-          onClick={() => { void launchProposalGeneration(false) }}
-        >
-          {submitting ? 'Đang gửi tạo Proposal…' : 'Hoàn thành & Tạo đề cương'}
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="btn btn-light"
-          disabled={!canProceedStep || submitting}
-          onClick={() => setStep(step + 1)}
-        >
-          Câu tiếp theo
-        </button>
-      )}
-    </div>
-  </section>
+  )
 }
 
 export function Proposal() {

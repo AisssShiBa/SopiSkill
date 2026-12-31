@@ -177,3 +177,20 @@ export type QuestionPublicDTO = z.infer<typeof questionPublicSchema>;
 export type SubmitAttemptRequest = z.infer<typeof submitAttemptRequestSchema>;
 export type SubmitAttemptResult = z.infer<typeof submitAttemptResultSchema>;
 export type MasteryStatus = z.infer<typeof masteryStatusSchema>;
+
+export const lessonResultsResponseSchema = dataResponseSchema(z.strictObject({
+  lessonId: uuidSchema,
+  courseId: uuidSchema,
+  title: z.string().min(1),
+  questions: z.array(z.strictObject({
+    questionId: uuidSchema,
+    questionVersionId: uuidSchema,
+    prompt: z.string().min(1),
+    latestAttempt: z.strictObject({
+      isCorrect: z.boolean(),
+      submittedAt: utcTimestampSchema,
+    }).nullable(),
+  })),
+}));
+
+export type LessonResultsDTO = z.infer<typeof lessonResultsResponseSchema>["data"];

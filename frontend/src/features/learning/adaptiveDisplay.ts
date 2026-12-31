@@ -29,6 +29,20 @@ export const POLICY_ACTION_LABELS: Record<PolicyAction, string> = {
   continue_learning: 'Tiếp tục học',
 }
 
+const REASONS: Record<string, string> = {
+  OPEN_MISTAKE_DUE: 'Câu sai đến hạn',
+  REVIEW_DUE: 'Đến lịch ôn',
+  RECENT_ERRORS: 'Hai lần sai gần nhất',
+  WEAK_SKILL_PREREQUISITES_MET: 'Đủ điều kiện luyện',
+  PREREQUISITES_MASTERED: 'Đã học đủ nền tảng',
+  SKILL_EVIDENCE_NEEDED: 'Cần thêm lượt làm',
+  ALL_SKILLS_PROFICIENT: 'Đã thành thạo',
+}
+
+export function reasonLabel(code: string) {
+  return REASONS[code] ?? 'Theo tiến độ học'
+}
+
 export type SkillNodeDisplay = {
   skillId: string
   skillKey: string

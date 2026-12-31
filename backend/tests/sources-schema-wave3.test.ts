@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/prisma.js";
 
-const vector384 = (first: number) =>
-  `[${[first, ...Array.from({ length: 383 }, () => 0)].join(",")}]`;
+// HNSW cosine skips zero vectors. Use two orthogonal unit vectors.
+const vector384 = (first: 0 | 1) =>
+  `[${[first, 1 - first, ...Array(382).fill(0)].join(",")}]`;
 
 describe("W11 Wave 3 sources RAG schema", () => {
   let userId: string;
@@ -16,15 +17,6 @@ describe("W11 Wave 3 sources RAG schema", () => {
     await prisma.user.create({
       data: { id: userId, email: `w11-source-${randomUUID()}@sopiskill.test`, passwordHash: "fixture" },
     });
-  });
-
-  afterAll(async () => {
-    await prisma.sourceChunk.deleteMany({ where: { sourceId } });
-    await prisma.source.deleteMany({ where: { id: sourceId } });
-    await prisma.user.deleteMany({ where: { id: userId } });
-  });
-
-  it("source chunk unique rejects duplicate sourceId and chunkIndex", async () => {
     await prisma.source.create({
       data: {
         id: sourceId, ownerId: userId, title: "Nguồn test",
@@ -36,6 +28,15 @@ describe("W11 Wave 3 sources RAG schema", () => {
       INSERT INTO "source_chunks" ("id","source_id","chunk_index","section_anchor","content","embedding")
       VALUES (${chunkIds[0]}::uuid, ${sourceId}::uuid, 0, 'chuong-1', 'vector PostgreSQL',
               ${vector384(1)}::vector(384))`;
+  });
+
+  afterAll(async () => {
+    await prisma.sourceChunk.deleteMany({ where: { sourceId } });
+    await prisma.source.deleteMany({ where: { id: sourceId } });
+    await prisma.user.deleteMany({ where: { id: userId } });
+  });
+
+  it("source chunk unique rejects duplicate sourceId and chunkIndex", async () => {
     await expect(prisma.$executeRaw`
       INSERT INTO "source_chunks" ("id","source_id","chunk_index","section_anchor","content")
       VALUES (${chunkIds[1]}::uuid, ${sourceId}::uuid, 0, 'chuong-1', 'trùng chunk')`)
@@ -64,6 +65,7 @@ describe("W11 Wave 3 sources RAG schema", () => {
       FROM "source_chunks" WHERE "source_id" = ${sourceId}::uuid
       ORDER BY "embedding" <=> ${vector384(1)}::vector(384) LIMIT 2`;
     expect(rows.map((row) => row.id)).toEqual([chunkIds[0], chunkIds[1]]);
+    expect(rows.map((row) => row.distance)).toEqual([0, 1]);
   });
 
   it("tsvector full-text query finds the matching chunk", async () => {

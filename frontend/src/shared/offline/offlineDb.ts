@@ -79,9 +79,9 @@ function createMemoryDriver(): OfflineStorageDriver {
   }
 }
 
-function openIndexedDb(): Promise<IDBDatabase> {
+function openIndexedDb(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = globalThis.indexedDB.open(DB_NAME, DB_VERSION)
+    const request = globalThis.indexedDB.open(name, DB_VERSION)
     request.onupgradeneeded = () => {
       const db = request.result
       for (const [storeName, keyPath] of Object.entries(STORE_KEY_PATHS)) {
@@ -95,10 +95,10 @@ function openIndexedDb(): Promise<IDBDatabase> {
   })
 }
 
-function createIndexedDbDriver(): OfflineStorageDriver {
+function createIndexedDbDriver(name: string): OfflineStorageDriver {
   let dbPromise: Promise<IDBDatabase> | null = null
   const getDb = () => {
-    if (!dbPromise) dbPromise = openIndexedDb()
+    if (!dbPromise) dbPromise = openIndexedDb(name)
     return dbPromise
   }
 
@@ -139,11 +139,19 @@ function createIndexedDbDriver(): OfflineStorageDriver {
 }
 
 let activeDriver: OfflineStorageDriver | null = null
+let ownerId: string | null = null
+
+// Không tự gán dữ liệu cũ chưa có chủ sở hữu cho người đăng nhập tiếp theo.
+export function setOfflineOwner(userId: string | null) {
+  if (ownerId === userId) return
+  ownerId = userId
+  activeDriver = null
+}
 
 export function getOfflineDriver(): OfflineStorageDriver {
   if (activeDriver) return activeDriver
-  if (typeof globalThis.indexedDB !== 'undefined') {
-    activeDriver = createIndexedDbDriver()
+  if (ownerId && typeof globalThis.indexedDB !== 'undefined') {
+    activeDriver = createIndexedDbDriver(`${DB_NAME}-${ownerId}`)
   } else {
     activeDriver = createMemoryDriver()
   }
