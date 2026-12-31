@@ -106,12 +106,6 @@ export async function listSources(page = 1, limit = 20): Promise<SourceItemDTO[]
   return data
 }
 
-export async function discoverPublicSources(query = ''): Promise<SourceItemDTO[]> {
-  const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''
-  const { data } = await request(`/sources/discover${qs}`, sourceListResponseSchema, { auth: true })
-  return data
-}
-
 export async function loadSourceDetail(sourceId: string): Promise<SourceItemDTO> {
   const { data } = await request(
     `/sources/${encodeURIComponent(sourceId)}`,

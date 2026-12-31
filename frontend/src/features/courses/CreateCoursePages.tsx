@@ -92,12 +92,12 @@ export function CreateCourse({ userId }: { userId: string }) {
       </header>
 
       {selectedSource && (
-        <div className="card card-accent preview-row" role="status">
+        <div className="card card-accent preview-stack" role="status" style={{ gap: 'var(--space-md)' }}>
           <div className="source-card-head">
             <span className="source-type-badge" aria-hidden="true">
               <Icon name="file" size={18} />
             </span>
-            <div className="preview-stack" style={{ gap: '2px' }}>
+            <div className="preview-stack" style={{ gap: '2px', minWidth: 0, overflowWrap: 'anywhere' }}>
               <span className="eyebrow">Tài liệu nguồn đang chọn</span>
               <strong>{selectedSource.sourceTitle}</strong>
               <span className="caption muted">
@@ -506,8 +506,8 @@ export function Interview({ userId }: { userId: string }) {
       <Progress value={progressPct} label="Tiến độ phỏng vấn" animated={loadingQuestions || submitting} />
 
       {selectedSource && (
-        <div className="card card-tint preview-row">
-          <span className="caption muted">
+        <div className="card card-tint preview-row" style={{ flexWrap: 'wrap' }}>
+          <span className="caption muted" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             Tài liệu đính kèm: <strong>{selectedSource.sourceTitle}</strong>
             {' · '}
             {selectedSource.selectedSectionAnchors.length
