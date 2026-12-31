@@ -373,7 +373,7 @@ export class OpenAICompatibleGenerationAdapter implements CourseGenerationAdapte
             `Goal: ${input.learningGoal}`,
             `Level: ${input.targetLevel}`,
             `Lesson count: ${input.lessonCount}`,
-            "Constraints: generate 3-4 questions per lesson; mix question types (single_choice, blank, short, match); sequential position 1..N; acyclic prerequisites DAG; for single_choice, answerKey must equal one option.id; for match, include \"pairs\": [{\"left\":\"A\",\"right\":\"1\"},{\"left\":\"B\",\"right\":\"2\"}] (at least 2 pairs); for blank, include ___ in prompt.",
+            "Constraints: generate 3-4 questions per lesson; mix question types (single_choice, blank, short, match); sequential position 1..N; acyclic prerequisites DAG; for single_choice, answerKey must equal one option.id; for match, include \"pairs\": [{\"left\":\"Khái niệm A\",\"right\":\"Mô tả đầy đủ của A\"},{\"left\":\"Khái niệm B\",\"right\":\"Mô tả đầy đủ của B\"}] (at least 2 pairs, right must be meaningful text, never just 1/2/3); for blank, include ___ in prompt and only ask for a short keyword or number (1-3 words, no math fractions); put math formulas in single_choice.",
         ].join("\n");
 
         let response: Response;

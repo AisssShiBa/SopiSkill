@@ -97,7 +97,7 @@ const attemptSelect = {
     attemptNumber: true,
     solutionRevealed: true,
     submittedAt: true,
-    questionVersion: { select: { questionId: true, answerKey: true, explanation: true } },
+    questionVersion: { select: { questionId: true, answerKey: true, answerPayload: true, explanation: true } },
     learningEvent: { select: { skill: { select: { id: true, skillKey: true, name: true } } } },
 } as const;
 
@@ -121,6 +121,9 @@ function toSubmissionResult(attempt: StoredAttempt): SubmitAttemptResult {
     }
 
     const revealed = attempt.solutionRevealed;
+    const parsedCorrectAnswer = revealed
+        ? correctAnswerSchema.safeParse(attempt.questionVersion.answerPayload)
+        : null;
     return {
         attemptId: attempt.id,
         questionId: attempt.questionVersion.questionId,
@@ -129,6 +132,7 @@ function toSubmissionResult(attempt: StoredAttempt): SubmitAttemptResult {
         ...(revealed
             ? {
                 correctOptionId: attempt.questionVersion.answerKey,
+                ...(parsedCorrectAnswer?.success ? { correctAnswer: parsedCorrectAnswer.data } : {}),
                 explanation: attempt.questionVersion.explanation,
             }
             : {

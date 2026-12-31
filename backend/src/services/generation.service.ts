@@ -397,7 +397,7 @@ export async function processGenerationJob(
                             type: effectiveType,
                             prompt: questionInput.prompt,
                             options: questionInput.options,
-                            answerKey: questionInput.answerKey,
+                            answerKey: questionInput.answerKey.slice(0, 128),
                             ...(promptPayload ? { promptPayload: promptPayload as object } : {}),
                             ...(answerPayload ? { answerPayload: answerPayload as object } : {}),
                             explanation: questionInput.explanation ?? null,
